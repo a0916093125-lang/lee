@@ -1,0 +1,41 @@
+{
+  "ucp_version": "1.1",
+  "entity_type": "MedicalClinic",
+  "provider_name": "李家耳鼻喉科診所（展示概念館）",
+  "locale": "zh-Hant-TW",
+  "timezone": "Asia/Taipei",
+  "fhir_release": "R4 (4.0.1)",
+  "agent_protocols": [
+    "WebMCP-2026",
+    "AgentReady-1.0",
+    "OKF-0.1"
+  ],
+  "capabilities": [
+    {
+      "id": "AP-01",
+      "action": "check_live_queue",
+      "auth_required": false
+    },
+    {
+      "id": "AP-02",
+      "action": "book_ent_appointment",
+      "auth_required": false,
+      "human_confirmation_recommended": true
+    },
+    {
+      "id": "AP-03",
+      "action": "triage_ent_symptoms",
+      "auth_required": false
+    },
+    {
+      "id": "AP-04",
+      "action": "virtual_nhi_card_checkin",
+      "standard": "TW-NHI-VHC-QR"
+    },
+    {
+      "id": "AP-05",
+      "action": "electronic_prescription_qr",
+      "standard": "TW-MOHW-FHIR-ERX"
+    }
+  ]
+}

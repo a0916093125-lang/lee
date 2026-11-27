@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: PerplexityBot
+User-agent: Claude-SearchBot
+User-agent: meta-webindexer
+User-agent: facebookexternalhit
+Allow: /
+
+Sitemap: https://a0916093125-lang.github.io/lee/sitemap.xml

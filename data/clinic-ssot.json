@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0.0",
+  "last_updated": "2026-11-27",
+  "is_demo_showcase": true,
+  "clinic": {
+    "name": "李家耳鼻喉科診所（數位展示概念館）",
+    "license_number_placeholder": "[請填入衛生局核准開業執照字號]",
+    "address": "111 臺北市士林區中正路示範醫療大樓 1–2 樓",
+    "mrt_access": "捷運淡水信義線士林站 1 號出口步行 3 分鐘",
+    "phone": "+886-2-2880-0000",
+    "timezone": "Asia/Taipei",
+    "closed_days": [
+      "Sunday"
+    ]
+  },
+  "nhi_2026_fees": {
+    "demo_registration_fee_twd": 200,
+    "clinic_outpatient_base_copay_twd": 50,
+    "medical_center_unreferred_copay_twd": 420,
+    "drug_copay_under_100_twd": 0,
+    "drug_copay_cap_clinic_twd": 200,
+    "chronic_refill_clinic_copay_twd": 0
+  },
+  "self_pay_reference_items": [
+    {
+      "code": "SP-HST-01",
+      "name": "居家睡眠呼吸中止生理檢測儀單晚專案參考",
+      "reference_price_twd": 2800
+    },
+    {
+      "code": "SP-IGE-36",
+      "name": "台灣常見 36 項環境與食物特異性 IgE 過敏原檢測參考",
+      "reference_price_twd": 3600
+    }
+  ],
+  "interop_standards": [
+    "HL7-FHIR-R4-4.0.1",
+    "TW-NHI-VirtualHealthCard-QR",
+    "TW-MOHW-HCA-Signed-FHIR-ePrescription",
+    "Chrome-WebMCP-2026",
+    "AgentReady-1.0",
+    "Google-OKF-0.1",
+    "UCP-1.1"
+  ]
+}
