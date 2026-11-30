@@ -1214,6 +1214,7 @@
               目前時段：晚間門診（18:00–21:30，報到截止 21:00）
             </p>
 
+            <button type="button" class="btn-secondary" id="project-open" aria-haspopup="dialog" style="margin-top:12px;">開啟大字投影</button>
             <div id="demo-notice-display" role="status" hidden style="padding:12px; margin:0 0 12px; border:1px solid var(--border-subtle); border-radius:10px; background:var(--accent-amber-soft);">
               <strong>模擬候診公告</strong>
               <p id="demo-notice-message" style="margin:4px 0 0;"></p>
@@ -4021,6 +4022,44 @@
     status.textContent = "吻合 " + counts.same + "、系統缺漏 " + counts.missing + "、重複 " + counts.duplicate +
       "、不一致 " + counts.conflict + "、僅系統有 " + counts.extra + "。未寫入任何資料。";
   });
+}());
+</script>
+  <dialog id="project-dialog" aria-labelledby="project-title" style="width: min(calc(100% - 16px), 1050px); max-height: calc(100% - 16px); padding:clamp(12px,4vw,42px); box-sizing:border-box; background:#101928;color:#fff;border:2px solid #6c92bd;border-radius:18px;">
+    <p style="margin:0;color:#e0efff;">僅供展示 · 非實際門診</p>
+    <h2 id="project-title" style="margin:4px 0 16px;font-size:clamp(24px,5vw,49px);">候診看板｜大字投影</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;">
+      <section aria-label="一診" style="padding:12px 16px;border:1px solid #93b8e2;border-radius:12px;">
+        <h3 style="margin:0;">一診 · 一般叫號</h3><p id="project-1" style="line-height:1.15;font-weight:800;font-size:clamp(50px,11vw,128px);margin:0;"></p>
+        <p id="project-recall-1" hidden style="color:#ffe283;font-size:clamp(17px,3vw,28px);margin:8px 0 0;"></p>
+      </section>
+      <section aria-label="二診" style="padding:12px 16px;border:1px solid #93b8e2;border-radius:12px;">
+        <h3 style="margin:0;">二診 · 一般叫號</h3><p id="project-2" style="line-height:1.15;font-weight:800;font-size:clamp(50px,11vw,128px);margin:0;"></p>
+        <p id="project-recall-2" hidden style="color:#ffe283;font-size:clamp(17px,3vw,28px);margin:8px 0 0;"></p>
+      </section>
+    </div>
+    <p style="color:#e0efff;">此畫面只顯示本分頁的模擬診間號碼，不顯示姓名或病歷。</p>
+    <form method="dialog"><button type="submit" class="btn-secondary" id="project-close" autofocus>返回一般畫面</button></form>
+  </dialog>
+  <style>#project-dialog::backdrop{background:#080f19f5}</style>
+<script>
+(function () {
+  var open = document.getElementById("project-open");
+  var dialog = document.getElementById("project-dialog");
+  function get(id) { return document.getElementById(id); }
+  function number(raw) { return /^\d{1,4}$/.test(raw) ? raw + " 號" : "暫無"; }
+  open.addEventListener("click", function () {
+    if (dialog.open) return;
+    [1,2].forEach(function (room) {
+      get("project-" + room).textContent = number(get("board-room" + room + "-current").textContent.trim());
+      var source = get("missed-board-" + room);
+      var match = !source.hidden && source.textContent.match(/過號回叫：(\d{1,4}) 號/);
+      var target = get("project-recall-" + room);
+      target.hidden = !match;
+      target.textContent = match ? "過號回叫：" + number(match[1]) : "";
+    });
+    dialog.showModal();
+  });
+  dialog.addEventListener("close", function () { open.focus(); });
 }());
 </script>
 </body>
