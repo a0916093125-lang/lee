@@ -1284,6 +1284,27 @@
         </aside>
       </div>
 
+      <section class="card section-block" id="demo-journey" aria-labelledby="demo-journey-title">
+        <span class="badge badge-teal">獨立練習區</span>
+        <h2 id="demo-journey-title">走一遍：從取號到叫號</h2>
+        <p>用同一張虛構號碼牌，看訪客、櫃檯和候診看板三邊怎麼同步。不用輸入資料，也不影響其他示範。</p>
+        <ol id="demo-journey-steps" style="padding-inline-start:24px;">
+          <li id="demo-journey-s0" aria-current="step">訪客取號</li>
+          <li id="demo-journey-s1">櫃檯報到</li>
+          <li id="demo-journey-s2">候診叫號</li>
+        </ol>
+        <div class="hero-cta-row">
+          <button type="button" class="btn-primary" id="demo-journey-advance">領取示範號碼</button>
+          <button type="button" class="btn-secondary" id="demo-journey-reset" disabled>重來一次</button>
+        </div>
+        <p id="demo-journey-status" role="status">準備好了。請先領取示範號碼。</p>
+        <dl style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr)); gap:10px; margin-bottom:0;">
+          <div><dt><strong>訪客號碼牌</strong></dt><dd id="demo-journey-ticket" style="margin:0;">尚未取號</dd></div>
+          <div><dt><strong>櫃檯報到名單</strong></dt><dd id="demo-journey-desk" style="margin:0;">沒有待報到號碼</dd></div>
+          <div><dt><strong>候診看板</strong></dt><dd id="demo-journey-board" style="margin:0;">尚無叫號</dd></div>
+        </dl>
+      </section>
+
       <!-- Specialty & Symptom Explorer (AEO Answer Blocks + Direct Booking Link) -->
       <section class="section-block" id="specialties-section">
         <div class="section-header">
@@ -3843,6 +3864,40 @@
     if (overlap && a.room === b.room) conflicts.push("同一診間被同時占用");
     status.textContent = conflicts.length ? "排班衝突：" + conflicts.join("；") + "。" : "這兩個示範班次沒有發現人員或診間衝突。";
   });
+}());
+</script>
+<script>
+(function () {
+  "use strict";
+  var get = function (key) { return document.getElementById("demo-journey-" + key); };
+  var advance = get("advance"), reset = get("reset"), phase = 0;
+  var ticket = "練習 01 號";
+  var rows = [
+    ["領取示範號碼", "準備好了。請先領取示範號碼。", "尚未取號", "沒有待報到號碼", "尚無叫號"],
+    ["替 01 號報到", "取號完成。現在換櫃檯確認這張號碼牌。", ticket, ticket + "｜待報到", "尚無叫號"],
+    ["呼叫 01 號", "報到完成。看板現在顯示有 1 位候診。", ticket, ticket + "｜已報到", "候診 1 位，尚未叫號"],
+    ["練習完成", "完成：訪客、櫃檯和看板的號碼一致。可重來一次。", ticket, ticket + "｜已叫號", "正在呼叫 " + ticket + "，候診 0 位"]
+  ];
+  function draw() {
+    var row = rows[phase];
+    advance.textContent = row[0];
+    ["status", "ticket", "desk", "board"].forEach(function (key, i) { get(key).textContent = row[i + 1]; });
+    advance.disabled = phase === 3;
+    reset.disabled = phase === 0;
+    for (var i = 0; i < 3; i += 1) {
+      var step = get("s" + i);
+      if (phase === i) step.setAttribute("aria-current", "step");
+      else step.removeAttribute("aria-current");
+      step.textContent = ["訪客取號", "櫃檯報到", "候診叫號"][i] + (phase > i ? "（完成）" : "");
+    }
+  }
+  advance.addEventListener("click", function () {
+    if (phase >= 3) return;
+    phase += 1; draw();
+    if (phase === 3) reset.focus();
+  });
+  reset.addEventListener("click", function () { phase = 0; draw(); advance.focus(); });
+  draw();
 }());
 </script>
 </body>
