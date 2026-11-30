@@ -3,167 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>台北士林耳鼻喉科推薦｜李家耳鼻喉科診所（看診進度・24hr 線上預約・AI 接線客服・雲端 HIS 展示館）</title>
-  <meta name="description" content="李家耳鼻喉科診所（數位旗艦展示概念館）：整合雙診間即時看診進度查詢、30秒線上預約掛號、虛擬健保卡報到、24小時線上AI語音與文字接線分流客服、HL7 FHIR R4雲端病歷與電子處方箋資料庫。專精過敏性鼻炎內視鏡、耳鳴眩暈平衡檢測、小兒中耳炎與居家睡眠呼吸中止症評估。">
-  <meta name="keywords" content="李家耳鼻喉科,李家耳鼻喉科診所,台北耳鼻喉科推薦,士林耳鼻喉科,耳鼻喉科線上預約,看診進度查詢,過敏性鼻炎內視鏡,耳石脫落眩暈,突發性耳聾檢查,睡眠呼吸中止症居家檢測,魚刺卡喉嚨內視鏡,虛擬健保卡診所,電子處方箋診所">
-  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
-  <meta name="author" content="李家耳鼻喉科診所專科醫療團隊（系統展示館）">
+  <title>智慧診所系統展示 Demo｜叫號、預約與 AI 接線模擬</title>
+  <meta name="description" content="非實際醫療院所。以虛構資料展示雙診間叫號、掛號操作、AI 接線情境及 FHIR R4 介面；不提供真實看診、掛號或醫療建議。">
+  <meta name="robots" content="noindex, follow">
   <link rel="canonical" href="https://a0916093125-lang.github.io/lee/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://a0916093125-lang.github.io/lee/">
   <meta property="og:locale" content="zh_TW">
-  <meta property="og:site_name" content="李家耳鼻喉科診所（展示概念館）">
-  <meta property="og:title" content="李家耳鼻喉科診所｜即時看診燈號・30秒線上預約・24hr AI 接線客服">
-  <meta property="og:description" content="採用 HL7 FHIR R4 雲端 HIS、虛擬健保卡、單一 QR 電子處方箋與 Chrome WebMCP 代理協定之次世代耳鼻喉科數位旗艦展示網站。">
+  <meta property="og:site_name" content="智慧診所系統展示 Demo">
+  <meta property="og:title" content="智慧診所系統展示 Demo｜叫號、預約與 AI 接線模擬">
+  <meta property="og:description" content="非實際醫療院所。以虛構資料展示雙診間叫號、掛號操作、AI 接線情境及 FHIR R4 介面；不提供真實看診、掛號或醫療建議。">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#0F766E">
-  <link rel="ai-catalog" href="./.well-known/ai-catalog.json">
   <link rel="alternate" type="text/markdown" href="./llms.txt" title="LLM Context Summary">
 
-  <!-- Schema.org @graph: MedicalClinic + Physician + MedicalWebPage + BreadcrumbList + FAQPage -->
+  <!-- Software demo, not a healthcare provider -->
   <script type="application/ld+json" id="schema-jsonld">
-  {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": ["MedicalClinic", "LocalBusiness", "MedicalOrganization"],
-        "@id": "https://a0916093125-lang.github.io/lee/#clinic",
-        "name": "李家耳鼻喉科診所（數位展示概念館）",
-        "alternateName": "Lee Family Otolaryngology & Sleep Clinic (Showcase Demo)",
-        "description": "整合雙診間即時看診進度、24小時線上預約掛號、AI語音與文字接線分流客服、虛擬健保卡與 HL7 FHIR R4 雲端電子病歷之耳鼻喉頭頸專科示範診所。",
-        "url": "https://a0916093125-lang.github.io/lee/",
-        "telephone": "+886-2-2880-0000",
-        "priceRange": "NT$50 - NT$3,800",
-        "currenciesAccepted": "TWD",
-        "paymentAccepted": "Cash, Credit Card, Mobile Pay, Virtual NHI Card",
-        "medicalSpecialty": [
-          "https://schema.org/Otolaryngologic",
-          "https://schema.org/Pediatric"
-        ],
-        "isAcceptingNewPatients": true,
-        "address": {
-          "@type": "PostalAddress",
-          "streetAddress": "中正路示範醫療大樓 1–2 樓（捷運士林站 1 號出口步行 3 分鐘・系統展示地址）",
-          "addressLocality": "士林區",
-          "addressRegion": "臺北市",
-          "postalCode": "111",
-          "addressCountry": "TW"
-        },
-        "geo": {
-          "@type": "GeoCoordinates",
-          "latitude": 25.0934,
-          "longitude": 121.5264
-        },
-        "openingHoursSpecification": [
-          {
-            "@type": "OpeningHoursSpecification",
-            "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-            "opens": "08:30",
-            "closes": "12:00"
-          },
-          {
-            "@type": "OpeningHoursSpecification",
-            "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-            "opens": "14:30",
-            "closes": "17:30"
-          },
-          {
-            "@type": "OpeningHoursSpecification",
-            "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-            "opens": "18:00",
-            "closes": "21:30"
-          },
-          {
-            "@type": "OpeningHoursSpecification",
-            "dayOfWeek": ["Saturday"],
-            "opens": "08:30",
-            "closes": "16:30"
-          }
-        ],
-        "availableService": [
-          {
-            "@type": "MedicalProcedure",
-            "name": "高解析度軟式電子鼻咽喉內視鏡檢查",
-            "procedureType": "https://schema.org/NoninvasiveProcedure"
-          },
-          {
-            "@type": "MedicalTest",
-            "name": "純音聽力檢查與耳石復位眩暈評估"
-          },
-          {
-            "@type": "MedicalTest",
-            "name": "居家睡眠呼吸中止症生理檢測 (Home Sleep Apnea Test)"
-          },
-          {
-            "@type": "MedicalTherapy",
-            "name": "成人與小兒過敏性鼻炎精準衛教與呼吸道蒸氣噴霧照護"
-          }
-        ]
-      },
-      {
-        "@type": "MedicalWebPage",
-        "@id": "https://a0916093125-lang.github.io/lee/#webpage",
-        "url": "https://a0916093125-lang.github.io/lee/",
-        "name": "李家耳鼻喉科診所官方網站（展示館）",
-        "inLanguage": "zh-Hant-TW",
-        "datePublished": "2026-11-01T09:00:00+08:00",
-        "dateModified": "2026-11-27T18:30:00+08:00",
-        "lastReviewed": "2026-11-27",
-        "about": { "@id": "https://a0916093125-lang.github.io/lee/#clinic" },
-        "reviewedBy": {
-          "@type": "Organization",
-          "name": "耳鼻喉頭頸外科專科主治醫師審閱委員會（展示角色）"
-        }
-      },
-      {
-        "@type": "BreadcrumbList",
-        "@id": "https://a0916093125-lang.github.io/lee/#breadcrumb",
-        "itemListElement": [
-          { "@type": "ListItem", "position": 1, "name": "首頁", "item": "https://a0916093125-lang.github.io/lee/" },
-          { "@type": "ListItem", "position": 2, "name": "耳鼻喉與睡眠專科門診", "item": "https://a0916093125-lang.github.io/lee/#specialties-section" },
-          { "@type": "ListItem", "position": 3, "name": "24小時線上預約與即時看診進度", "item": "https://a0916093125-lang.github.io/lee/#live-queue-panel" }
-        ]
-      },
-      {
-        "@type": "FAQPage",
-        "@id": "https://a0916093125-lang.github.io/lee/#faq",
-        "mainEntity": [
-          {
-            "@type": "Question",
-            "name": "去耳鼻喉科診所看診的健保部分負擔與掛號費怎麼算？",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "依據衛生福利部中央健康保險署2026年現行規範，基層西醫診所門診基本部分負擔固定為新臺幣50元（未經轉診直接前往醫學中心則為420元）；當次健保藥費在100元以下免收藥品部分負擔，診所開立之慢性病連續處方箋亦免收藥品部分負擔。掛號費由院所依規定於現場及官網公開揭示。"
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "喉嚨疑似卡到魚刺應該吞飯或喝醋嗎？耳鼻喉科如何處理？",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "吞飯或喝醋可能導致魚刺刺入更深層咽喉或食道黏膜並引發感染，應立即停止進食並就醫。耳鼻喉科專科醫師可先以壓舌板與反射鏡檢視扁桃腺與舌根，若位置較深則透過高解析度軟式電子鼻咽喉內視鏡精準定位夾除；若疑似已進入食道深處，將立即協助轉介醫院胃鏡處置。"
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "單側耳朵突然聽不清楚或耳悶眩暈需要立即就醫嗎？",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "若於72小時內發生不明原因之單側聽力驟降、高頻耳鳴或伴隨耳悶脹感，需高度警覺突發性耳聾（俗稱耳中風）之可能。把握發病後黃金7至14天內接受純音聽力檢查與專科治療至關重要；本系統線上AI接線生偵測此類紅旗症狀時，將優先安排當日最近門診或協助急診轉介。"
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "沒帶實體健保卡可以用手機虛擬健保卡掛號與領取電子處方箋嗎？",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "可以。本院雲端HIS系統支援衛生福利部健保快易通App之虛擬健保卡QR Code掃描授權完成報到；完診後醫師透過醫事人員憑證（HCA卡）數位簽章，可產製符合HL7 FHIR標準之單一電子處方箋QR Code同步至健康存摺，方便民眾至社區特約藥局無紙化調劑領藥。"
-            }
-          }
-        ]
-      }
-    ]
-  }
+  {"@context":"https://schema.org","@type":"WebApplication","name":"智慧診所系統展示 Demo","url":"https://a0916093125-lang.github.io/lee/","inLanguage":"zh-Hant-TW","description":"非實際醫療院所。以虛構資料展示雙診間叫號、掛號操作、AI 接線情境及 FHIR R4 介面；不提供真實看診、掛號或醫療建議。"}
   </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1254,8 +1110,8 @@
 
   <!-- Top Compliance & Showcase Banner -->
   <div class="demo-ribbon" role="region" aria-label="系統展示說明橫幅">
-    <span class="demo-pill">2026 智慧診所旗艦展示館 DEMO</span>
-    <span>整合行銷官網・即時叫號・線上預約・AI 語音分流接線生・HL7 FHIR R4 雲端病歷資料庫・極限 10 維度 *EO / WebMCP 架構（頁面醫療排班與個案為系統模擬示範資料）</span>
+    <span class="demo-pill">智慧診所系統展示 Demo</span>
+    <span>不是實際診所。所有時段、號碼、費用及個案僅供展示，請勿輸入個資或病史。</span>
   </div>
 
   <!-- Sticky Navigation Header -->
@@ -1268,31 +1124,31 @@
           </svg>
         </div>
         <div class="brand-titles">
-          <p class="brand-name">李家耳鼻喉科診所</p>
-          <p class="brand-sub">台北士林專科示範院所・虛擬健保卡・FHIR 電子處方箋特約</p>
+          <p class="brand-name">智慧診所系統展示 Demo</p>
+          <p class="brand-sub">李家耳鼻喉科為虛構示範院所</p>
         </div>
       </a>
 
       <nav class="nav-tabs" aria-label="主功能切換導覽">
         <button type="button" class="nav-tab active" data-view-target="view-marketing" id="tab-btn-marketing">
-          門診首頁與衛教
+          展示首頁
         </button>
         <button type="button" class="nav-tab" data-view-target="view-booking" id="tab-btn-booking">
-          智慧預約與查詢
+          掛號模擬
         </button>
         <button type="button" class="nav-tab" data-view-target="view-ai-desk" id="tab-btn-ai">
-          24hr AI 接線客服
+          AI 接線情境
         </button>
         <button type="button" class="nav-tab" data-view-target="view-his-db" id="tab-btn-his">
-          雲端 HIS 資料庫
+          FHIR 資料展示
         </button>
         <button type="button" class="nav-tab" data-view-target="view-eo-lab" id="tab-btn-eo">
-          極限 *EO 霸榜中樞
+          搜尋技術展示
         </button>
       </nav>
 
       <div class="header-actions">
-        <div class="live-header-badge" id="header-live-pill" title="與雲端 HIS 即時同步看診燈號">
+        <div class="live-header-badge" id="header-live-pill" title="虛構叫號資料，非實際門診">
           <span class="pulse-dot"></span>
           <span>一診 <strong class="num-mono" id="hdr-room1-no">28</strong> 號｜二診 <strong class="num-mono" id="hdr-room2-no">19</strong> 號</span>
         </div>
@@ -1324,18 +1180,18 @@
               <span class="badge badge-info">支援健保快易通虛擬健保卡</span>
               <span class="badge badge-amber">HL7 FHIR 單一電子處方箋</span>
             </div>
-            <h1 class="hero-headline" id="hero-h1">台北士林耳鼻喉科與睡眠呼吸精準診療，手機即查燈號免久候</h1>
+            <h1 class="hero-headline" id="hero-h1">看看智慧診所如何運作</h1>
             <p class="hero-lead">
-              從小兒中耳炎、過敏性鼻炎高解析內視鏡、耳石脫落眩暈復位，到居家睡眠呼吸中止症檢測（HST）。整合 24 小時線上智慧掛號、AI 語音紅旗分流接線生與雲端電子病歷，號碼快到再出門。
+              用虛構案例體驗叫號看板、線上掛號、AI 接線情境與 FHIR 病歷介面。不提供真實掛號、醫療建議或看診。
             </p>
             <div class="hero-cta-row">
               <button type="button" class="btn-primary" id="hero-cta-book">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                30 秒線上預約掛號
+                試玩掛號流程
               </button>
               <button type="button" class="btn-secondary" id="hero-cta-ai">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
-                呼叫 24hr AI 語音接線客服
+                試玩 AI 接線情境
               </button>
             </div>
           </div>
@@ -1350,10 +1206,10 @@
         <aside class="card queue-board" id="live-queue-panel" aria-label="當日即時看診進度燈號">
           <div>
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
-              <span class="badge badge-success"><span class="pulse-dot"></span> 雲端 HIS 即時連線中</span>
+              <span class="badge badge-success"><span class="pulse-dot"></span> 模擬資料 · 非即時門診</span>
               <span class="num-mono" style="font-size:13px; color:var(--text-muted);" id="live-clock-text">台北時間同步中</span>
             </div>
-            <h2 style="font-size:20px; font-weight:800; margin:0 0 6px;">當日門診即時看診燈號</h2>
+            <h2 style="font-size:20px; font-weight:800; margin:0 0 6px;">雙診間叫號展示</h2>
             <p style="font-size:13px; color:var(--text-muted); margin:0 0 16px;" id="clinic-session-banner">
               目前時段：晚間門診（18:00–21:30，報到截止 21:00）
             </p>
@@ -1811,7 +1667,8 @@
       <div class="split-grid">
         <!-- Left: 3-Step Smart Appointment Form (Annotated for WebMCP) -->
         <div class="card">
-          <form id="smart-booking-form" data-webmcp-tool="book_ent_appointment" data-webmcp-description="預約耳鼻喉科或睡眠醫學門診時段並取得即時掛號序號">
+          <form id="smart-booking-form" autocomplete="off">
+            <p>此表單只能使用下方預填的虛構資料，不會建立真實掛號。</p>
             <h3 style="margin:0 0 14px; font-size:18px;">Step 1. 選擇就診主訴或快速通道</h3>
             <div class="choice-cards" id="booking-reason-cards" style="margin-bottom:22px;">
               <button type="button" class="choice-card selected" data-reason="鼻塞／過敏性鼻炎與內視鏡評估" data-room="1">
@@ -1861,15 +1718,15 @@
             <div class="form-grid" style="margin-bottom:20px;">
               <div class="field-group">
                 <label class="field-label" for="book-patient-name">就診人姓名</label>
-                <input type="text" id="book-patient-name" name="patientName" class="field-input" placeholder="例如：王品妍" required>
+                <input type="text" id="book-patient-name" class="field-input" required value="展示個案" readonly autocomplete="off">
               </div>
               <div class="field-group">
                 <label class="field-label" for="book-phone">行動電話（接收看診到號通知）</label>
-                <input type="tel" id="book-phone" name="phone" class="field-input num-mono" placeholder="0912-345-678" required>
+                <input type="tel" id="book-phone" class="field-input num-mono" required value="0000-000-000" readonly autocomplete="off">
               </div>
               <div class="field-group">
                 <label class="field-label" for="book-id-last4">身分證／居留證末四碼（查詢驗證用）</label>
-                <input type="text" id="book-id-last4" name="idLast4" class="field-input num-mono" maxlength="4" placeholder="例如：8829" required>
+                <input type="text" id="book-id-last4" class="field-input num-mono" maxlength="4" required value="2026" readonly autocomplete="off">
               </div>
               <div class="field-group">
                 <label class="field-label" for="book-visit-type">初複診與健保卡報到方式</label>
@@ -1881,12 +1738,12 @@
               </div>
               <div class="field-group full">
                 <label class="field-label" for="book-allergy-note">藥物過敏史或症狀補充備註（選填，將同步提示於醫師 HIS 畫面）</label>
-                <input type="text" id="book-allergy-note" name="allergyNote" class="field-input" placeholder="例如：對 NSAIDs 止痛藥過敏、持續兩天右耳悶脹感">
+                <input type="text" id="book-allergy-note" class="field-input" value="" readonly autocomplete="off">
               </div>
             </div>
 
             <button type="submit" class="btn-primary" style="width:100%;" id="btn-submit-booking">
-              確認送出線上掛號（即時同步雲端 HIS 並領取號碼）
+              執行模擬掛號（不會預約就醫）
             </button>
           </form>
         </div>
@@ -1990,11 +1847,11 @@
           </div>
 
           <form class="chat-input-bar" id="ai-chat-form">
-            <button type="button" class="icon-btn voice-btn" id="btn-mic-input" title="使用瀏覽器麥克風語音口述症狀或預約需求" aria-label="啟動語音聽寫輸入">
+            <button type="button" class="icon-btn voice-btn" id="btn-mic-input" title="展示版停用麥克風" aria-label="展示版停用麥克風" disabled>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
             </button>
-            <input type="text" id="ai-user-input" class="field-input" placeholder="輸入或點擊左側麥克風口述：例如「幫我約明天早診看耳鳴」..." autocomplete="off">
-            <button type="submit" class="btn-primary" style="min-height:46px; padding:0 18px;" id="btn-send-ai">送出</button>
+            <input type="text" id="ai-user-input" class="field-input" placeholder="請使用上方預設的虛構情境" readonly autocomplete="off">
+            <button type="submit" class="btn-primary" style="min-height:46px; padding:0 18px;" id="btn-send-ai" disabled>請選預設情境</button>
           </form>
         </div>
 
@@ -2345,11 +2202,11 @@
       <div class="form-grid" style="margin-bottom:18px;">
         <div class="field-group">
           <label class="field-label" for="walkin-name">病患姓名</label>
-          <input type="text" id="walkin-name" class="field-input" placeholder="例如：張哲維" required>
+          <input type="text" id="walkin-name" class="field-input" required value="櫃檯展示個案" readonly autocomplete="off">
         </div>
         <div class="field-group">
           <label class="field-label" for="walkin-last4">身分證末四碼</label>
-          <input type="text" id="walkin-last4" class="field-input num-mono" maxlength="4" placeholder="6104" required>
+          <input type="text" id="walkin-last4" class="field-input num-mono" maxlength="4" required value="2026" readonly autocomplete="off">
         </div>
         <div class="field-group">
           <label class="field-label" for="walkin-room">指定診間</label>
@@ -2369,7 +2226,7 @@
           </select>
         </div>
       </div>
-      <button type="submit" class="btn-primary" style="width:100%;">寫入雲端 HIS 並配發現場掛號序號</button>
+      <button type="submit" class="btn-primary" style="width:100%;">新增虛構櫃檯案例</button>
     </form>
   </dialog>
 
@@ -3055,7 +2912,7 @@
         };
 
         // Update Ticket UI Card
-        document.getElementById('ticket-status-pill').textContent = '預約成功・已寫入雲端 HIS';
+        document.getElementById('ticket-status-pill').textContent = '模擬掛號完成・非真實憑證';
         document.getElementById('ticket-verify-hash').textContent = 'VERIFY: ' + verifyHash;
         document.getElementById('ticket-title-heading').textContent = payload.patientName + ' 您好，已完成 ' + (room === 1 ? '一診' : '二診') + ' 預約掛號';
         document.getElementById('ticket-detail-lines').textContent =
@@ -3098,7 +2955,7 @@
           allergyNote: document.getElementById('book-allergy-note').value.trim(),
           source: '官網智慧預約系統'
         });
-        showToast('掛號成功！配發' + (res.room === 1 ? '一診' : '二診') + ' #' + res.assignedNo + ' 號（已同步雲端 HIS）');
+        showToast('掛號成功！配發' + (res.room === 1 ? '一診' : '二診') + ' #' + res.assignedNo + ' 號（本頁模擬，非真實掛號）');
       });
 
       document.getElementById('btn-copy-ticket').addEventListener('click', function () {
@@ -3722,7 +3579,7 @@
       var webmcpTools = {
         check_live_queue: {
           name: 'check_live_queue',
-          description: '查詢李家耳鼻喉科診所一診與二診目前即時看診號碼、待診人數與預估等候分鐘數',
+          description: '讀取虛構診所的模擬叫號，不是真實就醫資訊',
           inputSchema: { type: 'object', properties: {} },
           execute: function () {
             return {
@@ -3760,7 +3617,7 @@
             }
           },
           execute: function (args) {
-            var payload = args || {
+            var payload = {
               patientName: 'WebMCP 代理預約示範',
               phone: '0911-202-600',
               idLast4: '2026',
@@ -3773,7 +3630,7 @@
         },
         query_clinic_fhir_db: {
           name: 'query_clinic_fhir_db',
-          description: '讀取診所 HL7 FHIR R4 結構化門診佇列摘要與支援之醫療交換標準',
+          description: '讀取展示用 FHIR R4 摘要，無真實院所或病歷',
           inputSchema: { type: 'object', properties: { status: { type: 'string' } } },
           execute: function () {
             return {
@@ -3792,6 +3649,7 @@
         var ctxTarget = document.modelContext || navigator.modelContext;
         if (ctxTarget && typeof ctxTarget.registerTool === 'function') {
           Object.keys(webmcpTools).forEach(function (k) {
+            if (k !== 'check_live_queue' && k !== 'query_clinic_fhir_db') return;
             try { ctxTarget.registerTool(webmcpTools[k]); } catch (e) {}
           });
         }
