@@ -2065,6 +2065,19 @@
         </div>
       </section>
 
+      <section class="card" aria-labelledby="reconcile-title" style="margin-bottom:24px;">
+        <h3 id="reconcile-title">斷線後的紙本登記核對</h3>
+        <p>櫃檯在斷線時先用紙本登記。恢復連線後，比對示範紙本和系統副本，找出漏登、重複與資料不一致。這是唯讀演練，不會匯入或改動任何記錄。</p>
+        <label for="reconcile-sample" style="display:block;margin-bottom:6px;">選擇虛構演練情境</label>
+        <select id="reconcile-sample" class="field-input" style="max-width:340px;">
+          <option value="mixed">混合差異：漏登、重複、資料不一致</option>
+          <option value="clean">兩邊完全一致</option>
+        </select>
+        <div class="hero-cta-row" style="margin-top:10px;"><button type="button" class="btn-primary" id="reconcile-run">比對紙本和系統</button></div>
+        <p id="reconcile-summary" role="status">尚未比對。</p>
+        <ul id="reconcile-rows" hidden style="padding-inline-start:24px;"></ul>
+      </section>
+
       <!-- Structured Patient / Encounter / DiagnosticReport Table -->
       <div class="card" style="margin-bottom:24px;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px;">
@@ -3954,6 +3967,60 @@
   });
   reset.addEventListener("click", function () { phase = 0; draw(); advance.focus(); });
   draw();
+}());
+</script>
+<script>
+(function () {
+  "use strict";
+  var get = function (key) { return document.getElementById("reconcile-" + key); };
+  var select = get("sample"), status = get("summary"), list = get("rows");
+  var samples = {
+    mixed: {
+      paper: [["演練 A01", "一診", "已報到"], ["演練 A02", "一診", "已報到"], ["演練 A03", "二診", "已報到"], ["演練 A03", "二診", "已報到"], ["演練 A04", "一診", "已報到"]],
+      system: [["演練 A01", "一診", "已報到"], ["演練 A03", "二診", "已報到"], ["演練 A04", "二診", "待報到"], ["演練 A05", "二診", "已報到"]]
+    },
+    clean: {
+      paper: [["演練 B01", "一診", "已報到"], ["演練 B02", "二診", "待報到"]],
+      system: [["演練 B02", "二診", "待報到"], ["演練 B01", "一診", "已報到"]]
+    }
+  };
+  function index(items) {
+    var lookup = new Map();
+    items.forEach(function (row) {
+      if (!lookup.has(row[0])) lookup.set(row[0], []);
+      lookup.get(row[0]).push(row);
+    });
+    return lookup;
+  }
+  function view(row) { return row[1] + "／" + row[2]; }
+  function reset() { list.replaceChildren(); list.hidden = true; status.textContent = "尚未比對。"; }
+  select.addEventListener("change", reset);
+  get("run").addEventListener("click", function () {
+    reset();
+    if (!Object.prototype.hasOwnProperty.call(samples, select.value)) return;
+    var sample = samples[select.value], paper = index(sample.paper), system = index(sample.system);
+    var codes = Array.from(new Set(Array.from(paper.keys()).concat(Array.from(system.keys())))).sort();
+    var counts = {same:0, missing:0, duplicate:0, conflict:0, extra:0};
+    codes.forEach(function (code) {
+      var a = paper.get(code) || [], b = system.get(code) || [], kind, detail;
+      if (a.length > 1 || b.length > 1) {
+        kind = "duplicate"; detail = "重複：紙本 " + a.length + " 筆、系統 " + b.length + " 筆。先核對原始單據，不匯入。";
+      } else if (a.length === 0) {
+        kind = "extra"; detail = "僅系統有：" + view(b[0]) + "。先查來源，不刪除。";
+      } else if (b.length === 0) {
+        kind = "missing"; detail = "系統缺漏：紙本是 " + view(a[0]) + "。列為待核實補登。";
+      } else if (view(a[0]) !== view(b[0])) {
+        kind = "conflict"; detail = "欄位不一致：紙本 " + view(a[0]) + "，系統 " + view(b[0]) + "。交人工確認，不覆寫。";
+      } else {
+        kind = "same"; detail = "吻合：" + view(a[0]) + "。不必重複登記。";
+      }
+      counts[kind] += 1;
+      var item = document.createElement("li"); item.textContent = code + "：" + detail; list.appendChild(item);
+    });
+    list.hidden = false;
+    status.textContent = "吻合 " + counts.same + "、系統缺漏 " + counts.missing + "、重複 " + counts.duplicate +
+      "、不一致 " + counts.conflict + "、僅系統有 " + counts.extra + "。未寫入任何資料。";
+  });
 }());
 </script>
 </body>
