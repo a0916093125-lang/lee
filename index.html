@@ -1642,7 +1642,7 @@
               </div>
             </div>
             <div style="margin-top:18px; padding-top:16px; border-top:1px solid var(--border-subtle); display:flex; flex-wrap:wrap; gap:10px;">
-              <button type="button" class="btn-primary" id="location-cta-book">立即預約本週門診</button>
+              <button type="button" class="btn-primary" id="location-cta-book">體驗模擬掛號</button>
               <a class="btn-secondary" href="https://www.nhi.gov.tw/" target="_blank" rel="noopener noreferrer">健保署雲端醫療資訊網 ↗</a>
             </div>
           </div>
@@ -1891,11 +1891,11 @@
               </div>
               <div class="metric-mini">
                 <strong class="num-mono" id="stat-nurse-queue">0</strong>
-                <span>待真人護理師回電</span>
+                <span>模擬轉接佇列</span>
               </div>
             </div>
             <div id="nurse-escalation-log" style="margin-top:12px; font-size:12px; color:var(--text-muted);">
-              目前無待回電之急症升級個案（可點選左側「紅旗急症測試」體驗即時攔截與轉接佇列）。
+              模擬轉接佇列目前沒有案例。選一個預設情境即可體驗。
             </div>
           </div>
         </aside>
@@ -2175,7 +2175,7 @@
   </main>
 
   <!-- Floating Quick AI Receptionist Trigger -->
-  <button type="button" class="floating-ai-launcher" id="btn-floating-ai" aria-label="開啟 24 小時線上 AI 接線客服">
+  <button type="button" class="floating-ai-launcher" id="btn-floating-ai" aria-label="開啟 AI 接線情境展示">
     <span class="pulse-dot" style="background:#FFFFFF;"></span>
     <span>AI 接線客服｜看診 #28</span>
   </button>
@@ -2250,7 +2250,7 @@
       <div>
         <strong style="font-size:16px; color:var(--text-primary); display:block; margin-bottom:8px;">李家耳鼻喉科診所（數位旗艦展示概念館）</strong>
         <p style="margin:0 0 10px;">
-          本系統全面遵循台灣衛生福利部《醫療法》第 85、86、87 條醫療機構網際網路資訊管理規範、Google YMYL / E-E-A-T 醫療內容品質準則、HL7 FHIR R4 電子病歷結構以及 Chrome WebMCP 代理互動標準打造。
+          本站展示診所工作流程與 FHIR R4、WebMCP 的介面概念，不代表已取得醫療許可、法規認證或接通真實系統。
         </p>
         <p style="margin:0; font-size:12px; color:var(--text-muted);">
           聲明：本頁面所有院所名稱、人員角色、電話與病歷數據均為展示軟體架構之模擬示範資料，正式上線時由 SSOT 設定檔一鍵替換為診所真實核准開業登錄資訊。
@@ -3132,15 +3132,15 @@
           escBtn.type = 'button';
           escBtn.className = 'btn-amber';
           escBtn.style.marginTop = '8px';
-          escBtn.textContent = '一鍵請求跟診護理師優先回電協助';
+          escBtn.textContent = '模擬轉接流程（不會聯絡真人）';
           escBtn.addEventListener('click', function () {
             state.aiStats.nurseQueue += 1;
             document.getElementById('stat-nurse-queue').textContent = String(state.aiStats.nurseQueue);
             document.getElementById('nurse-escalation-log').textContent =
-              '最新升級紀錄：[' + new Date().toLocaleTimeString('zh-TW') + '] ' + (opts.category || '急症紅旗個案') + ' — 已排入護理師優先外撥佇列 #1';
-            showToast('已通報跟診護理師優先回電，急症請優先前往急診室！');
+              '最新升級紀錄：[' + new Date().toLocaleTimeString('zh-TW') + '] ' + (opts.category || '急症紅旗個案') + ' — 已加入展示佇列 #1；不會有人回電';
+            showToast('已加入模擬佇列，未發出通知或回電請求。');
             escBtn.disabled = true;
-            escBtn.textContent = '已通報護理師優先佇列 ✓';
+            escBtn.textContent = '模擬轉接完成 ✓';
           });
           row.appendChild(escBtn);
         }
@@ -3154,7 +3154,7 @@
           confirmBtn.type = 'button';
           confirmBtn.className = 'btn-primary';
           confirmBtn.style.cssText = 'min-height:40px; padding:8px 14px; font-size:13px;';
-          confirmBtn.textContent = '一鍵確認取號（寫入雲端 HIS）';
+          confirmBtn.textContent = '產生虛構號碼（非真實掛號）';
           confirmBtn.addEventListener('click', function () {
             var booked = createClinicAppointment({
               patientName: 'AI 線上預約病患',
@@ -3211,7 +3211,7 @@
         stream.innerHTML = '';
         appendAiMessage(
           'assistant',
-          '您好，這裡是李家耳鼻喉科診所 24 小時 AI 專科接線台。\n目前一診看到 #' + state.room1Current + ' 號、二診看到 #' + state.room2Current + ' 號。您可以直接點擊下方常見情境膠囊、打字或點擊麥克風口述症狀與預約時段；若遇單側突發聽不見或呼吸困難等急症，系統將自動啟動紅旗分流。'
+          '這是 AI 接線流程的軟體展示，不是實際診所。\n目前一診看到 #' + state.room1Current + ' 號、二診看到 #' + state.room2Current + ' 號。請選擇下方預設的虛構情境。這裡不提供診斷、不聯絡醫護，也不要輸入個人資料。'
         );
       }
 
