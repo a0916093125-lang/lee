@@ -1948,6 +1948,24 @@
 <div class="hero-cta-row"><button type="button" class="btn-primary" id="demo-handoff-capture">擷取交班快照</button><button type="button" class="btn-secondary" id="demo-handoff-ack" disabled>確認接手</button></div>
 <p id="demo-handoff-summary" hidden style="margin:8px 0;white-space:pre-line;"></p><p id="demo-handoff-status" role="status" style="margin:8px 0;">尚未建立交班快照。</p>
 </section>
+      <section class="card" aria-labelledby="demo-roster-title" style="margin-bottom:18px;">
+        <h3 id="demo-roster-title" style="margin:0 0 8px;">排班衝突試算</h3>
+        <p>調整兩個同日的虛構班次，檢查是否同時派了同一人或占用同一診間。不連接真實班表，也不儲存變更。</p>
+        <div class="form-grid" style="margin-bottom:12px;"><fieldset style="min-width:0;border:1px solid var(--border-subtle);border-radius:10px;padding:10px;"><legend>示範班次 1</legend><div class="form-grid">
+<div><label class="field-label" for="demo-roster-1-person">人員</label><select class="field-input" id="demo-roster-1-person"><option value="a">示範人員 A</option><option value="b">示範人員 B</option></select></div>
+<div><label class="field-label" for="demo-roster-1-room">診間</label><select class="field-input" id="demo-roster-1-room"><option value="1">一診</option><option value="2">二診</option></select></div>
+<div><label class="field-label" for="demo-roster-1-start">開始</label><input class="field-input" type="time" id="demo-roster-1-start" value="09:00"></div>
+<div><label class="field-label" for="demo-roster-1-end">結束</label><input class="field-input" type="time" id="demo-roster-1-end" value="10:00"></div>
+</div></fieldset><fieldset style="min-width:0;border:1px solid var(--border-subtle);border-radius:10px;padding:10px;"><legend>示範班次 2</legend><div class="form-grid">
+<div><label class="field-label" for="demo-roster-2-person">人員</label><select class="field-input" id="demo-roster-2-person"><option value="a">示範人員 A</option><option value="b" selected>示範人員 B</option></select></div>
+<div><label class="field-label" for="demo-roster-2-room">診間</label><select class="field-input" id="demo-roster-2-room"><option value="1">一診</option><option value="2" selected>二診</option></select></div>
+<div><label class="field-label" for="demo-roster-2-start">開始</label><input class="field-input" type="time" id="demo-roster-2-start" value="09:30"></div>
+<div><label class="field-label" for="demo-roster-2-end">結束</label><input class="field-input" type="time" id="demo-roster-2-end" value="10:30"></div>
+</div></fieldset></div>
+        <button type="button" class="btn-primary" id="demo-roster-run">檢查排班衝突</button>
+        <p id="demo-roster-status" role="status" style="margin:8px 0 0;">尚未試算。</p>
+      </section>
+
       <!-- KPI Row -->
       <div class="kpi-grid">
         <div class="card kpi-card">
@@ -3790,6 +3808,40 @@
     pick.value = "";
     show.disabled = true;
     status.textContent = "已撤下公告。";
+  });
+}());
+</script>
+<script>
+(function () {
+  var prefix = "demo-roster-";
+  var get = function (key) { return document.getElementById(prefix + key); };
+  var status = get("status");
+  function minutes(s) {
+    if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(s)) return null;
+    return Number(s.slice(0, 2)) * 60 + Number(s.slice(3));
+  }
+  function slot(i) { return {
+    person: get(i + "-person").value, room: get(i + "-room").value,
+    start: minutes(get(i + "-start").value), end: minutes(get(i + "-end").value)
+  }; }
+  [1, 2].forEach(function (i) {
+    ["person", "room", "start", "end"].forEach(function (key) {
+      get(i + "-" + key).addEventListener("change", function () {
+        status.textContent = "條件已變更，請重新試算。";
+      });
+    });
+  });
+  get("run").addEventListener("click", function () {
+    var a = slot(1), b = slot(2);
+    if ([a, b].some(function (s) { return s.start === null || s.end === null || s.start >= s.end; })) {
+      status.textContent = "請填寫同日、結束晚於開始的有效時段。";
+      return;
+    }
+    var overlap = a.start < b.end && b.start < a.end;
+    var conflicts = [];
+    if (overlap && a.person === b.person) conflicts.push("同一人員被同時安排");
+    if (overlap && a.room === b.room) conflicts.push("同一診間被同時占用");
+    status.textContent = conflicts.length ? "排班衝突：" + conflicts.join("；") + "。" : "這兩個示範班次沒有發現人員或診間衝突。";
   });
 }());
 </script>
