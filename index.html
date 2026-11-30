@@ -1218,6 +1218,8 @@
               <strong>模擬候診公告</strong>
               <p id="demo-notice-message" style="margin:4px 0 0;"></p>
             </div>
+            <p id="missed-board-1" role="status" hidden style="font-weight:700;margin:8px 0;"></p>
+            <p id="missed-board-2" role="status" hidden style="font-weight:700;margin:8px 0;"></p>
             <div class="room-cards">
               <div class="room-box">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -2041,6 +2043,27 @@
           </div>
         </div>
       </div>
+
+      <section class="card" aria-labelledby="missed-title" style="margin-bottom:24px;">
+        <h3 id="missed-title">過號回叫</h3>
+        <p>把未到場的示範號碼暫列清單。推進一般叫號後，可回叫最早過號的號碼；一般叫號保持原進度。只影響本分頁的模擬看板。</p>
+        <div style="margin:10px 0;">
+          <h4 style="margin:0 0 6px;">一診</h4>
+          <div class="hero-cta-row">
+            <button type="button" class="btn-secondary" id="missed-1-mark">將一診目前號碼標為過號</button>
+            <button type="button" class="btn-primary" id="missed-1-recall" disabled>回叫一診最早過號</button>
+          </div>
+          <p id="missed-1-status" role="status">無待回叫號碼。</p>
+        </div>
+        <div style="margin:10px 0;">
+          <h4 style="margin:0 0 6px;">二診</h4>
+          <div class="hero-cta-row">
+            <button type="button" class="btn-secondary" id="missed-2-mark">將二診目前號碼標為過號</button>
+            <button type="button" class="btn-primary" id="missed-2-recall" disabled>回叫二診最早過號</button>
+          </div>
+          <p id="missed-2-status" role="status">無待回叫號碼。</p>
+        </div>
+      </section>
 
       <!-- Structured Patient / Encounter / DiagnosticReport Table -->
       <div class="card" style="margin-bottom:24px;">
@@ -3382,6 +3405,39 @@
       document.getElementById('btn-room2-prev').addEventListener('click', function () {
         if (state.room2Current > 1) state.room2Current -= 1;
         syncQueueReadouts();
+      });
+
+      [1, 2].forEach(function (room) {
+        var label = room === 1 ? "一診" : "二診";
+        var current = function () { return room === 1 ? state.room1Current : state.room2Current; };
+        var pending = [], handled = new Set(), active = null;
+        var get = function (key) { return document.getElementById("missed-" + room + "-" + key); };
+        var mark = get("mark"), recall = get("recall"), status = get("status");
+        var board = document.getElementById("missed-board-" + room);
+        function canRecall() { return pending.length > 0 && pending[0] < current() && active === null; }
+        function render() {
+          mark.disabled = pending.indexOf(current()) !== -1 || handled.has(current());
+          recall.disabled = !canRecall();
+          status.textContent = (pending.length ? "待回叫：" + pending.join("、") + " 號。" : "無待回叫號碼。")
+            + (active !== null ? " 正在回叫 " + active + " 號。" : (pending.length && !canRecall() ? " 請先推進一般叫號。" : ""));
+          board.hidden = active === null;
+          board.textContent = active === null ? "" : label + "過號回叫：" + active + " 號（一般叫號進度不變）";
+        }
+        mark.addEventListener("click", function () {
+          var no = current();
+          if (pending.indexOf(no) !== -1 || handled.has(no)) return;
+          pending.push(no); render();
+        });
+        recall.addEventListener("click", function () {
+          if (!canRecall()) return;
+          active = pending.shift(); handled.add(active); render();
+        });
+        ["next","prev"].forEach(function (key) {
+          document.getElementById("btn-room" + room + "-" + key).addEventListener("click", function () {
+            active = null; render();
+          });
+        });
+        render();
       });
 
       function buildFhirBundleForRecord(rec) {
