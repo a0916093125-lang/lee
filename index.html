@@ -1942,6 +1942,12 @@
         </div>
       </div>
 
+<section class="card" aria-labelledby="demo-handoff-title" style="margin-bottom:18px;">
+<h3 id="demo-handoff-title">櫃檯交班確認</h3>
+<p>換班時留下雙診間叫號快照，讓下一班核對後接手。候診狀態若在確認前變動，請重新擷取。這只是在本分頁內的虛構演練，不是病歷匯出。</p>
+<div class="hero-cta-row"><button type="button" class="btn-primary" id="demo-handoff-capture">擷取交班快照</button><button type="button" class="btn-secondary" id="demo-handoff-ack" disabled>確認接手</button></div>
+<p id="demo-handoff-summary" hidden style="margin:8px 0;white-space:pre-line;"></p><p id="demo-handoff-status" role="status" style="margin:8px 0;">尚未建立交班快照。</p>
+</section>
       <!-- KPI Row -->
       <div class="kpi-grid">
         <div class="card kpi-card">
@@ -3718,6 +3724,34 @@
       // =========================================================================
       // 11. BOOTSTRAP ON LOAD
       // =========================================================================
+      (function () {
+  var capture = document.getElementById("demo-handoff-capture");
+  var ack = document.getElementById("demo-handoff-ack");
+  var summary = document.getElementById("demo-handoff-summary");
+  var status = document.getElementById("demo-handoff-status");
+  var snapshot = null;
+  function counters() { return [state.room1Current, state.room1Total, state.room2Current, state.room2Total]; }
+  function line(room, called, total) { return room + "：目前叫號 " + called + "，候診估算 " + Math.max(0, total - called) + " 位。"; }
+  capture.addEventListener("click", function () {
+    snapshot = counters();
+    summary.textContent = line("一診", snapshot[0], snapshot[1]) + "\n" + line("二診", snapshot[2], snapshot[3]);
+    summary.hidden = false;
+    ack.disabled = false;
+    status.textContent = "等待下一班核對並確認。";
+  });
+  ack.addEventListener("click", function () {
+    if (!snapshot || ack.disabled) return;
+    var old = snapshot;
+    snapshot = null;
+    ack.disabled = true;
+    if (counters().some(function (value, i) { return value !== old[i]; })) {
+      status.textContent = "叫號狀態已變動。請重新擷取快照再接手。";
+      return;
+    }
+    status.textContent = "模擬交班已確認。";
+  });
+}());
+
       initBookingDate();
       updateTaipeiClock();
       setInterval(updateTaipeiClock, 30000);
