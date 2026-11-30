@@ -1214,6 +1214,10 @@
               目前時段：晚間門診（18:00–21:30，報到截止 21:00）
             </p>
 
+            <div id="demo-notice-display" role="status" hidden style="padding:12px; margin:0 0 12px; border:1px solid var(--border-subtle); border-radius:10px; background:var(--accent-amber-soft);">
+              <strong>模擬候診公告</strong>
+              <p id="demo-notice-message" style="margin:4px 0 0;"></p>
+            </div>
             <div class="room-cards">
               <div class="room-box">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -1906,6 +1910,23 @@
          VIEW 4: CLOUD CLINIC HIS & HL7 FHIR R4 DATABASE CONSOLE
          ===================================================================== -->
     <section class="app-view" id="view-his-db" aria-labelledby="his-db-h2">
+      <section class="card" aria-labelledby="demo-notice-title" style="margin-bottom:18px;">
+        <span class="badge badge-teal">櫃檯作業展示</span>
+        <h3 id="demo-notice-title" style="margin:8px 0;">候診區臨時公告</h3>
+        <p>遇到叫號延遲、櫃檯離席或需要保持走道暢通，可先在候診看板說明，免逐一口頭通知。這裡只模擬同一分頁，不廣播、不通知任何人。</p>
+        <label for="demo-notice-choice" class="field-label">選擇示範公告</label>
+        <select id="demo-notice-choice" class="field-input" style="width:100%;max-width:24rem;">
+          <option value="">請選擇</option>
+          <option value="counter">櫃檯短暫離席</option>
+          <option value="delay">叫號稍有延遲</option>
+          <option value="seats">保持走道暢通</option>
+        </select>
+        <div class="hero-cta-row" style="margin-top:12px;">
+          <button type="button" class="btn-primary" id="demo-notice-show" disabled>顯示在模擬看板</button>
+          <button type="button" class="btn-secondary" id="demo-notice-clear" disabled>撤下公告</button>
+        </div>
+        <p id="demo-notice-status" role="status" style="margin-top:8px;">目前無公告。重新整理會清除展示設定。</p>
+      </section>
       <div class="section-header">
         <div>
           <span class="badge badge-info">次世代雲端 HIS 醫療資訊系統・HL7 FHIR R4 結構化互通</span>
@@ -3709,5 +3730,34 @@
       renderEoFilePreview('llms.txt');
     })();
   </script>
+<script>
+(function () {
+  "use strict";
+  var messages = Object.freeze({"counter":"候診區通知：櫃檯短暫離席，請留意現場指引。","delay":"候診區通知：叫號稍有延遲，請留意看板。","seats":"候診區通知：請保持走道暢通，於候診座位等候。"});
+  var pick = document.getElementById("demo-notice-choice");
+  var show = document.getElementById("demo-notice-show");
+  var clear = document.getElementById("demo-notice-clear");
+  var board = document.getElementById("demo-notice-display");
+  var message = document.getElementById("demo-notice-message");
+  var status = document.getElementById("demo-notice-status");
+  function canShow() { return Object.prototype.hasOwnProperty.call(messages, pick.value); }
+  pick.addEventListener("change", function () { show.disabled = !canShow(); });
+  show.addEventListener("click", function () {
+    if (!canShow()) return;
+    message.textContent = messages[pick.value];
+    board.hidden = false;
+    clear.disabled = false;
+    status.textContent = "已顯示於本分頁的「展示首頁」候診看板。";
+  });
+  clear.addEventListener("click", function () {
+    board.hidden = true;
+    message.textContent = "";
+    clear.disabled = true;
+    pick.value = "";
+    show.disabled = true;
+    status.textContent = "已撤下公告。";
+  });
+}());
+</script>
 </body>
 </html>
