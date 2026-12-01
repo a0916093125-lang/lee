@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動 地墊 幾何 鋪設 柱腳 備料 方格 餘邊"><a href="#activity-mat-grid-demo">活動地墊試排：扣掉柱子後，整片地墊放得下幾張？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 素材 插圖 SVG 檔案 中繼資料 內部備註 下載"><a href="#activity-svg-metadata-demo">活動插圖發布前：把圖裡看不見的內部備註拿掉</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="手冊 分享 讀取 編輯 權限"><a href="#activity-share-access-demo">活動手冊分享：訪客能看，但不應該能改</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="回收 重量 報表 四捨五入 取整"><a href="#activity-rounding-total-demo">活動回收報表：分項加起來，為什麼跟總量差一公斤？</a></li>
@@ -1573,6 +1574,19 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-mat-grid-demo" aria-labelledby="activity-mat-grid-title">
+        <h2 id="activity-mat-grid-title">活動地墊試排：扣掉柱子後，整片地墊放得下幾張？</h2>
+        <p>虛構展區有 300 × 240 公分，地墊從左上角對齊，不能裁切。柱子和櫃腳即使只佔一角，碰到的整張也先不鋪。這是固定起點的備料試排，不是施工或通行安全判定。</p>
+        <div class="actions">
+          <label for="activity-mat-grid-size">正方形地墊尺寸</label>
+          <select id="activity-mat-grid-size" class="field-input"><option value="60">60 × 60 公分</option><option value="50">50 × 50 公分</option><option value="40">40 × 40 公分</option></select>
+          <label for="activity-mat-grid-case">地面狀況</label>
+          <select id="activity-mat-grid-case" class="field-input"><option value="empty">空場</option><option value="post">中央柱腳</option><option value="both">中央柱腳＋右側櫃腳</option></select>
+        </div>
+        <p id="activity-mat-grid-status" role="status"></p>
+        <pre id="activity-mat-grid-map" aria-hidden="true" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+        <p id="activity-mat-grid-rows"></p>
+      </section>
       <section class="card section-block" id="activity-svg-metadata-demo" aria-labelledby="activity-svg-metadata-title">
         <h2 id="activity-svg-metadata-title">活動插圖發布前：把圖裡看不見的內部備註拿掉</h2>
         <p>同一張素材，畫面看不出差異，但 SVG 檔可能夾帶編修備註。用虛構指示圖試做公開版本，保留圖像和無障礙說明。這裡不接收上傳，也不檢查其他檔案格式。</p>
@@ -8812,6 +8826,35 @@ function advance(previous,event){
   g('clean').addEventListener('click', () => render(true));
   g('reset').addEventListener('click', () => render(false));
   render(false);
+})();
+</script>
+<script>
+(() => {
+  const g = name => document.getElementById('activity-mat-grid-' + name);
+  const width = 300, height = 240;
+  const scenes = { empty:[], post:[[110,110,140,140]], both:[[110,110,140,140],[250,60,300,130]] };
+  function show() {
+    const step = Number(g('size').value), obstacles = scenes[g('case').value];
+    const cols = Math.floor(width / step), rows = Math.floor(height / step);
+    let free = 0;
+    const map = [], summary = [];
+    for (let y = 0; y < rows; y++) {
+      const marks = [], blocked = [];
+      for (let x = 0; x < cols; x++) {
+        const hit = obstacles.some(([left,top,right,bottom]) =>
+          x*step < right && (x+1)*step > left && y*step < bottom && (y+1)*step > top);
+        marks.push(hit ? '×' : '□');
+        if (hit) blocked.push(x+1); else free++;
+      }
+      map.push(marks.join(' '));
+      if (blocked.length) summary.push('第 '+(y+1)+' 排第 '+blocked.join('、')+' 格不鋪');
+    }
+    g('map').textContent = map.join('\n');
+    g('rows').textContent = summary.length ? summary.join('；')+'。' : '每一排都沒有碰到障礙。';
+    g('status').textContent = '此排法可鋪 '+free+' 張整墊；避開 '+(cols*rows-free)+' 格。右側餘 '+(width%step)+' 公分，下側餘 '+(height%step)+' 公分。圖例：□ 可鋪，× 不鋪。';
+  }
+  ['size','case'].forEach(k => g(k).addEventListener('change', show));
+  show();
 })();
 </script>
 </body>
