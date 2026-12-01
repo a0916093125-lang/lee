@@ -1320,7 +1320,8 @@
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="喇叭 聲道 聲音 播放 耳機"><a href="#speaker-check-demo">喇叭輸出自檢</a></li>
-        <li data-exercise-roles="visitor" data-exercise-tags="接場 行程 換場 活動 走路 時間 緩衝"><a href="#activity-pair-demo">兩場活動接場試算</a></li>
+        <li data-exercise-roles="desk" data-exercise-tags="門口 在場 人數 入場 離場 再入場 首次 票卡"><a href="#door-count-demo">活動進出人數分開計</a></li>
+          <li data-exercise-roles="visitor" data-exercise-tags="接場 行程 換場 活動 走路 時間 緩衝"><a href="#activity-pair-demo">兩場活動接場試算</a></li>
           <li data-exercise-roles="visitor" data-exercise-tags="離線 文字檔 下載 存檔 活動 入場 集合"><a href="#offline-guide-demo">儲存離線活動指引</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="新手 新進 自測 知識測驗 櫃檯 複習"><a href="#desk-practice-demo">新進櫃檯情境自測</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="中英 翻譯 公告 日期 入口 雙語 版本"><a href="#edition-parity-demo">雙語活動公告欄位核對</a></li>
@@ -1488,6 +1489,20 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="door-count-demo" aria-labelledby="door-count-title">
+        <h2 id="door-count-title">活動門口：在場人數和首次到訪分開算</h2>
+        <p>訪客出去拿東西再回來，場內人數會變，但不是新的到訪者。用四枚虛構票卡記進出；同一張票不能連續進場或離場。這是單一入口演練，不是門禁，也不判斷場地安全上限。</p>
+        <label for="door-count-token">虛構票卡</label>
+        <select class="field-input" id="door-count-token"><option>A</option><option>B</option><option>C</option><option>D</option></select>
+        <div style="display:flex;flex-wrap:wrap;gap:.45rem">
+          <button type="button" data-door-event="in">記錄進場</button>
+          <button type="button" data-door-event="out">記錄離場</button>
+          <button type="button" data-door-event="undo">撤銷上筆</button>
+        </div>
+        <p id="door-count-total"></p>
+        <p id="door-count-status" role="status">尚無進出紀錄。</p>
       </section>
 
       <section class="card section-block" id="activity-pair-demo" aria-labelledby="activity-pair-title">
@@ -5867,6 +5882,34 @@ function advance(previous,event){
   if(r.gap<0){out.textContent="兩場重疊 "+(-r.gap)+" 分鐘，沒辦法完整參加兩場。";return;}
   out.textContent="場次相隔 "+r.gap+" 分鐘，移動預留 "+r.walk+" 分鐘。"+(r.margin<0?"還差 "+(-r.margin)+" 分鐘，請改選場次。":r.margin===0?"剛好接上，但沒有緩衝。":"還有 "+r.margin+" 分鐘緩衝。");
  });
+}());
+</script>
+
+<script>
+(function(){
+ const good=["A","B","C","D"];
+ function count(log){
+  const seen=new Set(),present=new Set();let peak=0;
+  for(const {id,kind} of log){if(kind==="in"){seen.add(id);present.add(id);peak=Math.max(peak,present.size);}else{present.delete(id);}}
+  return {seen,present,peak};
+ }
+ function next(log,kind,id){
+  if(kind==="undo")return log.length?{log:log.slice(0,-1),message:"已撤銷最後一筆有效紀錄。"}:{log,message:"沒有紀錄可撤銷。"};
+  if(!good.includes(id)||!["in","out"].includes(kind))return {log,message:"無效的演練操作。"};
+  const {seen,present}=count(log);
+  if(kind==="out"&&!present.has(id))return {log,message:"票 "+id+" 不在場內，未新增離場紀錄。"};
+  if(kind==="in"&&present.has(id))return {log,message:"票 "+id+" 已在場內，未重複計入。"};
+  return {log:[...log,{id,kind}],message:"票 "+id+(kind==="out"?" 已離場。":seen.has(id)?" 已返回，首次到訪不增加。":" 首次進場。")};
+ }
+ let log=[];
+ const host=document.getElementById("door-count-demo"),sel=document.getElementById("door-count-token"),total=document.getElementById("door-count-total"),out=document.getElementById("door-count-status");
+ function render(message){
+  const v=count(log);
+  total.textContent="目前在場 "+v.present.size+" 人｜首次到訪 "+v.seen.size+" 人｜最高同時在場 "+v.peak+" 人";
+  out.textContent=message;
+ }
+ host.querySelectorAll("[data-door-event]").forEach(b=>b.addEventListener("click",()=>{const r=next(log,b.dataset.doorEvent,sel.value);log=r.log;render(r.message);}));
+ render("尚無進出紀錄。");
 }());
 </script>
 </body>
