@@ -1440,6 +1440,17 @@
         <small>少於 5 次時隱藏公開數字，是本演練的規則，不代表充分匿名化或核准發布。</small>
       </section>
 
+      <section class="card section-block" id="desk-receive-demo" aria-labelledby="desk-receive-title">
+        <h2 id="desk-receive-title">行政用品到貨核對</h2>
+        <p>兩箱件數加起來一樣，也可能送錯品項。用虛構訂單和到貨箱逐項對照。只預覽，不下單、不簽收，也不調整庫存。</p>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;">
+          <div><label for="desk-receive-case" style="display:block;">虛構到貨箱</label><select id="desk-receive-case" class="field-input"><option value="exact">甲箱</option><option value="mixed">乙箱</option><option value="extra">丙箱</option></select></div>
+          <button id="desk-receive-check" type="button" class="btn-primary">逐項核對</button>
+        </div>
+        <p id="desk-receive-status" role="status">尚未核對。</p>
+        <ul id="desk-receive-items" aria-label="到貨差異明細"></ul>
+      </section>
+
       <section class="card section-block" id="property-demo" aria-labelledby="property-title">
         <h2 id="property-title">失物協尋演練</h2>
         <p>比對虛構失物。先用物品、位置及顏色縮小範圍；結果只表示待核對，不代表可領取。此示範沒有真實物品、身分資料或聯絡表單。</p>
@@ -4735,6 +4746,35 @@
   stop.addEventListener("click",function(){watch=null;stop.disabled=true;status.textContent="已清除追蹤。";});
   var obs=new MutationObserver(refresh);
   boards.forEach(function(board){if(board)obs.observe(board,{childList:true,characterData:true,subtree:true});});
+}());
+</script>
+<script>
+(function(){
+  "use strict";
+  var get=function(k){return document.getElementById("desk-receive-"+k);};
+  var choice=get("case"),status=get("status"),list=get("items");
+  var order={paper:10,envelopes:8,labels:6};
+  var shipments={exact:{paper:10,envelopes:8,labels:6},mixed:{paper:8,envelopes:10,labels:6},extra:{paper:10,envelopes:0,labels:6,clips:1}};
+  var names={paper:"影印紙",envelopes:"公文信封",labels:"空白標籤",clips:"長尾夾"};
+  function evaluate(actual){
+    return Object.keys(names).map(function(k){
+      var wanted=order[k]||0, arrived=actual[k]||0;
+      return {name:names[k],wanted:wanted,arrived:arrived,delta:arrived-wanted};
+    }).filter(function(r){return r.wanted>0||r.arrived>0;});
+  }
+  choice.addEventListener("change",function(){list.replaceChildren();status.textContent="已換箱，請重新核對。";});
+  get("check").addEventListener("click",function(){
+    list.replaceChildren();
+    if(!Object.prototype.hasOwnProperty.call(shipments,choice.value)){status.textContent="請選擇示範到貨箱。";return;}
+    var rows=evaluate(shipments[choice.value]), count=rows.filter(function(r){return r.delta!==0;}).length;
+    status.textContent=count?count+" 項不符，先保留差異給櫃檯確認。沒有簽收。":"所有品項及件數相符。這是核對預覽，沒有簽收。";
+    rows.forEach(function(r){
+      var li=document.createElement("li");
+      var diff=r.delta===0?"相符":r.wanted===0?"未訂購":r.delta<0?"短少 "+(-r.delta)+" 件":"多到 "+r.delta+" 件";
+      li.textContent=r.name+"：訂 "+r.wanted+"、到 "+r.arrived+"｜"+diff;
+      list.appendChild(li);
+    });
+  });
 }());
 </script>
 </body>
