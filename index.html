@@ -1320,7 +1320,8 @@
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="喇叭 聲道 聲音 播放 耳機"><a href="#speaker-check-demo">喇叭輸出自檢</a></li>
-        <li data-exercise-roles="desk" data-exercise-tags="抄寫 檢查碼 末碼 領取單 前導零 轉置"><a href="#stub-digit-demo">手抄領取單檢查碼</a></li>
+        <li data-exercise-roles="desk" data-exercise-tags="打包 箱口 裝箱 托盤 尺寸 平轉 餘量"><a href="#pack-clearance-demo">活動用品裝箱尺寸試排</a></li>
+          <li data-exercise-roles="desk" data-exercise-tags="抄寫 檢查碼 末碼 領取單 前導零 轉置"><a href="#stub-digit-demo">手抄領取單檢查碼</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="鍵盤 Tab 焦點 無障礙 順序 操作 跳步"><a href="#focus-order-lab-demo">鍵盤焦點順序演練</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="時鐘 誤差 校時 紀錄 時間戳 先後"><a href="#log-order-demo">兩張工作紀錄的時鐘校正</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="接頭 線材 筆電 投影 轉接 USB-C HDMI VGA"><a href="#projection-ports-demo">活動投影接頭核對</a></li>
@@ -1494,6 +1495,18 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="pack-clearance-demo" aria-labelledby="pack-clearance-title">
+        <h2 id="pack-clearance-title">收活動用品：箱內有空間，箱口塞得進去嗎？</h2>
+        <p>場務打包硬質資料托盤，除了箱內長寬高，也要量較窄的箱口。以虛構尺寸試排：托盤保持水平，允許平轉 90°，長、寬、高各留至少 2 公分總餘量。本演練不考慮斜放、重量或真實搬運安全。</p>
+        <label for="pack-clearance-case">托盤與箱子組合</label>
+        <select class="field-input" id="pack-clearance-case">
+          <option value="straight">原方向有餘量</option><option value="rotate">需要平轉 90°</option><option value="neck">箱內夠，箱口太窄</option><option value="tight">塞得進去，但沒有足夠餘量</option><option value="tall">長寬夠，但關不上蓋</option>
+        </select>
+        <button type="button" id="pack-clearance-check">試排箱口和箱內</button>
+        <p id="pack-clearance-status" role="status">選一組再試排。</p>
+        <p id="pack-clearance-spec" hidden></p>
       </section>
 
       <section class="card section-block" id="stub-digit-demo" aria-labelledby="stub-digit-title">
@@ -6112,6 +6125,29 @@ function advance(previous,event){
     details.hidden = false;
   });
   field.addEventListener('change', () => { details.hidden = true; status.textContent = '抄寫單已更改，請重新核對。'; });
+})();
+</script>
+<script>
+(() => {
+  const g=k=>document.getElementById('pack-clearance-'+k), box=g('case'), go=g('check'), status=g('status'), spec=g('spec');
+  if(![box,go,status,spec].every(Boolean))return;
+  const fixtures={straight:[[30,22,10],[36,26,14],[32,24]],rotate:[[22,31,10],[36,27,12],[34,25]],neck:[[30,22,10],[36,26,14],[29,24]],tight:[[32,23,10],[37,27,14],[32,25]],tall:[[30,22,15],[36,26,14],[34,25]]};
+  const fits=(tray, space,pad)=>tray.every((d,i)=>d+pad<=space[i]);
+  const fmt=v=>v.join(' × ');
+  go.addEventListener('click',()=>{
+    if(!Object.hasOwn(fixtures,box.value)){status.textContent='找不到這組尺寸。';spec.hidden=true;return;}
+    const [tray,inner,opening]=fixtures[box.value],rot=[tray[1],tray[0],tray[2]];
+    const cap=[Math.min(inner[0],opening[0]),Math.min(inner[1],opening[1]),inner[2]];
+    const chosen=fits(tray,cap,2)?tray:fits(rot,cap,2)?rot:null;
+    const gap=chosen&&cap.map((d,i)=>d-chosen[i]);
+    status.textContent=chosen?(chosen===tray?'原方向可放入。':'平轉 90° 後可放入。')+'最窄處長、寬、高分別還有 '+gap.join('、')+' 公分總餘量。'
+      :fits(tray,cap,0)||fits(rot,cap,0)?'尺寸放得進去，但至少一邊不足 2 公分餘量，改用更寬鬆的箱子。'
+      :tray[2]>inner[2]?'托盤比箱內更高，保持水平時無法關蓋。'
+      :fits(tray,inner,0)||fits(rot,inner,0)?'箱內可容納，但箱口擋住，兩個水平搬入方向都不行。':'維持水平時，兩個方向均放不下。';
+    spec.textContent='托盤 '+fmt(tray)+'；箱內 '+fmt(inner)+'；箱口 '+fmt(opening)+'。單位：公分。';
+    spec.hidden=false;
+  });
+  box.addEventListener('change',()=>{spec.hidden=true;status.textContent='組合已更改，請重新試排。';});
 })();
 </script>
 </body>
