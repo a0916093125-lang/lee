@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="無障礙 鍵盤 焦點 固定通知 遮住"><a href="#activity-focus-cover-demo">活動頁鍵盤演練：焦點是不是被底部通知蓋住？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="電子標籤 匯入 位元組 中文 表情 字數"><a href="#activity-label-byte-demo">活動標籤：只看字數，匯入時會不會超出上限？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="採購 包裝 單價 總額 桌牌"><a href="#activity-pack-quote-demo">活動用品：每件較便宜，這次整筆也比較省嗎？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="表單 欄位 提示 格式 無障礙"><a href="#activity-field-help-demo">活動表單：填上內容後，欄位提示還找得到嗎？</a></li>
@@ -1563,6 +1564,23 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-focus-cover-demo" aria-labelledby="activity-focus-cover-title">
+        <h2 id="activity-focus-cover-title">活動頁鍵盤演練：焦點是不是被底部通知蓋住？</h2>
+        <p>鍵盤已經選到按鈕，不代表使用者看得到它。這個縮小版活動頁用虛構公告，比較跳到按鈕時，有沒有替底部通知留空間。</p>
+        <label><input id="activity-focus-cover-gap" type="checkbox"> 跳轉時保留通知上方的空間</label>
+        <button id="activity-focus-cover-run" type="button">模擬跳到領取須知</button>
+        <div style="position:relative;max-width:420px;margin-block:12px;border:2px solid #64748b;border-radius:8px;overflow:hidden">
+          <div id="activity-focus-cover-frame" aria-label="活動頁縮小預覽" style="height:156px;overflow:auto;background:#f8fafc;color:#0f172a">
+            <div style="position:relative;min-height:275px;padding:12px">
+              <span>虛構開放日／領取區</span>
+              <button id="activity-focus-cover-target" type="button" style="position:absolute;inset-block-start:114px;inset-inline-start:12px;height:34px;border:1px solid #64748b;border-radius:4px;padding-inline:8px;background:#fff;color:#0f172a;outline-offset:2px">領取須知（示範按鈕）</button>
+            </div>
+          </div>
+          <div id="activity-focus-cover-banner" style="box-sizing:border-box;position:absolute;inset:auto 0 0;height:56px;background:#1e293b;color:#fff;display:flex;align-items:center;padding-inline:12px;pointer-events:none">虛構固定通知（蓋在內容上方）</div>
+        </div>
+        <p id="activity-focus-cover-status" role="status">按「模擬跳到領取須知」開始；示範不會送出資料。</p>
       </section>
 
       <section class="card section-block" id="activity-label-byte-demo" aria-labelledby="activity-label-byte-title">
@@ -8336,6 +8354,47 @@ function advance(previous,event){
   sample.addEventListener('change', render);
   limit.addEventListener('change', render);
   render();
+})();
+</script>
+<script>
+(() => {
+  const get = (part) => document.getElementById('activity-focus-cover-' + part);
+  const run = get('run');
+  if (!run) return;
+  const gap = get('gap'), frame = get('frame'), target = get('target');
+  const banner = get('banner'), status = get('status');
+  let rehearsed = false;
+  function inspect() {
+    if (!rehearsed) return;
+    const t = target.getBoundingClientRect(), b = banner.getBoundingClientRect(), f = frame.getBoundingClientRect();
+    const visibleTop = Math.max(t.top, f.top);
+    const visibleBottom = Math.min(t.bottom, f.bottom, b.top);
+    const visible = Math.max(0, visibleBottom - visibleTop);
+    if (!t.height || !f.height) {
+      status.textContent = '預覽未顯示，這次未量測。';
+    } else if (visible <= 0) {
+      status.textContent = '按鈕已取得焦點，但整個被底部通知蓋住。';
+    } else if (visible < t.height - 0.5) {
+      status.textContent = '按鈕已取得焦點，但只能看到一部分。';
+    } else {
+      status.textContent = '按鈕已取得焦點，而且完整留在通知上方。';
+    }
+  }
+  run.addEventListener('click', () => {
+    frame.scrollTop = 0;
+    if (gap.checked) {
+      const edge = banner.getBoundingClientRect().top - 12;
+      frame.scrollTop = Math.max(0, Math.ceil(target.getBoundingClientRect().bottom - edge));
+    }
+    target.focus({preventScroll:true});
+    rehearsed = document.activeElement === target;
+    if (rehearsed) inspect();
+    else status.textContent = '沒有跳到示範按鈕，這次未量測。';
+  });
+  gap.addEventListener('change', () => {
+    rehearsed = false;
+    status.textContent = '設定已切換，再按一次模擬跳轉比較。';
+  });
 })();
 </script>
 </body>
