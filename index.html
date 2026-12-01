@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li><a href="#activity-clock-alignment-demo">兩台活動計時器的紀錄，可以放到同一條時間線嗎？</a></li>
           <li><a href="#activity-logo-alpha-demo">活動標誌在深色底上，四角真的透明嗎？</a></li>
           <li><a href="#event-summary-small-group-demo">少數組別不顯示，還能從總數算回來嗎？</a></li>
           <li><a href="#activity-relative-link-demo">活動頁搬到目錄裡，地圖連結還會到對的地方嗎？</a></li>
@@ -1545,6 +1546,16 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-clock-alignment-demo" aria-labelledby="activity-clock-alignment-title">
+        <h2 id="activity-clock-alignment-title">兩台活動計時器的紀錄，可以放到同一條時間線嗎？</h2>
+        <p>活動場務把兩台碼表的紀錄合併前，先比對同一個開場手勢與收尾手勢。相差固定才換算；相差變動或缺了一組比對，就保留原紀錄，不猜時間。</p>
+        <label for="activity-clock-alignment-mode">虛構計時樣本</label>
+        <select id="activity-clock-alignment-mode" class="field-input"><option value="constant">兩次手勢都差 4 秒</option><option value="negative">第二台固定慢 3 秒</option><option value="drift">兩次手勢的差值不同</option><option value="missing">只有開場比對點</option></select>
+        <button id="activity-clock-alignment-run" type="button">比對手勢並換算時間</button>
+        <p id="activity-clock-alignment-raw">先選樣本。</p>
+        <p id="activity-clock-alignment-result" role="status">尚未換算。</p>
       </section>
 
       <section class="card section-block" id="activity-logo-alpha-demo" aria-labelledby="activity-logo-alpha-title">
@@ -7404,6 +7415,38 @@ function advance(previous,event){
     preview.hidden=false;
     const msg=checked.every(v=>v===0)?"四角透明，能看到背板顏色。":checked.every(v=>v===255)?"四角不透明，深底上會看到白底塊。":"四角半透明，深底可透出，但會被白色沖淡。";
     out.textContent=msg+" 四角透明度通道值（0 透明，255 不透明）："+checked.join("、")+"。";
+  });
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  const $=id=>document.getElementById("activity-clock-alignment-"+id);
+  const mode=$("mode"),run=$("run"),raw=$("raw"),result=$("result");
+  if(!mode||!run||!raw||!result)return;
+  const cases={
+    constant:{start:[10,14],end:[70,74],event:30},
+    negative:{start:[10,7],end:[70,67],event:30},
+    drift:{start:[10,14],end:[70,77],event:30},
+    missing:{start:[10,14],end:null,event:30}
+  };
+  function align(c){
+    if(!c.end)return {note:"缺第二組共同手勢，比對不足。不換算。"};
+    const [a1,b1]=c.start,[a2,b2]=c.end;
+    if(a2<=a1||b2<=b1)return {note:"共同手勢順序不符。不換算。"};
+    const first=b1-a1,second=b2-a2;
+    if(first!==second)return {note:"開場差 "+first+" 秒，收尾差 "+second+" 秒，不能套同一位移。不換算。"};
+    if(c.event<b1||c.event>b2)return {note:"事件在比對區間之外。不換算。"};
+    return {offset:first,aligned:c.event-first};
+  }
+  mode.addEventListener("change",()=>{raw.textContent="先選樣本。";result.textContent="尚未換算。";});
+  run.addEventListener("click",()=>{
+    if(!Object.hasOwn(cases,mode.value)){raw.textContent="沒有此樣本。";result.textContent="不換算。";return;}
+    const c=cases[mode.value];
+    const fmt=p=>p?"第一台 "+p[0]+" 秒、第二台 "+p[1]+" 秒":"未記錄";
+    raw.textContent="開場手勢："+fmt(c.start)+"。收尾手勢："+fmt(c.end)+"。第二台記錄的事件：第 "+c.event+" 秒。";
+    const r=align(c);
+    result.textContent=r.note||"在兩個比對點的差值一致。以第一台為準，事件發生在第 "+r.aligned+" 秒（第二台原為第 "+c.event+" 秒）。僅供此區間的模擬換算。";
   });
 })();
 </script>
