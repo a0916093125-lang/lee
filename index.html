@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-talk-channel-demo">活動場務：三組對講同時用，頻道要怎麼分？</a></li>
         <li><a href="#activity-photo-print-res-demo">活動照片：這張圖放大印，像素還夠嗎？</a></li>
         <li><a href="#activity-language-marker-demo">活動雙語指引：看得到英文，系統也知道要用英文念嗎？</a></li>
         <li><a href="#activity-status-color-demo">活動服務桌：不靠顏色也看得出開放或暫停嗎？</a></li>
@@ -1558,6 +1559,21 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-talk-channel-demo" aria-labelledby="activity-talk-channel-title">
+        <h2 id="activity-talk-channel-title">活動場務：三組對講同時用，頻道要怎麼分？</h2>
+        <p>活動場務排通訊表時，若兩組會同時說話且必須各自通話，就不要分同一個頻道。以下只用虛構的甲、乙、丙代號，不涉及真實頻率、設備設定或通聯安全。</p>
+        <label for="activity-talk-channel-case">選擇虛構通訊需求</label>
+        <select class="field-input" id="activity-talk-channel-case">
+          <option value="reuse">入口和展台不同時用；機動組需與兩組分開</option>
+          <option value="full">三組同時，各自一個頻道；有三個頻道</option>
+          <option value="short">三組同時，各自一個頻道；只有兩個頻道</option>
+          <option value="unknown">展台與入口是否同時用還沒確認</option>
+        </select>
+        <button type="button" id="activity-talk-channel-run">試排虛構頻道</button>
+        <p id="activity-talk-channel-status" role="status">選擇通訊需求後試排。</p>
+        <ul id="activity-talk-channel-result" hidden></ul>
       </section>
 
       <section class="card section-block" id="activity-photo-print-res-demo" aria-labelledby="activity-photo-print-res-title">
@@ -8009,6 +8025,52 @@ function advance(previous,event){
     add('這個尺寸至少需 ' + needW + ' × ' + needH + ' px。');
     add('維持 200 PPI 且不裁切，這張圖最大印 ' + show(px / min) + ' × ' + show(py / min) + ' 英吋。');
     add('PPI 是像素密度；就算數字足夠，仍需查原圖是否模糊或過度壓縮。');
+    list.hidden = false;
+  });
+})();
+</script>
+<script>
+(() => {
+  const id = 'activity-talk-channel', by = s => document.getElementById(id + '-' + s);
+  const input = by('case'), run = by('run'), status = by('status'), list = by('result');
+  if (!input || !run || !status || !list) return;
+  const name = ['入口組','展台組','機動組'], channels = ['甲','乙','丙'];
+  const star = [[0,2],[1,2]], all = [...star,[0,1]];
+  const cases = new Map([['reuse',[star,2]],['full',[all,3]],['short',[all,2]],['unknown',[null,2]]]);
+  function clear() { list.replaceChildren(); list.hidden = true; }
+  function apply(text) { const li=document.createElement('li'); li.textContent=text; list.appendChild(li); }
+  function assign(edges,k) {
+    const chosen = [];
+    function choose(i) {
+      if (i === name.length) return chosen.slice();
+      for (let channel = 0; channel < k; channel++) {
+        chosen[i] = channel;
+        if (edges.some(([a,b]) => a <= i && b <= i && chosen[a] === chosen[b])) continue;
+        const plan = choose(i+1);
+        if (plan) return plan;
+      }
+      return null;
+    }
+    return choose(0);
+  }
+  input.addEventListener('change', () => { clear(); status.textContent = '已切換條件，請重新試排。'; });
+  run.addEventListener('click', () => {
+    clear();
+    const spec = cases.get(input.value);
+    if (!spec) { status.textContent = '請選擇有效情境。'; return; }
+    const [edges,available] = spec;
+    if (!edges) { status.textContent = '時段尚未確認，先不安排共用頻道。'; return; }
+    let plan, need = 0;
+    for (let k = 1; k <= channels.length; k++) {
+      plan = assign(edges,k);
+      if (plan) { need = k; break; }
+    }
+    if (!plan || need > available) {
+      status.textContent = '至少需要 ' + need + ' 個頻道，目前只有 ' + available + ' 個。先調整通話時段或增加一個可用頻道。';
+      return;
+    }
+    status.textContent = '最少需要 ' + need + ' 個頻道；以下是一種可行試排。';
+    plan.forEach((c,i) => apply(name[i] + '：' + channels[c] + ' 頻道'));
     list.hidden = false;
   });
 })();
