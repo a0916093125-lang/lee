@@ -1324,7 +1324,7 @@
           <button type="button" class="btn-secondary" id="exercise-clear">清除篩選</button>
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
-        <ul id="exercise-list" aria-label="首頁示範流程"><li data-exercise-roles="visit desk" data-exercise-tags="雙科 牙科 耳鼻喉科 初診 回診 預約時段 診所"><a href="#specialty-entry-demo">雙科診所服務體驗</a></li><li data-exercise-roles="visit desk" data-exercise-tags="掛號 報到 候診 流程"><a href="#demo-journey">從取號到叫號</a></li><li data-exercise-roles="visit" data-exercise-tags="輪椅 電梯 改道 入口"><a href="#route-demo">無階梯動線演練</a></li><li data-exercise-roles="visit" data-exercise-tags="回饋 問卷 滿意度"><a href="#demo-feedback">訪客意見箱演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="英文 繁體中文 翻譯 手寫"><a href="#desk-phrase">雙語櫃檯溝通卡</a></li><li data-exercise-roles="visit" data-exercise-tags="掛號 時間 換時段"><a href="#slot-swap-demo">預約改期演練</a></li><li data-exercise-roles="desk" data-exercise-tags="雨傘 放大板 借出 到期"><a href="#desk-loan-demo">櫃檯借用品歸還演練</a></li><li data-exercise-roles="desk" data-exercise-tags="生效 過期 紙本 表單 草稿"><a href="#desk-doc-demo">櫃檯文件版本核對</a></li><li data-exercise-roles="visit desk" data-exercise-tags="遺失 拾獲 物品"><a href="#property-demo">失物協尋演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="投影 大字 號碼 看板 候診"><a href="#live-queue-panel">雙診間叫號展示</a></li>
+        <ul id="exercise-list" aria-label="首頁示範流程"><li data-exercise-roles="desk" data-exercise-tags="講義 頁序 抽檢 漏頁 重頁 倒序 補印"><a href="#print-sample-demo">活動講義頁序抽檢</a></li><li data-exercise-roles="visit desk" data-exercise-tags="雙科 牙科 耳鼻喉科 初診 回診 預約時段 診所"><a href="#specialty-entry-demo">雙科診所服務體驗</a></li><li data-exercise-roles="visit desk" data-exercise-tags="掛號 報到 候診 流程"><a href="#demo-journey">從取號到叫號</a></li><li data-exercise-roles="visit" data-exercise-tags="輪椅 電梯 改道 入口"><a href="#route-demo">無階梯動線演練</a></li><li data-exercise-roles="visit" data-exercise-tags="回饋 問卷 滿意度"><a href="#demo-feedback">訪客意見箱演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="英文 繁體中文 翻譯 手寫"><a href="#desk-phrase">雙語櫃檯溝通卡</a></li><li data-exercise-roles="visit" data-exercise-tags="掛號 時間 換時段"><a href="#slot-swap-demo">預約改期演練</a></li><li data-exercise-roles="desk" data-exercise-tags="雨傘 放大板 借出 到期"><a href="#desk-loan-demo">櫃檯借用品歸還演練</a></li><li data-exercise-roles="desk" data-exercise-tags="生效 過期 紙本 表單 草稿"><a href="#desk-doc-demo">櫃檯文件版本核對</a></li><li data-exercise-roles="visit desk" data-exercise-tags="遺失 拾獲 物品"><a href="#property-demo">失物協尋演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="投影 大字 號碼 看板 候診"><a href="#live-queue-panel">雙診間叫號展示</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="同行座位 輪椅 同行 候診"><a href="#seat-fit-demo">候診區同行座位試排</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="低量 欄位 主管 公開 摘要"><a href="#desk-share-demo">營運摘要分享前預覽</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="收貨 缺貨 差異 簽收 紙箱"><a href="#desk-receive-demo">行政用品到貨核對</a></li>
@@ -1511,6 +1511,18 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="print-sample-demo" aria-labelledby="print-sample-title">
+        <h2 id="print-sample-title">活動講義抽檢：不只翻最上面那一份</h2>
+        <p>印完虛構活動手冊，先看第 1 份、中間和最後 1 份的頁序；只翻頂部，可能漏掉中途重啟才發生的漏頁。抽檢不是逐份檢驗。</p>
+        <label for="print-sample-case">虛構印刷批次</label>
+        <select class="field-input" id="print-sample-case"><option value="clean">12 份手冊，樣本無異常</option><option value="restart">12 份手冊，中途重啟</option><option value="tail">10 份手冊，最後一份重頁</option><option value="small">只有 2 份手冊</option></select>
+        <button type="button" id="print-sample-start">列出抽檢位置</button>
+        <p id="print-sample-plan" role="status">選一批，再列出要翻查的份數位置。</p>
+        <button type="button" id="print-sample-audit" hidden>核對樣本頁序</button>
+        <p id="print-sample-result" role="status"></p>
+        <ul id="print-sample-list" hidden></ul>
       </section>
 
       <section class="card section-block" id="pack-clearance-demo" aria-labelledby="pack-clearance-title">
@@ -6187,6 +6199,44 @@ function advance(previous,event){
   dept.addEventListener('change',render);
   visit.addEventListener('change',render);
   render();
+})();
+</script>
+<script>
+(() => {
+  const e=k=>document.getElementById('print-sample-'+k);
+  const [box,start,plan,audit,result,list]=['case','start','plan','audit','result','list'].map(e);
+  if(![box,start,plan,audit,result,list].every(Boolean)) return;
+  const jobs={clean:[12,{}],restart:[12,{6:'1、3、4'}],tail:[10,{10:'1、2、2、4'}],small:[2,{}]};
+  const reference='1、2、3、4';
+  let selection=null;
+  const clear=()=>{result.textContent=''; list.replaceChildren(); list.hidden=true;};
+  const reset=()=>{selection=null; audit.hidden=true; clear(); plan.textContent='請重新列出抽檢位置。';};
+  box.addEventListener('change',reset);
+  start.addEventListener('click',()=>{
+    reset();
+    if(!Object.hasOwn(jobs,box.value)) return;
+    const [total,variations]=jobs[box.value];
+    const positions=[...new Set([1,Math.ceil(total/2),total])];
+    selection={positions,variations,total};
+    plan.textContent='這批有 '+total+' 份。翻第 '+positions.join('、')+' 份；每份應是第 1、2、3、4 頁。';
+    audit.hidden=false;
+  });
+  audit.addEventListener('click',()=>{
+    if(!selection) return;
+    clear();
+    const {positions,variations,total}=selection;
+    const failed=[];
+    for(const p of positions){
+      const pages=variations[p]||reference;
+      if(pages!==reference)failed.push(p);
+      const li=document.createElement('li');
+      li.textContent='第 '+p+' 份：頁序 '+pages+'。'+(pages===reference?'順序正確。':'頁序不符。');
+      list.appendChild(li);
+    }
+    list.hidden=false;
+    result.textContent=failed.length?'先不要發這批：第 '+failed.join('、')+' 份不符。找出受影響範圍，重印後再核對。'
+      :positions.length===total?'本批 '+total+' 份已全部核對，頁序正確。':'抽查 '+positions.length+' 份未見少頁或重頁；未抽到的 '+(total-positions.length)+' 份沒有檢查。';
+  });
 })();
 </script>
 </body>
