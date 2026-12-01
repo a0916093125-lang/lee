@@ -1310,8 +1310,16 @@
         <p id="specialty-entry-summary" role="status">耳鼻喉科初診：示範佔用 15 分鐘。</p>
         <p id="specialty-entry-example">10:00–10:20 有 20 分鐘，放得下；10:25–10:40 有 15 分鐘，也放得下。</p>
         <p id="specialty-entry-path">耳鼻喉科示範：選時段 → 櫃檯報到 → 等候叫號。</p>
+        <div id="visit-handoff-demo" aria-labelledby="visit-handoff-title">
+          <h3 id="visit-handoff-title">把選好的時段帶到櫃檯</h3>
+          <label for="specialty-entry-slot">帶入哪個示範空檔？</label>
+          <select id="specialty-entry-slot" class="field-input"><option value="">請選擇空檔</option><option value="0">10:00–10:20</option><option value="1">10:25–10:40</option></select>
+          <p id="specialty-entry-handoff-status" role="status">選好可用空檔，再接著練習。</p>
+          <button type="button" id="specialty-entry-handoff" disabled>用這個時段開始取號演練</button>
+          <p>這會重新開始下方的叫號演練，不建立預約。</p>
+        </div>
         <p><a href="#demo-journey">試用兩科共用的取號與叫號演練</a> · <a href="#route-demo">試用共用無階梯動線</a></p>
-        <p>原有掛號模擬與 AI 接線仍是耳鼻喉科範例。本區不建立預約、不儲存資料，也不改其他演練的設定。</p>
+        <p>原有掛號模擬與 AI 接線仍是耳鼻喉科範例。本區不建立預約或儲存資料。只有點「用這個時段開始取號演練」才會帶入所選情境。</p>
         <noscript><p>耳鼻喉科：初診 15、回診 10 分鐘；牙科：初診 30、回診 20 分鐘。以上皆為虛構設定。</p></noscript>
       </section>
 
@@ -1324,7 +1332,7 @@
           <button type="button" class="btn-secondary" id="exercise-clear">清除篩選</button>
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
-        <ul id="exercise-list" aria-label="首頁示範流程"><li data-exercise-roles="desk" data-exercise-tags="電量 備援 瓦時 螢幕 供電 接班 餘量"><a href="#display-energy-demo">資訊螢幕備援電量試算</a></li><li data-exercise-roles="desk" data-exercise-tags="講義 頁序 抽檢 漏頁 重頁 倒序 補印"><a href="#print-sample-demo">活動講義頁序抽檢</a></li><li data-exercise-roles="visit desk" data-exercise-tags="雙科 牙科 耳鼻喉科 初診 回診 預約時段 診所"><a href="#specialty-entry-demo">雙科診所服務體驗</a></li><li data-exercise-roles="visit desk" data-exercise-tags="掛號 報到 候診 流程"><a href="#demo-journey">從取號到叫號</a></li><li data-exercise-roles="visit" data-exercise-tags="輪椅 電梯 改道 入口"><a href="#route-demo">無階梯動線演練</a></li><li data-exercise-roles="visit" data-exercise-tags="回饋 問卷 滿意度"><a href="#demo-feedback">訪客意見箱演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="英文 繁體中文 翻譯 手寫"><a href="#desk-phrase">雙語櫃檯溝通卡</a></li><li data-exercise-roles="visit" data-exercise-tags="掛號 時間 換時段"><a href="#slot-swap-demo">預約改期演練</a></li><li data-exercise-roles="desk" data-exercise-tags="雨傘 放大板 借出 到期"><a href="#desk-loan-demo">櫃檯借用品歸還演練</a></li><li data-exercise-roles="desk" data-exercise-tags="生效 過期 紙本 表單 草稿"><a href="#desk-doc-demo">櫃檯文件版本核對</a></li><li data-exercise-roles="visit desk" data-exercise-tags="遺失 拾獲 物品"><a href="#property-demo">失物協尋演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="投影 大字 號碼 看板 候診"><a href="#live-queue-panel">雙診間叫號展示</a></li>
+        <ul id="exercise-list" aria-label="首頁示範流程"><li data-exercise-roles="visit desk" data-exercise-tags="選時段 報到 交接 牙科 勾選 叫號"><a href="#visit-handoff-demo">將時段帶到櫃檯報到</a></li><li data-exercise-roles="desk" data-exercise-tags="電量 備援 瓦時 螢幕 供電 接班 餘量"><a href="#display-energy-demo">資訊螢幕備援電量試算</a></li><li data-exercise-roles="desk" data-exercise-tags="講義 頁序 抽檢 漏頁 重頁 倒序 補印"><a href="#print-sample-demo">活動講義頁序抽檢</a></li><li data-exercise-roles="visit desk" data-exercise-tags="雙科 牙科 耳鼻喉科 初診 回診 預約時段 診所"><a href="#specialty-entry-demo">雙科診所服務體驗</a></li><li data-exercise-roles="visit desk" data-exercise-tags="掛號 報到 候診 流程"><a href="#demo-journey">從取號到叫號</a></li><li data-exercise-roles="visit" data-exercise-tags="輪椅 電梯 改道 入口"><a href="#route-demo">無階梯動線演練</a></li><li data-exercise-roles="visit" data-exercise-tags="回饋 問卷 滿意度"><a href="#demo-feedback">訪客意見箱演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="英文 繁體中文 翻譯 手寫"><a href="#desk-phrase">雙語櫃檯溝通卡</a></li><li data-exercise-roles="visit" data-exercise-tags="掛號 時間 換時段"><a href="#slot-swap-demo">預約改期演練</a></li><li data-exercise-roles="desk" data-exercise-tags="雨傘 放大板 借出 到期"><a href="#desk-loan-demo">櫃檯借用品歸還演練</a></li><li data-exercise-roles="desk" data-exercise-tags="生效 過期 紙本 表單 草稿"><a href="#desk-doc-demo">櫃檯文件版本核對</a></li><li data-exercise-roles="visit desk" data-exercise-tags="遺失 拾獲 物品"><a href="#property-demo">失物協尋演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="投影 大字 號碼 看板 候診"><a href="#live-queue-panel">雙診間叫號展示</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="同行座位 輪椅 同行 候診"><a href="#seat-fit-demo">候診區同行座位試排</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="低量 欄位 主管 公開 摘要"><a href="#desk-share-demo">營運摘要分享前預覽</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="收貨 缺貨 差異 簽收 紙箱"><a href="#desk-receive-demo">行政用品到貨核對</a></li>
@@ -1375,6 +1383,8 @@
           <button type="button" class="btn-primary" id="demo-journey-advance">領取示範號碼</button>
           <button type="button" class="btn-secondary" id="demo-journey-reset" disabled>重來一次</button>
         </div>
+        <p id="demo-journey-context" hidden></p>
+        <p id="demo-journey-slot-check" hidden><label><input type="checkbox" id="demo-journey-slot-confirm"> 櫃檯已核對這張練習號碼牌的預約時段</label></p>
         <p id="demo-journey-status" role="status">準備好了。請先領取示範號碼。</p>
         <dl style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr)); gap:10px; margin-bottom:0;">
           <div><dt><strong>訪客號碼牌</strong></dt><dd id="demo-journey-ticket" style="margin:0;">尚未取號</dd></div>
@@ -4777,7 +4787,8 @@
   "use strict";
   var get = function (key) { return document.getElementById("demo-journey-" + key); };
   var advance = get("advance"), reset = get("reset"), phase = 0;
-  var ticket = "練習 01 號";
+  var ticket = "練習 01 號", ctx = null;
+  var scope = document.getElementById("demo-journey"), context = get("context"), check = get("slot-check"), confirmSlot = get("slot-confirm");
   var rows = [
     ["領取示範號碼", "準備好了。請先領取示範號碼。", "尚未取號", "沒有待報到號碼", "尚無叫號"],
     ["替 01 號報到", "取號完成。現在換櫃檯確認這張號碼牌。", ticket, ticket + "｜待報到", "尚無叫號"],
@@ -4788,8 +4799,14 @@
     var row = rows[phase];
     advance.textContent = row[0];
     ["status", "ticket", "desk", "board"].forEach(function (key, i) { get(key).textContent = row[i + 1]; });
-    advance.disabled = phase === 3;
-    reset.disabled = phase === 0;
+    var needs = Boolean(ctx && ctx.dept === "dental" && phase === 1);
+    check.hidden = !needs;
+    confirmSlot.disabled = !needs;
+    advance.disabled = phase === 3 || (needs && !confirmSlot.checked);
+    reset.disabled = phase === 0 && !ctx;
+    context.hidden = !ctx;
+    context.textContent = ctx ? "所選示範："+ctx.label+"｜"+ctx.slot : "";
+    if (needs && !confirmSlot.checked) get("status").textContent="牙科櫃檯：核對上方時段後勾選確認，這張號碼牌才能報到。";
     for (var i = 0; i < 3; i += 1) {
       var step = get("s" + i);
       if (phase === i) step.setAttribute("aria-current", "step");
@@ -4798,11 +4815,19 @@
     }
   }
   advance.addEventListener("click", function () {
-    if (phase >= 3) return;
+    if (advance.disabled || phase >= 3) return;
     phase += 1; draw();
+    if (phase === 1 && !check.hidden) confirmSlot.focus();
     if (phase === 3) reset.focus();
   });
-  reset.addEventListener("click", function () { phase = 0; draw(); advance.focus(); });
+  confirmSlot.addEventListener("change", draw);
+  scope.addEventListener("demo-visit-start", function (ev) {
+    var d = ev.detail;
+    if (!d || !["ent","dental"].includes(d.dept) || !["first","return"].includes(d.visit) || !["10:00–10:20","10:25–10:40"].includes(d.slot)) return;
+    ctx = {dept:d.dept, slot:d.slot, label:(d.dept==="dental"?"牙科":"耳鼻喉科")+(d.visit==="first"?"初診":"回診")};
+    phase=0; confirmSlot.checked=false; draw(); advance.focus();
+  });
+  reset.addEventListener("click", function () { phase = 0; ctx = null; confirmSlot.checked = false; draw(); advance.focus(); });
   draw();
 }());
 </script>
@@ -6195,8 +6220,17 @@ function advance(previous,event){
   if(![dept,visit,summary,example,path].every(Boolean)) return;
   const config={ent:{name:'耳鼻喉科',first:15,return:10,checkin:'櫃檯報到'},dental:{name:'牙科',first:30,return:20,checkin:'櫃檯核對預約時段後報到'}};
   const openings=[[600,620],[625,640]];
+  const slot=el('slot'), handoff=el('handoff'), msg=el('handoff-status'), target=document.getElementById('demo-journey');
   const clock=min=>String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0');
+  const selected=()=>slot.value==='0'||slot.value==='1'?openings[Number(slot.value)]:null;
+  const updateHandoff=()=>{
+    const w=selected(), need=Object.hasOwn(config,dept.value)&&['first','return'].includes(visit.value)?config[dept.value][visit.value]:null;
+    const ok=Boolean(w&&need&&w[1]-w[0]>=need);
+    handoff.disabled=!ok;
+    msg.textContent=!w?'選好可用空檔，再接著練習。':ok?'這段空檔可開始演練。':'這段空檔不夠長，不能帶到櫃檯。';
+  };
   const render=()=>{
+    updateHandoff();
     if(!Object.hasOwn(config,dept.value)||!['first','return'].includes(visit.value)){
       summary.textContent='找不到這組示範設定。';example.textContent='';path.textContent='';return;
     }
@@ -6208,6 +6242,13 @@ function advance(previous,event){
   };
   dept.addEventListener('change',render);
   visit.addEventListener('change',render);
+  slot.addEventListener('change',updateHandoff);
+  handoff.addEventListener('click',()=>{
+    updateHandoff();
+    if(handoff.disabled||!target)return;
+    const w=selected();
+    target.dispatchEvent(new CustomEvent('demo-visit-start',{detail:{dept:dept.value,visit:visit.value,slot:clock(w[0])+'–'+clock(w[1])}}));
+  });
   render();
 })();
 </script>
