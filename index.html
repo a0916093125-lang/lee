@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li><a href="#activity-logo-alpha-demo">活動標誌在深色底上，四角真的透明嗎？</a></li>
           <li><a href="#event-summary-small-group-demo">少數組別不顯示，還能從總數算回來嗎？</a></li>
           <li><a href="#activity-relative-link-demo">活動頁搬到目錄裡，地圖連結還會到對的地方嗎？</a></li>
           <li><a href="#activity-quantity-locale-demo">清冊寫 1,200，究竟是多少張？</a></li>
@@ -1544,6 +1545,19 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-logo-alpha-demo" aria-labelledby="activity-logo-alpha-title">
+        <h2 id="activity-logo-alpha-title">活動標誌在深色底上，四角真的透明嗎？</h2>
+        <p>海報白底預覽看不出白色底塊。用三張虛構活動標誌對照深淺底，再抽查四角的像素透明度。此處不收檔案，只驗示範四角，不代表整張圖都透明。</p>
+        <label for="activity-logo-alpha-mode">選擇示範素材</label>
+        <select class="field-input" id="activity-logo-alpha-mode"><option value="transparent">透明四角</option><option value="white">白色底塊</option><option value="partial">半透明底塊</option></select>
+        <button type="button" id="activity-logo-alpha-run">在深淺底預覽並檢查四角</button>
+        <div id="activity-logo-alpha-preview" hidden>
+          <figure style="display:inline-block;margin:.5rem;vertical-align:top"><figcaption>淺底</figcaption><canvas id="activity-logo-alpha-light" width="96" height="64" style="background:#fff;border:1px solid #7a8494" aria-hidden="true"></canvas></figure>
+          <figure style="display:inline-block;margin:.5rem;vertical-align:top"><figcaption>深底</figcaption><canvas id="activity-logo-alpha-dark" width="96" height="64" style="background:#182637;border:1px solid #7a8494" aria-hidden="true"></canvas></figure>
+        </div>
+        <p id="activity-logo-alpha-out" role="status">請選素材再檢查。</p>
       </section>
 
       <section class="card section-block" id="event-summary-small-group-demo" aria-labelledby="event-summary-small-group-title">
@@ -7346,6 +7360,50 @@ function advance(previous,event){
     out.textContent=mode==="one"
       ? "可直接算回：總數 "+total+" 減下午 "+afternoon+"，便知道上午 "+(total-afternoon)+" 人。只隱藏上午不夠。"
       : "只靠這張示範表的公開數字，不能唯一算回上午人數。這不代表其他報表也無法推回。";
+  });
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  const get=id=>document.getElementById("activity-logo-alpha-"+id);
+  const mode=get("mode"), run=get("run"), preview=get("preview"), out=get("out");
+  if(!mode||!run||!preview||!out) return;
+  const canvases=[get("light"),get("dark")];
+  function paint(ctx,w,h,value){
+    ctx.clearRect(0,0,w,h);
+    if(value!=="transparent"){
+      ctx.fillStyle=value==="white"?"#fff":"rgba(255,255,255,0.5)";
+      ctx.fillRect(0,0,w,h);
+    }
+    ctx.fillStyle="#0e8c70";
+    ctx.beginPath();ctx.arc(w/2,h/2,20,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#fff";ctx.fillRect(w/2-8,h/2-2,16,4);
+  }
+  function inspect(ctx,w,h){
+    return [[0,0],[w-1,0],[0,h-1],[w-1,h-1]].map(([x,y])=>ctx.getImageData(x,y,1,1).data[3]);
+  }
+  function reset(){
+    preview.hidden=true;
+    out.textContent="請選素材再檢查。";
+  }
+  mode.addEventListener("change",reset);
+  run.addEventListener("click",()=>{
+    if(!["transparent","white","partial"].includes(mode.value)) {reset();out.textContent="沒有可驗的示範素材。";return;}
+    let checked;
+    try {
+      for(const c of canvases){
+        const ctx=c?.getContext("2d",{willReadFrequently:true});
+        if(!ctx) throw Error("No canvas");
+        paint(ctx,c.width,c.height,mode.value);
+        const alpha=inspect(ctx,c.width,c.height);
+        if(checked&&checked.some((v,i)=>v!==alpha[i])) throw Error("Mismatch");
+        checked=alpha;
+      }
+    } catch(e) {reset();out.textContent="目前無法讀取像素，未產生結果。";return;}
+    preview.hidden=false;
+    const msg=checked.every(v=>v===0)?"四角透明，能看到背板顏色。":checked.every(v=>v===255)?"四角不透明，深底上會看到白底塊。":"四角半透明，深底可透出，但會被白色沖淡。";
+    out.textContent=msg+" 四角透明度通道值（0 透明，255 不透明）："+checked.join("、")+"。";
   });
 })();
 </script>
