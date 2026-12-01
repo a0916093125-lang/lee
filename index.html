@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="手冊 分享 讀取 編輯 權限"><a href="#activity-share-access-demo">活動手冊分享：訪客能看，但不應該能改</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="回收 重量 報表 四捨五入 取整"><a href="#activity-rounding-total-demo">活動回收報表：分項加起來，為什麼跟總量差一公斤？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="展台 批次 變更 預覽 清冊"><a href="#activity-bulk-preview-demo">活動場務：一次改多個展台，先看哪幾筆會變</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="信件 隱私 收件者 副本 密件副本"><a href="#activity-mail-visibility-demo">活動通知：收到信的人，也看得到別人的地址嗎？</a></li>
@@ -1569,6 +1570,23 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-share-access-demo" aria-labelledby="activity-share-access-title">
+        <h2 id="activity-share-access-title">活動手冊分享：訪客能看，但不應該能改</h2>
+        <p>活動手冊的需求是：訪客可以看，只有場務能改。切換三種分享設定，分別用兩個身分試讀與試改。只操作下方虛構文件，沒有真的分享連結，也不改帳號權限。</p>
+        <label for="activity-share-access-setting">模擬分享設定</label>
+        <select id="activity-share-access-setting" class="field-input">
+          <option value="view">訪客僅可檢視</option><option value="edit">訪客也可以編輯</option><option value="none">僅限場務開啟</option>
+        </select>
+        <label for="activity-share-access-role">測試身分</label>
+        <select id="activity-share-access-role" class="field-input">
+          <option value="visitor">訪客</option><option value="staff">場務</option>
+        </select>
+        <button type="button" id="activity-share-access-open">試讀示範手冊</button>
+        <button type="button" id="activity-share-access-edit">試改收場時間</button>
+        <p id="activity-share-access-status" role="status">先試讀或試改。</p>
+        <p id="activity-share-access-copy" hidden></p>
       </section>
 
       <section class="card section-block" id="activity-rounding-total-demo" aria-labelledby="activity-rounding-total-title">
@@ -8705,6 +8723,56 @@ function advance(previous,event){
   }
   control.addEventListener('change',render);
   render();
+})();
+</script>
+<script>
+(() => {
+  const g = k => document.getElementById('activity-share-access-' + k);
+  const setting = g('setting');
+  if (!setting) return;
+  const role = g('role'), status = g('status'), copy = g('copy'), open = g('open'), edit = g('edit');
+  let closeTime = '17:00';
+  const settings = new Map([['view',[true,false]],['edit',[true,true]],['none',[false,false]]]);
+  function access() {
+    const preset = settings.get(setting.value);
+    if (!preset || !['staff','visitor'].includes(role.value)) return [false,false];
+    return role.value === 'staff' ? [true,true] : preset;
+  }
+  function clear() {
+    copy.textContent = '';
+    copy.hidden = true;
+  }
+  function show() {
+    copy.textContent = '示範手冊：開放日收場時間 ' + closeTime + '。';
+    copy.hidden = false;
+  }
+  function restart() {
+    closeTime = '17:00';
+    clear();
+    status.textContent = '已切換分享設定並重置虛構文件。';
+  }
+  role.addEventListener('change', () => {
+    clear();
+    status.textContent = '已切換身分，請重新試讀或試改。';
+  });
+  setting.addEventListener('change', restart);
+  open.addEventListener('click', () => {
+    clear();
+    if (!access()[0]) {status.textContent = '打不開手冊。若活動需對外公告，這個設定太嚴。';return;}
+    show();
+    status.textContent = role.value === 'visitor' ? '訪客可以讀到手冊。' : '場務可以讀到手冊。';
+  });
+  edit.addEventListener('click', () => {
+    clear();
+    if (!access()[1]) {
+      status.textContent = '試改被拒絕，手冊沒有變更。';
+      if (access()[0]) show();
+      return;
+    }
+    closeTime = closeTime === '17:00' ? '17:30' : '17:00';
+    show();
+    status.textContent = role.value === 'visitor' ? '訪客竟然能改手冊：分享範圍太寬。' : '場務已改好收場時間。';
+  });
 })();
 </script>
 </body>
