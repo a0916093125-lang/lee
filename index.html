@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動 素材 插圖 SVG 檔案 中繼資料 內部備註 下載"><a href="#activity-svg-metadata-demo">活動插圖發布前：把圖裡看不見的內部備註拿掉</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="手冊 分享 讀取 編輯 權限"><a href="#activity-share-access-demo">活動手冊分享：訪客能看，但不應該能改</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="回收 重量 報表 四捨五入 取整"><a href="#activity-rounding-total-demo">活動回收報表：分項加起來，為什麼跟總量差一公斤？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="展台 批次 變更 預覽 清冊"><a href="#activity-bulk-preview-demo">活動場務：一次改多個展台，先看哪幾筆會變</a></li>
@@ -1572,6 +1573,21 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-svg-metadata-demo" aria-labelledby="activity-svg-metadata-title">
+        <h2 id="activity-svg-metadata-title">活動插圖發布前：把圖裡看不見的內部備註拿掉</h2>
+        <p>同一張素材，畫面看不出差異，但 SVG 檔可能夾帶編修備註。用虛構指示圖試做公開版本，保留圖像和無障礙說明。這裡不接收上傳，也不檢查其他檔案格式。</p>
+        <img id="activity-svg-metadata-picture" width="180" height="90" style="max-width:100%;height:auto" alt="藍色指示牌，白色箭頭指向右方">
+        <div class="actions">
+          <button type="button" id="activity-svg-metadata-clean">移除示範檔內部備註</button>
+          <button type="button" id="activity-svg-metadata-reset">還原原稿</button>
+          <a id="activity-svg-metadata-download" download="event-direction-public-demo.svg" hidden>下載整理後的示範 SVG</a>
+        </div>
+        <p id="activity-svg-metadata-status" role="status"></p>
+        <details>
+          <summary>查看目前 SVG 原始文字</summary>
+          <pre id="activity-svg-metadata-source" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+        </details>
+      </section>
       <section class="card section-block" id="activity-share-access-demo" aria-labelledby="activity-share-access-title">
         <h2 id="activity-share-access-title">活動手冊分享：訪客能看，但不應該能改</h2>
         <p>活動手冊的需求是：訪客可以看，只有場務能改。切換三種分享設定，分別用兩個身分試讀與試改。只操作下方虛構文件，沒有真的分享連結，也不改帳號權限。</p>
@@ -8773,6 +8789,29 @@ function advance(previous,event){
     show();
     status.textContent = role.value === 'visitor' ? '訪客竟然能改手冊：分享範圍太寬。' : '場務已改好收場時間。';
   });
+})();
+</script>
+<script>
+(() => {
+  const g = name => document.getElementById('activity-svg-metadata-' + name);
+  const head = '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="90" viewBox="0 0 180 90" role="img" aria-labelledby="name detail">\n<title id="name">活動方向指示牌</title>\n<desc id="detail">藍色背景上有一支白色右箭頭。</desc>\n';
+  const internal = '<metadata>內部備註：虛構場佈代號 FIELD-DRAFT-07、尚未確認的配色測試。</metadata>\n';
+  const art = '<rect width="180" height="90" rx="12" fill="#154b86"/>\n<path d="M45 38h67l-16-16 10-10 33 33-33 33-10-10 16-16H45z" fill="#fff"/>\n</svg>';
+  function render(clean) {
+    const source = head + (clean ? '' : internal) + art;
+    const uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(source);
+    g('picture').src = uri;
+    g('source').textContent = source;
+    g('status').textContent = clean ? '已移除 1 段內部備註；圖形及無障礙標題與描述保留。' : '原稿含 1 段內部備註。只看畫面不會看到這些文字。';
+    g('clean').disabled = clean;
+    g('reset').disabled = !clean;
+    if (clean) g('download').setAttribute('href', uri);
+    else g('download').removeAttribute('href');
+    g('download').hidden = !clean;
+  }
+  g('clean').addEventListener('click', () => render(true));
+  g('reset').addEventListener('click', () => render(false));
+  render(false);
 })();
 </script>
 </body>
