@@ -1320,6 +1320,7 @@
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="喇叭 聲道 聲音 播放 耳機"><a href="#speaker-check-demo">喇叭輸出自檢</a></li>
+        <li data-exercise-roles="desk" data-exercise-tags="封面 裁切 構圖 手機 圖片 宣傳"><a href="#banner-crop-demo">活動封面手機裁切預覽</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="CSV 活動 資料匯入 預覽 欄位 表頭 重複"><a href="#csv-table-demo">活動資料表 CSV 匯入預覽</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="海報 QR 掃描 連結 網址 付印"><a href="#poster-link-demo">海報付印前核對 QR 網址</a></li>
         <li data-exercise-roles="visitor desk" data-exercise-tags="時差 時區 跨日 日期 洛杉磯 夏令 線上活動"><a href="#clock-pair-demo">線上說明時間兩地日期對照</a></li>
@@ -1480,6 +1481,44 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="banner-crop-demo" aria-labelledby="banner-crop-title">
+        <h2 id="banner-crop-title">活動封面：手機裁切構圖預覽</h2>
+        <p>宣傳圖做成橫版時，右側主角可能被手機窄版裁掉。在相同的虛構插圖，調整保留區位置，檢查完整的地圖架還在不在畫面內。只預覽固定圖片，不上傳、不發文。</p>
+        <label for="banner-crop-align">手機版保留區位置</label>
+        <select class="field-input" id="banner-crop-align">
+          <option value="center">置中</option><option value="left">靠左</option><option value="right">靠右</option>
+        </select>
+        <div style="display:flex;align-items:flex-start;gap:1rem;flex-wrap:wrap">
+          <figure style="margin:0;flex:1 1 240px;max-width:420px">
+            <figcaption>橫版原圖 16:9</figcaption>
+            <svg role="img" aria-label="左側是遠景，右側有活動地圖架" viewBox="0 0 720 405" width="420" height="236" style="max-width:100%;height:auto;display:block">
+ <rect width="720" height="405" fill="#16304c"/>
+ <path d="M0 290 Q180 180 360 278T720 275V405H0Z" fill="#264b63"/>
+ <circle cx="144" cy="116" r="59" fill="#efbb58"/>
+ <path d="M0 277l84-48 74 53 82-61 109 73v70H0z" fill="#0f6b70"/>
+ <rect x="440" y="116" width="200" height="210" rx="18" fill="#e6f2ef"/>
+ <rect x="470" y="144" width="140" height="120" rx="9" fill="#2e7774"/>
+ <path d="M480 226l36-44 38 24 44-44v89H480z" fill="#d7ece5"/>
+ <path d="M475 286h130m-130 15h90" stroke="#387973" stroke-width="7" stroke-linecap="round"/>
+</svg>
+          </figure>
+          <figure style="margin:0;flex:0 1 168px">
+            <figcaption>手機窄版 4:5</figcaption>
+            <svg id="banner-crop-svg" role="img" aria-label="手機窄版示意，裁切結果見下方文字" viewBox="198 0 324 405" width="168" height="210" style="max-width:100%;height:auto;display:block;overflow:hidden">
+ <rect width="720" height="405" fill="#16304c"/>
+ <path d="M0 290 Q180 180 360 278T720 275V405H0Z" fill="#264b63"/>
+ <circle cx="144" cy="116" r="59" fill="#efbb58"/>
+ <path d="M0 277l84-48 74 53 82-61 109 73v70H0z" fill="#0f6b70"/>
+ <rect x="440" y="116" width="200" height="210" rx="18" fill="#e6f2ef"/>
+ <rect x="470" y="144" width="140" height="120" rx="9" fill="#2e7774"/>
+ <path d="M480 226l36-44 38 24 44-44v89H480z" fill="#d7ece5"/>
+ <path d="M475 286h130m-130 15h90" stroke="#387973" stroke-width="7" stroke-linecap="round"/>
+</svg>
+          </figure>
+        </div>
+        <p id="banner-crop-status" role="status"></p>
       </section>
 
       <section class="card section-block" id="csv-table-demo" aria-labelledby="csv-table-title">
@@ -5484,6 +5523,25 @@ function preview(src){
    }catch(e){result.textContent="未通過："+e.message;}
  });
  reset();
+}());
+</script>
+<script>
+(function(){
+ 
+function crop(align){
+ const width=324,left={left:0,center:198,right:396}[align];
+ if(!Number.isInteger(left))return null;
+ const focusStart=440,focusEnd=640,right=left+width;
+ const overlap=Math.max(0,Math.min(right,focusEnd)-Math.max(left,focusStart));
+ return {view:left+" 0 "+width+" 405",part:overlap===0?"off":overlap===focusEnd-focusStart?"full":"clipped"};
+}
+ const sel=document.getElementById("banner-crop-align"), narrow=document.getElementById("banner-crop-svg"), note=document.getElementById("banner-crop-status");
+ function render(){
+   const c=crop(sel.value);if(!c)return;
+   narrow.setAttribute("viewBox",c.view);
+   note.textContent={off:"手機窄版看不到右側活動地圖架。",clipped:"手機窄版只看到一部分活動地圖架。",full:"手機窄版保留完整的活動地圖架。"}[c.part]+"橫版保留原圖。";
+ }
+ sel.addEventListener("change",render);render();
 }());
 </script>
 </body>
