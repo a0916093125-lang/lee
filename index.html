@@ -1320,6 +1320,7 @@
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="喇叭 聲道 聲音 播放 耳機"><a href="#speaker-check-demo">喇叭輸出自檢</a></li>
+        <li data-exercise-roles="visitor desk" data-exercise-tags="上架 更新 新增 版本 變更 歷史"><a href="#demo-changes">兩個紀錄點間新增的功能</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="圖片 替代文字 無圖 無障礙 ALT 指引"><a href="#image-copy-demo">圖片指引文字預覽</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="印刷 列印 張數 雙面 分份 裝訂 講義 缺紙"><a href="#handout-batch-demo">活動講義用紙試算</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="AI 答覆 查核 驗證 來源 矛盾 審稿"><a href="#answer-evidence-demo">AI 行政答覆的逐句查核</a></li>
@@ -1475,6 +1476,26 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="demo-changes" aria-labelledby="demo-changes-title">
+        <h2 id="demo-changes-title">上次來過之後，Demo 多了什麼？</h2>
+        <p>選兩個已驗證的上架紀錄點，列出這段期間真正新增的功能，點名稱即可試玩。本批涵蓋 12 月 1 日第 24～33 項，不把修正或內部測試算進去。</p>
+        <label for="demo-changes-since">上次看到哪裡？</label>
+        <select class="field-input" id="demo-changes-since">
+            <option value="23">已上架第 23 項時</option>
+            <option value="26">已上架第 26 項時</option>
+            <option value="29" selected>已上架第 29 項時</option>
+            <option value="33">已上架第 33 項時</option>
+        </select>
+        <label for="demo-changes-until">比較到哪裡？</label>
+        <select class="field-input" id="demo-changes-until">
+            <option value="26">已上架第 26 項時</option>
+            <option value="29">已上架第 29 項時</option>
+            <option value="33" selected>已上架第 33 項時</option>
+        </select>
+        <p id="demo-changes-status" role="status"></p>
+        <ul id="demo-changes-list" aria-label="這段期間新增的功能"></ul>
       </section>
 
       <section class="card section-block" id="image-copy-demo" aria-labelledby="image-copy-title">
@@ -5242,6 +5263,26 @@
   type.addEventListener("change", render);
   hide.addEventListener("change", render);
   render();
+}());
+</script>
+<script>
+(function(){
+  var changes=[[24,"例外服務時段查詢","desk-hours-demo"],[25,"共用查詢機離席清除","kiosk-session-demo"],[26,"櫃檯流程耗時拆解","desk-timing-demo"],[27,"電子看板配色對比","sign-contrast-demo"],[28,"領取活動資料前確認","desk-ready-demo"],[29,"一句一句閱讀","line-reader-demo"],[30,"喇叭左右聲道自檢","speaker-check-demo"],[31,"AI 行政答覆逐句查核","answer-evidence-demo"],[32,"活動講義分份用紙試算","handout-batch-demo"],[33,"圖片指引文字預覽","image-copy-demo"]];
+  var byID=function(k){return document.getElementById("demo-changes-"+k);};
+  var since=byID("since"), until=byID("until"), status=byID("status"), list=byID("list");
+  function render(){
+    var base=Number(since.value), head=Number(until.value);
+    list.replaceChildren();
+    if(base>head){status.textContent="起點比終點新，請重新選擇。";return;}
+    var diff=changes.filter(function(row){return row[0]>base&&row[0]<=head;});
+    if(!diff.length){status.textContent="這兩個紀錄點之間沒有新增項目。";return;}
+    status.textContent="從第 "+base+" 項後到第 "+head+" 項，新上架 "+diff.length+" 項。";
+    diff.forEach(function(row){
+      var li=document.createElement("li"), a=document.createElement("a");
+      a.href="#"+row[2];a.textContent="#"+row[0]+" "+row[1];li.append(a);list.append(li);
+    });
+  }
+  since.addEventListener("change",render);until.addEventListener("change",render);render();
 }());
 </script>
 </body>
