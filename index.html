@@ -1320,7 +1320,8 @@
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="喇叭 聲道 聲音 播放 耳機"><a href="#speaker-check-demo">喇叭輸出自檢</a></li>
-        <li data-exercise-roles="desk" data-exercise-tags="鍵盤 Tab 焦點 無障礙 順序 操作 跳步"><a href="#focus-order-lab-demo">鍵盤焦點順序演練</a></li>
+        <li data-exercise-roles="desk" data-exercise-tags="抄寫 檢查碼 末碼 領取單 前導零 轉置"><a href="#stub-digit-demo">手抄領取單檢查碼</a></li>
+          <li data-exercise-roles="desk" data-exercise-tags="鍵盤 Tab 焦點 無障礙 順序 操作 跳步"><a href="#focus-order-lab-demo">鍵盤焦點順序演練</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="時鐘 誤差 校時 紀錄 時間戳 先後"><a href="#log-order-demo">兩張工作紀錄的時鐘校正</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="接頭 線材 筆電 投影 轉接 USB-C HDMI VGA"><a href="#projection-ports-demo">活動投影接頭核對</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="報告 領取率 百分點 分母 比率 統計 口徑"><a href="#rate-meaning-demo">活動領取率與人數比較</a></li>
@@ -1493,6 +1494,21 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="stub-digit-demo" aria-labelledby="stub-digit-title">
+        <h2 id="stub-digit-title">手抄領取單：末碼能抓到抄錯嗎？</h2>
+        <p>活動資料袋的虛構領取單有六位數字，最後一位用來抓輸入錯誤。檢查通過只代表號碼格式與檢查碼合理，不能當成領取授權。這裡不輸入任何真實單號。</p>
+        <label for="stub-digit-case">選擇虛構抄寫單</label>
+        <select id="stub-digit-case" class="field-input">
+          <option value="ok">原樣抄錄（保留開頭的零）</option>
+          <option value="typo">一位數字抄錯</option>
+          <option value="short">漏掉開頭的零</option>
+          <option value="swap">兩位數字對調</option>
+        </select>
+        <button type="button" id="stub-digit-run">核對示範檢查碼</button>
+        <p id="stub-digit-status" role="status">選好再核對。</p>
+        <p id="stub-digit-details" hidden></p>
       </section>
 
       <section class="card section-block" id="focus-order-lab-demo" aria-labelledby="focus-order-lab-title">
@@ -6075,6 +6091,27 @@ function advance(previous,event){
     start.focus();
   });
   end.addEventListener('click', () => { reset(); start.focus(); });
+})();
+</script>
+<script>
+(() => {
+  const g = key => document.getElementById('stub-digit-' + key);
+  const field = g('case'), run = g('run'), status = g('status'), details = g('details');
+  if (!field || !run || !status || !details) return;
+  const cases = {ok:['012342','012342'],typo:['012352','012342'],short:['12342','012342'],swap:['061348','016348']};
+  const checkDigit = code => /^[0-9]{6}$/.test(code) ?
+    String((10 - Array.from(code.slice(0,5), (d,i) => Number(d) * (i % 2 ? 3 : 1)).reduce((a,b) => a+b,0) % 10) % 10) : null;
+  run.addEventListener('click', () => {
+    if (!Object.hasOwn(cases,field.value)) { status.textContent = '找不到這組示範單。'; details.hidden = true; return; }
+    const [copy, original] = cases[field.value], digit = checkDigit(copy), exact = copy === original;
+    status.textContent = digit === null ? '格式不符。六位都要抄，開頭的零不能省略。'
+      : digit !== copy[5] ? '檢查碼不符，先拿原單重抄。'
+      : !exact ? '檢查碼通過，但抄本與原單不同。不能只靠末碼核對。'
+      : '檢查碼符合，且示範抄本與原單一致。這不是領取授權。';
+    details.textContent = '抄本：' + copy + '｜示範原單：' + original + (digit === null ? '' : '｜按前五碼算出的末碼：' + digit);
+    details.hidden = false;
+  });
+  field.addEventListener('change', () => { details.hidden = true; status.textContent = '抄寫單已更改，請重新核對。'; });
 })();
 </script>
 </body>
