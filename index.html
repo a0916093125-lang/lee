@@ -2108,6 +2108,20 @@
         <details><summary>怎麼計算？</summary><p>補貨線＝每日用量 ×（到貨工作日＋備量工作日）。差額只表示補到這條線還少幾單位，不是採購量；不含在途或已預留的庫存。</p></details>
       </section>
 
+      <section class="card" aria-labelledby="facility-title" style="margin-bottom:24px;">
+        <h3 id="facility-title">櫃檯設備報修演練</h3>
+        <p>拿號機或標籤機故障時，櫃檯可用單號追蹤：建立、接手，再確認設備恢復。只使用固定虛構設備，不傳送或保存工單。</p>
+        <label for="facility-device" style="display:block;">虛構設備</label>
+        <select id="facility-device" class="field-input" style="max-width:320px;">
+          <option value="ticket">一樓取號機 · 無法出紙</option>
+          <option value="label">櫃檯標籤機 · 列印空白</option>
+          <option value="sign">候診顯示器 · 無畫面</option>
+        </select>
+        <div class="hero-cta-row" style="margin-top:10px;"><button id="facility-create" class="btn-primary" type="button">建立示範工單</button></div>
+        <p id="facility-summary" role="status">尚無工單。</p>
+        <div id="facility-list"></div>
+      </section>
+
       <!-- Structured Patient / Encounter / DiagnosticReport Table -->
       <div class="card" style="margin-bottom:24px;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px;">
@@ -4167,6 +4181,40 @@
     status.textContent = points[0] === "main" && points[1] === "side"
       ? "正門通道封閉：可沿室外平路改走側門。"
       : "已找到此情境可用的無階梯路線。";
+  });
+}());
+</script>
+<script>
+(function () {
+  "use strict";
+  var get = function (id) { return document.getElementById("facility-" + id); };
+  var devices = {ticket:"一樓取號機 · 無法出紙",label:"櫃檯標籤機 · 列印空白",sign:"候診顯示器 · 無畫面"};
+  var list = get("list"), summary = get("summary"), select = get("device"), orders = [];
+  var phases = ["待接手","處理中","已確認恢復"];
+  function element(tag, text) { var x = document.createElement(tag); x.textContent = text; return x; }
+  function make(order) {
+    var entry = element("article",""), title = element("h4",order.id + "｜" + devices[order.key]);
+    var state = element("p",""), act = element("button","接手 " + order.id);
+    entry.style.cssText = "border-top:1px solid var(--border-subtle);padding:10px 0;";
+    title.style.margin = "0 0 6px"; act.type = "button"; act.className = "btn-secondary";
+    function draw() { state.textContent = phases[order.phase]; act.hidden = order.phase === 2; }
+    act.addEventListener("click",function () {
+      if (order.phase === 2) return;
+      order.phase += 1; draw();
+      act.textContent = "設備恢復，結案 " + order.id;
+      summary.textContent = order.id + "：" + phases[order.phase] + "。";
+      if (order.phase === 2) get("create").focus();
+    });
+    entry.append(title,state,act); draw(); list.prepend(entry);
+  }
+  get("create").addEventListener("click",function () {
+    var key = select.value;
+    if (!Object.prototype.hasOwnProperty.call(devices,key)) return;
+    var duplicate = orders.find(function (o) { return o.key === key && o.phase !== 2; });
+    if (duplicate) { summary.textContent = "這台設備已有未結案的 " + duplicate.id + "，不重複建立。"; return; }
+    if (orders.length >= 12) { summary.textContent = "本次練習最多 12 張工單，重新整理可重練。"; return; }
+    var o = {key:key,id:"練-" + String(orders.length + 1).padStart(2,"0"),phase:0};
+    orders.push(o); make(o); summary.textContent = "已建立 " + o.id + "，待接手。";
   });
 }());
 </script>
