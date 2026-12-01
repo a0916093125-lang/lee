@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動 文件 交接 原稿 摘要 檔案"><a href="#activity-copy-integrity-demo">活動文件交接：看起來一樣，收到的是原檔嗎？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 海報 導流 來源 管道 網址"><a href="#activity-source-tag-demo">活動連結：兩個發布渠道，報表分得清楚嗎？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="無障礙 鍵盤 焦點 固定通知 遮住"><a href="#activity-focus-cover-demo">活動頁鍵盤演練：焦點是不是被底部通知蓋住？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="電子標籤 匯入 位元組 中文 表情 字數"><a href="#activity-label-byte-demo">活動標籤：只看字數，匯入時會不會超出上限？</a></li>
@@ -1565,6 +1566,23 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-copy-integrity-demo" aria-labelledby="activity-copy-integrity-title">
+        <h2 id="activity-copy-integrity-title">活動文件交接：看起來一樣，收到的是原檔嗎？</h2>
+        <p>場務交接可以先比對收到的檔案與原稿的 SHA-256 摘要，再決定是否要補傳。這裡只比較三份虛構文字，沒有檔案上傳。摘要一致不代表內容正確，也不能證明檔案由誰提供。</p>
+        <label for="activity-copy-integrity-choice">收到的範例</label>
+        <select id="activity-copy-integrity-choice" class="field-input">
+          <option value="same">原樣副本（LF 換行）</option>
+          <option value="typo">展區代碼改了一碼</option>
+          <option value="newline">內容看起來一樣（CRLF 換行）</option>
+        </select>
+        <p id="activity-copy-integrity-status" role="status">等待計算摘要。</p>
+        <dl id="activity-copy-integrity-record" hidden style="overflow-wrap:anywhere">
+          <dt>原稿 SHA-256</dt><dd><code id="activity-copy-integrity-original"></code></dd>
+          <dt>副本 SHA-256</dt><dd><code id="activity-copy-integrity-received"></code></dd>
+        </dl>
+        <pre id="activity-copy-integrity-preview" aria-label="副本文字預覽" style="white-space:pre-wrap" hidden></pre>
       </section>
 
       <section class="card section-block" id="activity-source-tag-demo" aria-labelledby="activity-source-tag-title">
@@ -8455,6 +8473,46 @@ function advance(previous,event){
     }
   }
   control.addEventListener('change', render);
+  render();
+})();
+</script>
+<script>
+(() => {
+  const el = (name) => document.getElementById('activity-copy-integrity-' + name);
+  const choice = el('choice');
+  if (!choice) return;
+  const status = el('status'), record = el('record'), preview = el('preview');
+  const original = el('original'), received = el('received');
+  const master = 'OPEN-DAY\nZONE=B02\n';
+  const copies = new Map([['same',master],['typo','OPEN-DAY\nZONE=B03\n'],['newline','OPEN-DAY\r\nZONE=B02\r\n']]);
+  let ticket = 0;
+  async function render() {
+    const now = ++ticket;
+    record.hidden = preview.hidden = true;
+    original.textContent = received.textContent = preview.textContent = '';
+    const copy = copies.get(choice.value);
+    if (!copy) { status.textContent = '請選擇一份範例。'; return; }
+    if (typeof crypto === 'undefined' || !crypto.subtle || typeof TextEncoder !== 'function') {
+      status.textContent = '此環境無法計算摘要，不判定檔案是否相同。';
+      return;
+    }
+    status.textContent = '正在比對摘要。';
+    try {
+      const encoder = new TextEncoder();
+      const checksum = async (value) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(value))), b => b.toString(16).padStart(2,'0')).join('');
+      const [left,right] = await Promise.all([checksum(master),checksum(copy)]);
+      if (now !== ticket) return;
+      original.textContent = left;
+      received.textContent = right;
+      preview.textContent = copy;
+      record.hidden = preview.hidden = false;
+      status.textContent = left === right ? '摘要一致：範例副本與原稿的位元組相同。'
+        : '摘要不同：副本不是位元組完全相同的檔案。' + (choice.value === 'newline' ? '這次只改了換行格式，肉眼看到的文字沒有換。' : '這次展區代碼有變。');
+    } catch (_) {
+      if (now === ticket) status.textContent = '摘要計算失敗，未驗證這份副本。';
+    }
+  }
+  choice.addEventListener('change', render);
   render();
 })();
 </script>
