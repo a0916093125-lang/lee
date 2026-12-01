@@ -1320,7 +1320,8 @@
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="喇叭 聲道 聲音 播放 耳機"><a href="#speaker-check-demo">喇叭輸出自檢</a></li>
-        <li data-exercise-roles="desk" data-exercise-tags="新手 新進 自測 知識測驗 櫃檯 複習"><a href="#desk-practice-demo">新進櫃檯情境自測</a></li>
+        <li data-exercise-roles="visitor" data-exercise-tags="離線 文字檔 下載 存檔 活動 入場 集合"><a href="#offline-guide-demo">儲存離線活動指引</a></li>
+          <li data-exercise-roles="desk" data-exercise-tags="新手 新進 自測 知識測驗 櫃檯 複習"><a href="#desk-practice-demo">新進櫃檯情境自測</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="中英 翻譯 公告 日期 入口 雙語 版本"><a href="#edition-parity-demo">雙語活動公告欄位核對</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="字幕 短片 影音 重疊 時間軸 閱讀"><a href="#caption-timeline-demo">活動短片字幕時間軸</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="志工 排站 缺人 技能 活動 人力"><a href="#volunteer-cover-demo">活動志工分站試排</a></li>
@@ -1486,6 +1487,20 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="offline-guide-demo" aria-labelledby="offline-guide-title">
+        <h2 id="offline-guide-title">出門前：存一份離線活動指引</h2>
+        <p>進入地下樓層或網路不穩前，把活動入口、集合地點與台灣時間存成文字檔。開檔不需要網路，也不會取得後續變更。以下皆為虛構活動，不是掛號憑證。</p>
+        <label for="offline-guide-sample">選擇要存的活動</label>
+        <select class="field-input" id="offline-guide-sample">
+          <option value="">先選一場</option>
+          <option value="open">行政導覽開放日</option>
+          <option value="volunteer">志工集合說明</option>
+        </select>
+        <p id="offline-guide-status" role="status">還未選擇活動。</p>
+        <pre id="offline-guide-preview" style="white-space:pre-wrap;overflow-wrap:anywhere" hidden></pre>
+        <a id="offline-guide-save" hidden>儲存離線文字檔</a>
       </section>
 
       <section class="card section-block" id="desk-practice-demo" aria-labelledby="desk-practice-title">
@@ -5787,6 +5802,31 @@ function advance(previous,event){
   list.hidden=false;
  });
  get("reset").addEventListener("click",()=>{area.querySelectorAll("input").forEach(el=>el.checked=false);clear("已清除這次作答，可以重做。");area.querySelector("input").focus();});
+}());
+</script>
+
+<script>
+(function(){
+ const samples={
+  open:{version:"OPEN-02",title:"行政導覽開放日",when:"2027-02-06 14:30",entrance:"東門",desk:"一樓大廳服務桌",next:"先在服務桌領活動地圖。"},
+  volunteer:{version:"VOL-01",title:"志工集合說明",when:"2027-02-07 09:15",entrance:"北門",desk:"二樓小會議室",next:"請先在門外的迎賓桌確認活動流程。"}
+ };
+ const prefix="data:text/plain;charset=utf-8,";
+ function create(key){
+  if(!Object.hasOwn(samples,key))return null;
+  const x=samples[key];
+  const text=["智慧診所 Demo｜虛構活動指引","活動："+x.title,"版本："+x.version,"時間（台灣）："+x.when,"入口："+x.entrance,"集合："+x.desk,"到場："+x.next,"此為靜態留存，不隨公告更新；不是就診資訊或預約憑證。"].join("\r\n")+"\r\n";
+  return {text,link:prefix+encodeURIComponent("\uFEFF"+text),name:"demo-visitor-guide-"+key+".txt"};
+ }
+ const get=id=>document.getElementById("offline-guide-"+id),sel=get("sample"),status=get("status"),pre=get("preview"),save=get("save");
+ function render(){
+  const guide=create(sel.value);
+  if(!guide){save.hidden=true;save.removeAttribute("href");save.removeAttribute("download");pre.hidden=true;pre.textContent="";status.textContent="還未選擇活動。";return;}
+  pre.textContent=guide.text;pre.hidden=false;
+  save.href=guide.link;save.download=guide.name;save.hidden=false;
+  status.textContent="指引已備妥。請按下儲存，並在裝置的下載項目中確認。";
+ }
+ sel.addEventListener("change",render);render();
 }());
 </script>
 </body>
