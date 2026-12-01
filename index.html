@@ -1320,6 +1320,7 @@
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="喇叭 聲道 聲音 播放 耳機"><a href="#speaker-check-demo">喇叭輸出自檢</a></li>
+        <li data-exercise-roles="desk" data-exercise-tags="志工 活動 開桌 備料 前置 依賴"><a href="#prep-dependency-demo">活動服務桌開桌順序</a></li>
         <li data-exercise-roles="visitor desk" data-exercise-tags="上架 更新 新增 版本 變更 歷史"><a href="#demo-changes">兩個紀錄點間新增的功能</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="圖片 替代文字 無圖 無障礙 ALT 指引"><a href="#image-copy-demo">圖片指引文字預覽</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="印刷 列印 張數 雙面 分份 裝訂 講義 缺紙"><a href="#handout-batch-demo">活動講義用紙試算</a></li>
@@ -1476,6 +1477,20 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="prep-dependency-demo" aria-labelledby="prep-sequence-title">
+        <h2 id="prep-sequence-title">活動服務桌：開桌準備順序</h2>
+        <p>志工可以分頭備料和架桌，不必等彼此；要放方向牌和地圖時，就得先完成各自的前置工作。若重新布置服務桌，已完成的相關項目要重新確認。這是虛構活動，不會修改實際排班或場地。</p>
+        <ol>
+          <li><label><input type="checkbox" data-step="table" aria-describedby="prep-hint-table"> 架好服務桌</label> <span id="prep-hint-table" data-hint="table"></span></li>
+          <li><label><input type="checkbox" data-step="stock" aria-describedby="prep-hint-stock"> 核對活動地圖與材料</label> <span id="prep-hint-stock" data-hint="stock"></span></li>
+          <li><label><input type="checkbox" data-step="sign" aria-describedby="prep-hint-sign"> 放好入口方向牌</label> <span id="prep-hint-sign" data-hint="sign"></span></li>
+          <li><label><input type="checkbox" data-step="packs" aria-describedby="prep-hint-packs"> 把地圖放上服務桌</label> <span id="prep-hint-packs" data-hint="packs"></span></li>
+          <li><label><input type="checkbox" data-step="ready" aria-describedby="prep-hint-ready"> 完成開桌確認</label> <span id="prep-hint-ready" data-hint="ready"></span></li>
+        </ol>
+        <button type="button" id="prep-sequence-reset">重設開桌示範</button>
+        <p id="prep-sequence-status" role="status">尚未確認任何項目。</p>
       </section>
 
       <section class="card section-block" id="demo-changes" aria-labelledby="demo-changes-title">
@@ -5283,6 +5298,43 @@
     });
   }
   since.addEventListener("change",render);until.addEventListener("change",render);render();
+}());
+</script>
+<script>
+(function(){
+ var section=document.getElementById("prep-dependency-demo");
+ var status=document.getElementById("prep-sequence-status");
+ var list=section.querySelector("ol");
+ var graph={table:[],stock:[],sign:["table"],packs:["table","stock"],ready:["sign","packs"]};
+ var labels={table:"架好服務桌",stock:"核對活動地圖與材料",sign:"放好入口方向牌",packs:"把地圖放上服務桌",ready:"完成開桌確認"};
+ var values=new Set();
+ function unmet(key){return graph[key].filter(function(k){return !values.has(k);});}
+ function render(){
+   Object.keys(graph).forEach(function(k){
+     var box=list.querySelector('input[data-step="'+k+'"]'), hint=list.querySelector('[data-hint="'+k+'"]');
+     box.checked=values.has(k);
+     var gaps=unmet(k);
+     hint.textContent=values.has(k)?"已完成":gaps.length?"先完成："+gaps.map(function(x){return labels[x];}).join("、"):"可進行";
+   });
+ }
+ list.addEventListener("change",function(e){
+   var key=e.target.dataset.step;
+   if(!Object.prototype.hasOwnProperty.call(graph,key))return;
+   if(e.target.checked){
+     var gaps=unmet(key);
+     if(gaps.length){status.textContent="還不能勾選「"+labels[key]+"」。先完成："+gaps.map(function(x){return labels[x];}).join("、")+"。";render();return;}
+     values.add(key);
+     status.textContent=key==="ready"?"這一輪示範的活動服務桌已準備好。":"已確認："+labels[key]+"。";
+   }else{
+     values.delete(key);
+     var invalid=[];
+     Object.keys(graph).forEach(function(k){if(values.has(k)&&unmet(k).length){values.delete(k);invalid.push(labels[k]);}});
+     status.textContent="已取消："+labels[key]+"。"+(invalid.length?"以下項目需要重新確認："+invalid.join("、")+"。":"");
+   }
+   render();
+ });
+ document.getElementById("prep-sequence-reset").addEventListener("click",function(){values.clear();render();status.textContent="已重設示範，尚未確認任何項目。";});
+ render();
 }());
 </script>
 </body>
