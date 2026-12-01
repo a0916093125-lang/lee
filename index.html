@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li><a href="#activity-checklist-join-demo">合併活動清冊時，一個攤位怎麼變成四筆？</a></li>
           <li><a href="#activity-clock-alignment-demo">兩台活動計時器的紀錄，可以放到同一條時間線嗎？</a></li>
           <li><a href="#activity-logo-alpha-demo">活動標誌在深色底上，四角真的透明嗎？</a></li>
           <li><a href="#event-summary-small-group-demo">少數組別不顯示，還能從總數算回來嗎？</a></li>
@@ -1546,6 +1547,16 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-checklist-join-demo" aria-labelledby="activity-checklist-join-title">
+        <h2 id="activity-checklist-join-title">合併活動清冊時，一個攤位怎麼變成四筆？</h2>
+        <p>活動窗口想合併攤位清冊和確認表，約定每個攤位一列，兩邊都要有。若同一編號兩邊各出現兩次，自動配對就會產生四種組合，不是多了攤位。</p>
+        <label for="activity-checklist-join-mode">選擇兩張虛構清冊</label>
+        <select class="field-input" id="activity-checklist-join-mode"><option value="clean">每個攤位各有一筆</option><option value="repeat">兩邊同時重複 A01</option><option value="missing">有未配對的攤位</option><option value="offset">結果列數相同，但配對有錯</option></select>
+        <button type="button" id="activity-checklist-join-run">預演配對並驗證</button>
+        <p id="activity-checklist-join-samples">尚未顯示兩張清冊。</p>
+        <p id="activity-checklist-join-result" role="status">尚未驗證。</p>
       </section>
 
       <section class="card section-block" id="activity-clock-alignment-demo" aria-labelledby="activity-clock-alignment-title">
@@ -7447,6 +7458,39 @@ function advance(previous,event){
     raw.textContent="開場手勢："+fmt(c.start)+"。收尾手勢："+fmt(c.end)+"。第二台記錄的事件：第 "+c.event+" 秒。";
     const r=align(c);
     result.textContent=r.note||"在兩個比對點的差值一致。以第一台為準，事件發生在第 "+r.aligned+" 秒（第二台原為第 "+c.event+" 秒）。僅供此區間的模擬換算。";
+  });
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  const get=id=>document.getElementById("activity-checklist-join-"+id);
+  const input=get("mode"),run=get("run"),rows=get("samples"),out=get("result");
+  if(!input||!run||!rows||!out)return;
+  const items={
+    clean:[["A01","A02"],["A02","A01"]],
+    repeat:[["A01","A01","A02"],["A01","A01","A02"]],
+    missing:[["A01","A02"],["A01","A03"]],
+    offset:[["A01","A02"],["A01","A01"]]
+  };
+  function check(left,right){
+    const histogram=list=>list.reduce((m,v)=>m.set(v,(m.get(v)||0)+1),new Map());
+    const a=histogram(left),b=histogram(right),keys=new Set([...a.keys(),...b.keys()]);
+    let joined=0;const alerts=[];
+    for(const key of keys){
+      const x=a.get(key)||0,y=b.get(key)||0;
+      joined+=x*y;
+      if(x>1||y>1)alerts.push(key+"：清冊 "+x+" 筆、確認表 "+y+" 筆，配成 "+x*y+" 筆");
+      if(!x||!y)alerts.push(key+"：缺"+(!x?"攤位清冊":"確認表"));
+    }
+    return {joined,alerts};
+  }
+  input.addEventListener("change",()=>{rows.textContent="尚未顯示兩張清冊。";out.textContent="尚未驗證。";});
+  run.addEventListener("click",()=>{
+    if(!Object.hasOwn(items,input.value)){rows.textContent="沒有此樣本。";out.textContent="未驗證。";return;}
+    const [a,b]=items[input.value];rows.textContent="攤位清冊："+a.join("、")+"。確認表："+b.join("、")+"。";
+    const r=check(a,b);
+    out.textContent="只保留配對成功的資料，共 "+r.joined+" 列。"+(r.alerts.length?"先不要合併："+r.alerts.join("；")+"。":"每個攤位在兩表各有且僅有一筆，通過此項檢查。");
   });
 })();
 </script>
