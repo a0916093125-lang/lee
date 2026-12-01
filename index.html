@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="演練 培訓 排序 新人"><a href="#activity-practice-lineup-demo">自訂演練順序：把要練的項目排成一輪</a></li>
         <li><a href="#activity-talk-channel-demo">活動場務：三組對講同時用，頻道要怎麼分？</a></li>
         <li><a href="#activity-photo-print-res-demo">活動照片：這張圖放大印，像素還夠嗎？</a></li>
         <li><a href="#activity-language-marker-demo">活動雙語指引：看得到英文，系統也知道要用英文念嗎？</a></li>
@@ -1559,6 +1560,23 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-practice-lineup-demo" aria-labelledby="activity-practice-lineup-title">
+        <h2 id="activity-practice-lineup-title">自訂演練順序：把要練的項目排成一輪</h2>
+        <p>帶新人演練時，不用照首頁順序翻。挑最多四項、調整先後，再從下方依序進入。這一輪只在目前頁籤，重新整理會清空，不寄送、不記錄個資。</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <label for="activity-practice-lineup-pick">可加入的演練</label><select class="field-input" id="activity-practice-lineup-pick"><option value="route-demo">無階梯動線</option><option value="desk-loan-demo">櫃檯借用品</option><option value="activity-found-item-demo">失物比對</option><option value="activity-kit-bundle-demo">材料包試算</option><option value="activity-status-color-demo">不靠顏色辨認狀態</option><option value="activity-talk-channel-demo">場務頻道試排</option></select>
+          <button type="button" id="activity-practice-lineup-add">加入這一輪</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-block-start:10px">
+          <label for="activity-practice-lineup-edit">要調整的項目</label><select class="field-input" id="activity-practice-lineup-edit"><option value="">尚無項目</option></select>
+          <button type="button" id="activity-practice-lineup-up" disabled>上移</button>
+          <button type="button" id="activity-practice-lineup-down" disabled>下移</button>
+          <button type="button" id="activity-practice-lineup-remove" disabled>移除</button>
+        </div>
+        <p id="activity-practice-lineup-status" role="status">還沒加入演練。</p>
+        <ol id="activity-practice-lineup-result" aria-label="這一輪的演練順序" hidden></ol>
       </section>
 
       <section class="card section-block" id="activity-talk-channel-demo" aria-labelledby="activity-talk-channel-title">
@@ -8073,6 +8091,64 @@ function advance(previous,event){
     plan.forEach((c,i) => apply(name[i] + '：' + channels[c] + ' 頻道'));
     list.hidden = false;
   });
+})();
+</script>
+<script>
+(() => {
+  const id = 'activity-practice-lineup', by = s => document.getElementById(id + '-' + s);
+  const [pick, edit, add, up, down, remove, status, list] = ['pick','edit','add','up','down','remove','status','result'].map(by);
+  if ([pick,edit,add,up,down,remove,status,list].some(x=>!x)) return;
+  const names = new Map([["route-demo","無階梯動線"],["desk-loan-demo","櫃檯借用品"],["activity-found-item-demo","失物比對"],["activity-kit-bundle-demo","材料包試算"],["activity-status-color-demo","不靠顏色辨認狀態"],["activity-talk-channel-demo","場務頻道試排"]]), lineup=[];
+  function controls() {
+    const at = lineup.indexOf(edit.value);
+    up.disabled = at <= 0;
+    down.disabled = at < 0 || at >= lineup.length-1;
+    remove.disabled = at < 0;
+  }
+  function render(selected) {
+    edit.replaceChildren();
+    list.replaceChildren();
+    list.hidden = lineup.length === 0;
+    if (!lineup.length) {
+      const empty = document.createElement('option');
+      empty.value = ''; empty.textContent = '尚無項目'; edit.appendChild(empty);
+    }
+    lineup.forEach(key => {
+      const option = document.createElement('option');
+      option.textContent = names.get(key); option.value = key; edit.appendChild(option);
+      const li = document.createElement('li'), link = document.createElement('a');
+      link.href = '#' + key; link.textContent = names.get(key); li.appendChild(link); list.appendChild(li);
+    });
+    edit.value = selected || lineup[0] || '';
+    controls();
+  }
+  function move(delta) {
+    const key = edit.value, at = lineup.indexOf(key), to = at + delta;
+    if (at < 0 || to < 0 || to >= lineup.length) return;
+    [lineup[at],lineup[to]] = [lineup[to],lineup[at]];
+    render(key);
+    status.textContent = names.get(key) + '已移到第 ' + (to+1) + ' 項。';
+    if ((delta < 0 ? up : down).disabled) edit.focus();
+  }
+  edit.addEventListener('change',controls);
+  add.addEventListener('click', () => {
+    const key = pick.value;
+    if (!names.has(key)) { status.textContent='請選擇可用的演練。'; return; }
+    if (lineup.includes(key)) { status.textContent='這項已加入，不重複加入。'; return; }
+    if (lineup.length === 4) { status.textContent='這一輪已滿四項，移除一項後才能再加。'; return; }
+    lineup.push(key); render(key);
+    status.textContent = '已加入' + names.get(key) + '，這一輪共 ' + lineup.length + ' 項。';
+  });
+  up.addEventListener('click',()=>move(-1)); down.addEventListener('click',()=>move(1));
+  remove.addEventListener('click',()=>{
+    const at=lineup.indexOf(edit.value);
+    if (at<0) return;
+    const [key]=lineup.splice(at,1);
+    render(lineup[Math.min(at,lineup.length-1)]);
+    status.textContent = '已移除' + names.get(key) + '，還有 ' + lineup.length + ' 項。';
+    if (remove.disabled) pick.focus();
+  });
+  render('');
 })();
 </script>
 </body>
