@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-language-marker-demo">活動雙語指引：看得到英文，系統也知道要用英文念嗎？</a></li>
         <li><a href="#activity-status-color-demo">活動服務桌：不靠顏色也看得出開放或暫停嗎？</a></li>
         <li><a href="#activity-found-item-demo">活動服務桌：兩件一樣的失物怎麼分？</a></li>
         <li><a href="#activity-kit-bundle-demo">活動材料包：哪個零件先用完？</a></li>
@@ -1556,6 +1557,21 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-language-marker-demo" aria-labelledby="activity-language-marker-title">
+        <h2 id="activity-language-marker-title">活動雙語指引：看得到英文，系統也知道要用英文念嗎？</h2>
+        <p>活動編輯貼上英文指引後，畫面相同，瀏覽器收到的語言資訊卻可能不同。以下用同一句英文示範直接標記、從上層繼承，以及誤用中文或其他語言；不播放語音，也不是完整無障礙驗收。</p>
+        <label for="activity-language-marker-case">選擇虛構指引的語言標記</label>
+        <select class="field-input" id="activity-language-marker-case">
+          <option value="direct">直接標在英文句子上</option>
+          <option value="parent">標在上層英文區塊</option>
+          <option value="missing">沒有標英文</option>
+          <option value="wrong">錯把英文句子標成法文</option>
+        </select>
+        <button type="button" id="activity-language-marker-run">顯示指引並查看語言</button>
+        <p id="activity-language-marker-status" role="status">選擇示範情境後再檢查。</p>
+        <div id="activity-language-marker-preview" hidden></div>
       </section>
 
       <section class="card section-block" id="activity-status-color-demo" aria-labelledby="activity-status-color-title">
@@ -7911,6 +7927,38 @@ function advance(previous,event){
     status.textContent = mode + (missing.length
       ? missing.join('、') + ' 缺少獨立的文字狀態。'
       : '兩桌不用顏色也能分辨為開放服務與暫停服務。');
+  });
+})();
+</script>
+<script>
+(() => {
+  const id = 'activity-language-marker';
+  const by = suffix => document.getElementById(id + '-' + suffix);
+  const input = by('case'), run = by('run'), status = by('status'), preview = by('preview');
+  if (!input || !run || !status || !preview) return;
+  const specs = new Map([['direct',['en','']], ['parent',['','en']],
+                        ['missing',['','']], ['wrong',['fr','en']]]);
+  function clear() { preview.replaceChildren(); preview.hidden = true; }
+  input.addEventListener('change', () => { clear(); status.textContent = '已切換情境，請重新檢查。'; });
+  run.addEventListener('click', () => {
+    clear();
+    const spec = specs.get(input.value);
+    if (!spec) { status.textContent = '請選擇有效情境。'; return; }
+    const group = document.createElement('div');
+    const sentence = document.createElement('p');
+    if (spec[1]) group.setAttribute('lang', spec[1]);
+    if (spec[0]) sentence.setAttribute('lang', spec[0]);
+    sentence.textContent = 'Pick up a map at the east desk.';
+    group.appendChild(sentence); preview.appendChild(group); preview.hidden = false;
+    const marked = sentence.closest('[lang]');
+    const lang = marked?.getAttribute('lang') ?? '';
+    const source = marked === sentence ? '句子本身' : marked === group ? '上層英文區塊' : '頁面預設';
+    if (/^en(?:-|$)/i.test(lang)) {
+      status.textContent = '這句採用 ' + source + '的 ' + lang + '，與已知英文內容相符。';
+    } else {
+      status.textContent = '這句採用 ' + source + '的 ' + (lang || '未指定語言') +
+        '，與已知英文內容不符；請把正確的語言標在句子或最近的英文區塊。';
+    }
   });
 })();
 </script>
