@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li><a href="#activity-timelapse-storage-demo">縮時拍攝前，記憶卡還夠嗎？</a></li>
           <li><a href="#activity-bar-baseline-demo">活動報表的長條圖，從零開始嗎？</a></li>
           <li><a href="#activity-sound-sum-demo">共用空間裡，兩個聲源不能直接加分貝</a></li>
           <li><a href="#spoken-button-label-demo">照著畫面念按鈕，找得到嗎？</a></li>
@@ -1540,6 +1541,16 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-timelapse-storage-demo" aria-labelledby="activity-timelapse-storage-title">
+        <h2 id="activity-timelapse-storage-title">縮時拍攝前，記憶卡還夠嗎？</h2>
+        <p>場務想在空場拍 4 小時的佈置縮時。間隔越短，照片越多。用每張平均 2 MB、記憶卡剩 1,600 MB 推估；這不是容量保證，不會開相機或存檔。</p>
+        <label for="activity-timelapse-storage-mode">每隔多久拍一張</label>
+        <select class="field-input" id="activity-timelapse-storage-mode"><option value="20">20 秒</option><option value="18">18 秒</option><option value="12">12 秒</option></select>
+        <button type="button" id="activity-timelapse-storage-run">估算整段拍攝容量</button>
+        <p id="activity-timelapse-storage-out" role="status">選擇間隔後開始估算。</p>
+        <p>示意：啟動時拍第一張、滿四小時停止前不再拍。實際每張大小會變動，請以相機實測和剩餘容量為準。</p>
       </section>
 
       <section class="card section-block" id="activity-bar-baseline-demo" aria-labelledby="activity-bar-baseline-title">
@@ -7243,6 +7254,18 @@ function advance(previous,event){
     out.textContent=baseline===0
       ? "從 0 起算：上午的柱長是下午的 90%，人數只差 10。"
       : "從 80 起算：上午的柱長只剩下午的一半，看似差一倍。但實際仍是 90 人、100 人，只差 10。";
+  });
+})();
+</script>
+<script>
+(() => {
+  const m=document.getElementById("activity-timelapse-storage-mode"), out=document.getElementById("activity-timelapse-storage-out");
+  m.addEventListener("change",()=>{out.textContent="選擇間隔後開始估算。";});
+  document.getElementById("activity-timelapse-storage-run").addEventListener("click",()=>{
+    if(!["20","18","12"].includes(m.value)){out.textContent="找不到這個展示間隔。";return;}
+    const count=Math.ceil(4*60*60/Number(m.value)), estimated=count*2, rest=1600-estimated;
+    const num=n=>n.toLocaleString("en-US");
+    out.textContent="預估 "+num(count)+" 張，共 "+num(estimated)+" MB。"+(rest<0?"比剩餘容量多 "+num(-rest)+" MB。":rest===0?"剛好用完，沒有餘量。":"預估剩 "+num(rest)+" MB。");
   });
 })();
 </script>
