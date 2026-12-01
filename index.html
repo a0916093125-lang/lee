@@ -1320,7 +1320,8 @@
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="喇叭 聲道 聲音 播放 耳機"><a href="#speaker-check-demo">喇叭輸出自檢</a></li>
-        <li data-exercise-roles="desk" data-exercise-tags="中英 翻譯 公告 日期 入口 雙語 版本"><a href="#edition-parity-demo">雙語活動公告欄位核對</a></li>
+        <li data-exercise-roles="desk" data-exercise-tags="新手 新進 自測 知識測驗 櫃檯 複習"><a href="#desk-practice-demo">新進櫃檯情境自測</a></li>
+          <li data-exercise-roles="desk" data-exercise-tags="中英 翻譯 公告 日期 入口 雙語 版本"><a href="#edition-parity-demo">雙語活動公告欄位核對</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="字幕 短片 影音 重疊 時間軸 閱讀"><a href="#caption-timeline-demo">活動短片字幕時間軸</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="志工 排站 缺人 技能 活動 人力"><a href="#volunteer-cover-demo">活動志工分站試排</a></li>
           <li data-exercise-roles="visitor desk" data-exercise-tags="斷線 更新 舊資料 來源中斷 快取 資訊桌"><a href="#public-freshness-demo">公開資訊斷線時的顯示方式</a></li>
@@ -1485,6 +1486,34 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="desk-practice-demo" aria-labelledby="desk-practice-title">
+        <h2 id="desk-practice-title">新進櫃檯：三題情境自測</h2>
+        <p>第一次輪值前，自己做三個行政判斷。交卷後會說明理由，並帶你回到相關操作。這不是考核，不填姓名、不儲存或送出答案。</p>
+        <div id="desk-practice-questions">
+          <fieldset><legend>1. 舊資訊要怎麼說？</legend><p>服務桌的位置曾成功載入；現在資料來源暫時中斷。</p>
+            <label style="display:block"><input type="radio" name="desk-practice-0" value="0"> 把舊位置標成現在的位置</label>
+            <label style="display:block"><input type="radio" name="desk-practice-0" value="1"> 標明它是上次取得的位置和時間</label>
+            <label style="display:block"><input type="radio" name="desk-practice-0" value="2"> 挑一個最可能的位置當成最新</label>
+          </fieldset>
+          <fieldset><legend>2. 同一編號出現兩次怎麼辦？</legend><p>匯入前發現兩列活動共用一個編號，但名稱不同。</p>
+            <label style="display:block"><input type="radio" name="desk-practice-1" value="0"> 以第二列覆蓋第一列</label>
+            <label style="display:block"><input type="radio" name="desk-practice-1" value="1"> 只核對名稱，不管編號</label>
+            <label style="display:block"><input type="radio" name="desk-practice-1" value="2"> 先停止匯入並確認哪一列要修正</label>
+          </fieldset>
+          <fieldset><legend>3. 兩個志工會同一個工作怎麼派？</legend><p>甲會投影和迎賓，乙只會迎賓；兩站要同時開。</p>
+            <label style="display:block"><input type="radio" name="desk-practice-2" value="0"> 甲顧投影、乙顧迎賓</label>
+            <label style="display:block"><input type="radio" name="desk-practice-2" value="1"> 甲顧迎賓、乙顧投影</label>
+            <label style="display:block"><input type="radio" name="desk-practice-2" value="2"> 甲同時顧兩站、乙留作備援</label>
+          </fieldset>
+        </div>
+        <p style="display:flex;flex-wrap:wrap;gap:.5rem">
+          <button type="button" id="desk-practice-grade">核對三題</button>
+          <button type="button" id="desk-practice-reset">重做自測</button>
+        </p>
+        <p id="desk-practice-status" role="status">三題作答後再核對。</p>
+        <ol id="desk-practice-result" hidden></ol>
       </section>
 
       <section class="card section-block" id="edition-parity-demo" aria-labelledby="edition-parity-title">
@@ -5728,6 +5757,36 @@ function advance(previous,event){
   status.textContent=issues.length?"先不要發布。有 "+issues.length+" 個欄位要處理："+issues.map(r=>r.name+"（"+r.state+"）").join("、")+"。":"4 個欄位一致，下一步請人工核對其餘譯文。";
   table.hidden=false;
  });
+}());
+</script>
+
+<script>
+(function(){
+ const rules=[{"correct":"1","reason":"偶發斷線不等於位置沒變。把舊資訊標清楚，訪客才不會把它當成即時狀態。","href":"public-freshness-demo","title":"舊資訊要怎麼說？"},{"correct":"2","reason":"編號拿來識別現有活動。尚未釐清之前，覆蓋或跳過都可能改錯資料。","href":"csv-table-demo","title":"同一編號出現兩次怎麼辦？"},{"correct":"0","reason":"先保留具唯一技能的人給投影，再由乙迎賓。開了兩站不代表可以讓同一人同時負責。","href":"volunteer-cover-demo","title":"兩個志工會同一個工作怎麼派？"}];
+ function grade(answers){
+  if(!Array.isArray(answers)||answers.length!==rules.length)return null;
+  const missing=answers.flatMap((a,i)=>["0","1","2"].includes(a)?[]:[i+1]);
+  if(missing.length)return {missing};
+  const rows=rules.map((rule,i)=>({...rule,ok:answers[i]===rule.correct}));
+  return {rows,count:rows.filter(r=>r.ok).length};
+ }
+ const get=id=>document.getElementById("desk-practice-"+id);
+ const area=get("questions"), status=get("status"), list=get("result");
+ function clear(msg){list.replaceChildren();list.hidden=true;status.textContent=msg;}
+ area.addEventListener("change",()=>clear("答案已變更，請重新核對。"));
+ get("grade").addEventListener("click",()=>{
+  const answers=rules.map((_,i)=>area.querySelector('input[name="desk-practice-'+i+'"]:checked')?.value);
+  const result=grade(answers);
+  if(!result||result.missing){clear("還沒作答：第 "+(result?.missing||[]).join("、")+" 題。");return;}
+  clear("答對 "+result.count+" / "+rules.length+" 題。");
+  result.rows.forEach(r=>{
+   const item=document.createElement("li"),a=document.createElement("a");
+   item.textContent=(r.ok?"答對":"可再練習")+"｜"+r.title+" "+r.reason+" ";
+   a.href="#"+r.href;a.textContent="回到這題的操作練習";a.setAttribute("aria-label","回到操作練習："+r.title);item.appendChild(a);list.appendChild(item);
+  });
+  list.hidden=false;
+ });
+ get("reset").addEventListener("click",()=>{area.querySelectorAll("input").forEach(el=>el.checked=false);clear("已清除這次作答，可以重做。");area.querySelector("input").focus();});
 }());
 </script>
 </body>
