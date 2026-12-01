@@ -1320,7 +1320,8 @@
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="喇叭 聲道 聲音 播放 耳機"><a href="#speaker-check-demo">喇叭輸出自檢</a></li>
-        <li data-exercise-roles="desk" data-exercise-tags="門口 在場 人數 入場 離場 再入場 首次 票卡"><a href="#door-count-demo">活動進出人數分開計</a></li>
+        <li data-exercise-roles="desk" data-exercise-tags="報告 領取率 百分點 分母 比率 統計 口徑"><a href="#rate-meaning-demo">活動領取率與人數比較</a></li>
+          <li data-exercise-roles="desk" data-exercise-tags="門口 在場 人數 入場 離場 再入場 首次 票卡"><a href="#door-count-demo">活動進出人數分開計</a></li>
           <li data-exercise-roles="visitor" data-exercise-tags="接場 行程 換場 活動 走路 時間 緩衝"><a href="#activity-pair-demo">兩場活動接場試算</a></li>
           <li data-exercise-roles="visitor" data-exercise-tags="離線 文字檔 下載 存檔 活動 入場 集合"><a href="#offline-guide-demo">儲存離線活動指引</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="新手 新進 自測 知識測驗 櫃檯 複習"><a href="#desk-practice-demo">新進櫃檯情境自測</a></li>
@@ -1489,6 +1490,16 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="rate-meaning-demo" aria-labelledby="rate-meaning-title">
+        <h2 id="rate-meaning-title">活動報告：領取率變高，領取人數也變多嗎？</h2>
+        <p>撰寫活動回顧前，把領到地圖的人數與納入統計的總人數一起看。百分比的差用「百分點」表示；統計對象不同時，不寫成成效上升或下降。以下是虛構總數，不蒐集名單。</p>
+        <label for="rate-meaning-sample">選擇兩場的統計情境</label>
+        <select class="field-input" id="rate-meaning-sample"><option value="shift">比率變高、人數變少</option><option value="increase">比率與人數都增加</option><option value="mixed">全部到場者與問卷回覆者</option><option value="none">第二場沒有可計入的人</option></select>
+        <button type="button" id="rate-meaning-run">產生比較說明</button>
+        <p id="rate-meaning-status" role="status">選擇情境後再比較。</p>
+        <ul id="rate-meaning-result" hidden><li id="rate-meaning-first"></li><li id="rate-meaning-second"></li></ul>
       </section>
 
       <section class="card section-block" id="door-count-demo" aria-labelledby="door-count-title">
@@ -5910,6 +5921,39 @@ function advance(previous,event){
  }
  host.querySelectorAll("[data-door-event]").forEach(b=>b.addEventListener("click",()=>{const r=next(log,b.dataset.doorEvent,sel.value);log=r.log;render(r.message);}));
  render("尚無進出紀錄。");
+}());
+</script>
+
+<script>
+(function(){
+ const samples={
+  shift:[[48,80,"全部到場者"],[9,10,"全部到場者"]],
+  increase:[[30,60,"全部到場者"],[42,60,"全部到場者"]],
+  mixed:[[48,80,"全部到場者"],[18,20,"問卷回覆者"]],
+  none:[[48,80,"全部到場者"],[0,0,"全部到場者"]]
+ };
+ const fmt=x=>Number(x.toFixed(1)).toString();
+ function compare(key){
+  if(!Object.hasOwn(samples,key))return null;
+  const rows=samples[key].map(([n,d,who])=>({n,d,who,p:d?n/d*100:null}));
+  const [a,b]=rows;
+  if(a.p===null||b.p===null)return {rows,state:"empty"};
+  if(a.who!==b.who)return {rows,state:"mixed"};
+  return {rows,state:"ok",delta:b.p-a.p,people:b.n-a.n};
+ }
+ const get=id=>document.getElementById("rate-meaning-"+id),sel=get("sample"),out=get("status"),list=get("result");
+ sel.addEventListener("change",()=>{list.hidden=true;out.textContent="情境已變更，請重新比較。";});
+ get("run").addEventListener("click",()=>{
+  list.hidden=true;
+  const v=compare(sel.value);
+  if(!v){out.textContent="請選擇有效的虛構情境。";return;}
+  v.rows.forEach((r,i)=>get(i?"second":"first").textContent=(i?"第二場":"第一場")+"（"+r.who+"）："+r.n+" / "+r.d+" 人；"+(r.p===null?"無法計算領取率":fmt(r.p)+"%"));
+  list.hidden=false;
+  if(v.state==="empty"){out.textContent="沒有可納入的人，不能把缺少的比率填成 0%。";return;}
+  if(v.state==="mixed"){out.textContent="兩場統計對象不同，不做成效比較。請改用相同的統計口徑。";return;}
+  const prefix=x=>x>0?"增加 ":x<0?"減少 ":"沒有變動";
+  out.textContent="領取率"+prefix(v.delta)+(v.delta?fmt(Math.abs(v.delta))+" 個百分點":"")+"；領取人數"+prefix(v.people)+(v.people?Math.abs(v.people)+" 人":"")+"。僅是兩場描述，不代表變動原因。";
+ });
 }());
 </script>
 </body>
