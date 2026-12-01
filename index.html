@@ -1287,6 +1287,18 @@
         </aside>
       </div>
 
+      <details class="card section-block" id="exercise-finder" style="margin-bottom:20px;padding:16px;">
+        <summary style="cursor:pointer;font-weight:800;">找一個示範流程</summary>
+        <p style="margin-top:10px;">第一次看 Demo？依角色或想做的事找到首頁的演練。搜尋不送出，也不儲存，請勿輸入個資。</p>
+        <div style="display:flex;flex-wrap:wrap;align-items:end;gap:12px;">
+          <div><label for="exercise-role" style="display:block;">演練角色</label><select id="exercise-role" class="field-input"><option value="">全部</option><option value="visit">訪客</option><option value="desk">櫃檯人員</option></select></div>
+          <div><label for="exercise-term" style="display:block;">找流程的關鍵字</label><input type="search" id="exercise-term" class="field-input" maxlength="48" placeholder="例如：輪椅、改期、草稿"></div>
+          <button type="button" class="btn-secondary" id="exercise-clear">清除篩選</button>
+        </div>
+        <p id="exercise-total" role="status">9 個首頁示範流程。</p>
+        <ul id="exercise-list" aria-label="首頁示範流程"><li data-exercise-roles="visit desk" data-exercise-tags="掛號 報到 候診 流程"><a href="#demo-journey">從取號到叫號</a></li><li data-exercise-roles="visit" data-exercise-tags="輪椅 電梯 改道 入口"><a href="#route-demo">無階梯動線演練</a></li><li data-exercise-roles="visit" data-exercise-tags="回饋 問卷 滿意度"><a href="#demo-feedback">訪客意見箱演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="英文 繁體中文 翻譯 手寫"><a href="#desk-phrase">雙語櫃檯溝通卡</a></li><li data-exercise-roles="visit" data-exercise-tags="掛號 時間 換時段"><a href="#slot-swap-demo">預約改期演練</a></li><li data-exercise-roles="desk" data-exercise-tags="雨傘 放大板 借出 到期"><a href="#desk-loan-demo">櫃檯借用品歸還演練</a></li><li data-exercise-roles="desk" data-exercise-tags="生效 過期 紙本 表單 草稿"><a href="#desk-doc-demo">櫃檯文件版本核對</a></li><li data-exercise-roles="visit desk" data-exercise-tags="遺失 拾獲 物品"><a href="#property-demo">失物協尋演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="投影 大字 號碼 看板 候診"><a href="#live-queue-panel">雙診間叫號展示</a></li></ul>
+      </details>
+
       <section class="card section-block" id="demo-journey" aria-labelledby="demo-journey-title">
         <span class="badge badge-teal">獨立練習區</span>
         <h2 id="demo-journey-title">走一遍：從取號到叫號</h2>
@@ -4575,6 +4587,25 @@
   issue.addEventListener("change",clear);date.addEventListener("change",clear);
   get("check").addEventListener("click",function(){status.textContent=lookup(kind.value,issue.value,date.value)||"請從選單選擇有效的演練條件。";});
   menu();
+}());
+</script>
+<script>
+(function(){
+  "use strict";
+  var role=document.getElementById("exercise-role"), term=document.getElementById("exercise-term");
+  var total=document.getElementById("exercise-total"), items=document.querySelectorAll("#exercise-list li");
+  function normalize(s){return s.normalize("NFKC").toLowerCase().trim();}
+  function render(){
+    var words=normalize(term.value).split(/\s+/).filter(Boolean), count=0;
+    items.forEach(function(item){
+      var corpus=normalize(item.textContent+" "+item.dataset.exerciseTags);
+      var matches=(!role.value||item.dataset.exerciseRoles.split(" ").includes(role.value))&&words.every(function(word){return corpus.includes(word);});
+      item.hidden=!matches;if(matches)count++;
+    });
+    total.textContent=count?count+" 個首頁示範流程。":"找不到符合的流程，試試清除角色或換關鍵字。";
+  }
+  role.addEventListener("change",render);term.addEventListener("input",render);
+  document.getElementById("exercise-clear").addEventListener("click",function(){role.value="";term.value="";render();term.focus();});
 }());
 </script>
 </body>
