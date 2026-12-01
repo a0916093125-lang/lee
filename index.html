@@ -1462,6 +1462,22 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="desk-ready-demo" aria-labelledby="desk-ready-title">
+        <h2 id="desk-ready-title">去櫃檯前：領取資料準備自檢</h2>
+        <p>不用白跑一趟，也不用準備不必要的東西。這裡只練習領取公開活動資料，不適用於就醫、身分驗證或領取個人文件，不必輸入任何編號。</p>
+        <label for="desk-ready-case">想辦理的行政示範</label>
+        <select class="field-input" id="desk-ready-case">
+          <option value="packet">領取事先保留的公開活動資料袋</option>
+          <option value="map">索取公開樓層圖</option>
+        </select>
+        <fieldset style="margin:.8rem 0;border:1px solid #94a3b8;border-radius:.6rem;">
+          <legend>依示範案件勾選已備項目</legend>
+          <div id="desk-ready-items"></div>
+        </fieldset>
+        <button type="button" class="btn-primary" id="desk-ready-run">檢查還缺什麼</button>
+        <p id="desk-ready-status" role="status">選一種情境，再自檢準備程度。</p>
+      </section>
+
       <section class="card section-block" id="sign-contrast-demo" aria-labelledby="sign-contrast-title">
         <h2 id="sign-contrast-title">電子指示牌配色檢查</h2>
         <p>做電子指示牌時，先檢查底色和文字能不能拉開明暗。只預覽「請至櫃檯」這句虛構示範，使用不透明的六位色碼，不會更改候診看板。</p>
@@ -4952,6 +4968,37 @@
     status.textContent="對比約 "+display+":1。"+(r>=4.5?"達一般文字門檻。":r>=3?"只達大字門檻；一般文字不足。":"一般文字與大字門檻均未達。");
     sample.style.color=a;sample.style.backgroundColor=b;sample.hidden=false;
   });
+}());
+</script>
+<script>
+(function(){
+  "use strict";
+  var get=function(k){return document.getElementById("desk-ready-"+k);};
+  var date=get("case"),items=get("items"),status=get("status"),checks=[];
+  var plans={
+    packet:[["虛構領取憑條",true],["備用提袋",false]],
+    map:[["偏好的紙本語言",false]]
+  };
+  function plan(){return Object.prototype.hasOwnProperty.call(plans,date.value)?plans[date.value]:null;}
+  function reset(){
+    checks=[];items.replaceChildren();
+    var p=plan();if(!p){status.textContent="請選擇有效情境。";return;}
+    p.forEach(function(rule){
+      var label=document.createElement("label"),box=document.createElement("input");
+      box.type="checkbox";label.append(box," "+rule[0]+"（"+(rule[1]?"必要":"可省略")+"）");items.appendChild(label);
+      box.addEventListener("change",function(){status.textContent="已更新勾選，請重新自檢。";});
+      checks.push(box);
+    });
+    status.textContent="可依準備情況勾選；不輸入任何資料。";
+  }
+  date.addEventListener("change",reset);
+  get("run").addEventListener("click",function(){
+    var p=plan();if(!p||p.length!==checks.length){status.textContent="請選擇有效情境。";return;}
+    var missing=p.filter(function(r,i){return r[1]&&!checks[i].checked;}).map(function(r){return r[0];});
+    if(missing.length){status.textContent="尚缺："+missing.join("、")+"。可省略項目不影響。";return;}
+    status.textContent=p.some(function(r){return r[1];})?"本情境必要項目已備齊；這不是實際領取確認。":"本情境無須準備文件。選填偏好可省略。";
+  });
+  reset();
 }());
 </script>
 </body>
