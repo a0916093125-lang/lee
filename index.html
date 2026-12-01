@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li data-exercise-roles="desk" data-exercise-tags="活動 手冊 雙面 列印 長邊 短邊 翻頁 背面 印反"><a href="#duplex-binding-proof-demo">雙面活動手冊的翻面方向</a></li>
           <li data-exercise-roles="visit desk" data-exercise-tags="活動 字體 字級 放大 200% 截字 換行 可及性 集合 網頁"><a href="#event-text-zoom-demo">活動指引放大後會不會被截掉</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="活動 投影 看板 雙螢幕 分頁 同步 主持 提示 本機"><a href="#event-display-sync-demo">兩個分頁同步活動看板</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="物資 手冊 移撥 在途 收訖 扣帳 庫存 活動 站點"><a href="#event-supply-transit-demo">物資移撥的在途帳</a></li>
@@ -1533,6 +1534,18 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="duplex-binding-proof-demo" aria-labelledby="duplex-binding-proof-title">
+        <h2 id="duplex-binding-proof-title">雙面活動手冊的翻面方向</h2>
+        <p>直式活動手冊會從左側像書本翻閱。「頁碼都對」仍可能背面朝下。先選模擬雙面印表機的翻面設定，再翻虛構樣張。這不會啟動列印；實際送印前仍要印一張確認。</p>
+        <label for="duplex-binding-proof-mode">雙面列印的模擬設定</label>
+        <select class="field-input" id="duplex-binding-proof-mode"><option value="long">沿長邊翻轉</option><option value="short">沿短邊翻轉</option></select>
+        <button type="button" id="duplex-binding-proof-flip">沿左邊翻到背面</button>
+        <div style="width:9rem;max-width:100%;border:1px solid currentColor;aspect-ratio:3/4;display:grid;place-items:center;margin:0.6rem 0">
+          <div id="duplex-binding-proof-sample" aria-hidden="true" style="text-align:center">↑ 頁首<br>活動手冊<br>正面</div>
+        </div>
+        <p id="duplex-binding-proof-status" role="status">正面：頁首朝上。沿左邊翻到背面可看出印刷方向。</p>
       </section>
 
       <section class="card section-block" id="event-text-zoom-demo" aria-labelledby="event-text-zoom-title">
@@ -6987,6 +7000,22 @@ function advance(previous,event){
     ran=true;report();
   });
   window.addEventListener("resize",()=>{if(ran) report();});
+})();
+</script>
+<script>
+(() => {
+  const p="duplex-binding-proof-", g=k=>document.getElementById(p+k), mode=g("mode"), flip=g("flip"), status=g("status"), sample=g("sample");
+  const allowed=new Set(["long","short"]);
+  let back=false;
+  function draw() {
+    const upside=back && mode.value==="short";
+    sample.style.transform=upside?"rotate(180deg)":"";
+    sample.innerHTML=back ? "↑ 頁首<br>集合資訊<br>背面" : "↑ 頁首<br>活動手冊<br>正面";
+    flip.textContent=back?"翻回正面":"沿左邊翻到背面";
+    status.textContent=back?(upside?"背面：頁首朝下，沿左邊翻閱時必須轉紙才能讀。":"背面：頁首朝上，沿左邊翻閱時可直接讀。"):"正面：頁首朝上。沿左邊翻到背面可看出印刷方向。";
+  }
+  mode.addEventListener("change",()=>{back=false;draw();});
+  flip.addEventListener("click",()=>{if(!allowed.has(mode.value)){status.textContent="找不到這組翻面設定。";return;} back=!back;draw();});
 })();
 </script>
 </body>
