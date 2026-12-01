@@ -1320,7 +1320,8 @@
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="喇叭 聲道 聲音 播放 耳機"><a href="#speaker-check-demo">喇叭輸出自檢</a></li>
-        <li data-exercise-roles="visitor desk" data-exercise-tags="斷線 更新 舊資料 來源中斷 快取 資訊桌"><a href="#public-freshness-demo">公開資訊斷線時的顯示方式</a></li>
+        <li data-exercise-roles="desk" data-exercise-tags="志工 排站 缺人 技能 活動 人力"><a href="#volunteer-cover-demo">活動志工分站試排</a></li>
+          <li data-exercise-roles="visitor desk" data-exercise-tags="斷線 更新 舊資料 來源中斷 快取 資訊桌"><a href="#public-freshness-demo">公開資訊斷線時的顯示方式</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="封面 裁切 構圖 手機 圖片 宣傳"><a href="#banner-crop-demo">活動封面手機裁切預覽</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="CSV 活動 資料匯入 預覽 欄位 表頭 重複"><a href="#csv-table-demo">活動資料表 CSV 匯入預覽</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="海報 QR 掃描 連結 網址 付印"><a href="#poster-link-demo">海報付印前核對 QR 網址</a></li>
@@ -1482,6 +1483,25 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="volunteer-cover-demo" aria-labelledby="volunteer-cover-title">
+        <h2 id="volunteer-cover-title">活動志工：各站能不能同時有人？</h2>
+        <p>三個服務站同時開放，每位志工只能顧一站。有時整場人數夠，卻找不到能做特定工作的志工；也可能只是先把會兩種工作的人放錯站。用下列虛構名單試排，不改班表、不招募。</p>
+        <ul>
+          <li>甲：迎賓、投影音控；乙：迎賓；丙：地圖導覽；丁：迎賓。</li>
+          <li>需要同時開啟：迎賓、投影音控、地圖導覽各一站。</li>
+        </ul>
+        <label for="volunteer-cover-case">設定到場情境</label>
+        <select class="field-input" id="volunteer-cover-case">
+          <option value="all">四人都到</option>
+          <option value="noSpecialist">甲未到（仍有三人）</option>
+          <option value="noGuide">丙未到（仍有三人）</option>
+          <option value="twoAbsent">乙、丁未到</option>
+        </select>
+        <button type="button" id="volunteer-cover-run">試排各站</button>
+        <p id="volunteer-cover-status" role="status">先選到場情境，再試排。</p>
+        <ul id="volunteer-cover-result" hidden></ul>
       </section>
 
       <section class="card section-block" id="public-freshness-demo" aria-labelledby="public-freshness-title">
@@ -5574,6 +5594,41 @@ function advance(previous,event){
  function render(){info.textContent=value.sample?value.sample.text:"目前沒有可顯示的服務桌位置。";stamp.textContent=value.sample?"最後一次成功取得：示範時間 "+value.sample.at+"。":"尚無成功取得時間。";out.textContent=labels[value.state];}
  host.querySelectorAll("[data-freshness-event]").forEach(b=>b.addEventListener("click",()=>{value=advance(value,b.dataset.freshnessEvent);render();}));
  render();
+}());
+</script>
+
+<script>
+(function(){
+ const jobs=["迎賓","投影音控","地圖導覽"];
+ const people=[{label:"甲",skills:[0,1]},{label:"乙",skills:[0]},{label:"丙",skills:[2]},{label:"丁",skills:[0]}];
+ const absent={all:[],noSpecialist:[0],noGuide:[2],twoAbsent:[1,3]};
+ function cover(availability){
+  if(!Object.hasOwn(absent,availability))return null;
+  const active=people.map((_,i)=>i).filter(i=>!absent[availability].includes(i));
+  let best=null,bestCount=-1;
+  function visit(plan,used){
+   if(plan.length===jobs.length){if(used.size>bestCount){best=plan;bestCount=used.size;}return;}
+   const i=plan.length;
+   for(const candidate of active){
+    if(!used.has(candidate)&&people[candidate].skills.includes(i))
+     visit([...plan,candidate],new Set([...used,candidate]));
+   }
+   visit([...plan,null],used);
+  }
+  visit([],new Set());
+  return {plan:best,count:bestCount,present:active.length};
+ }
+ const sel=document.getElementById("volunteer-cover-case"),btn=document.getElementById("volunteer-cover-run"),out=document.getElementById("volunteer-cover-status"),list=document.getElementById("volunteer-cover-result");
+ sel.addEventListener("change",()=>{list.hidden=true;list.replaceChildren();out.textContent="情境已變更，請重新試排。";});
+ btn.addEventListener("click",()=>{
+  list.hidden=true;list.replaceChildren();
+  const result=cover(sel.value);
+  if(!result){out.textContent="請選擇一個可用的示範情境。";return;}
+  const missing=jobs.filter((_,i)=>result.plan[i]===null);
+  out.textContent="到場 "+result.present+" 人｜可同時開 "+result.count+" / "+jobs.length+" 站。"+(missing.length?"還缺："+missing.join("、")+"。請勿把缺人的站算成開放。":"每站各安排一人，沒有重複派任。");
+  result.plan.forEach((p,i)=>{const item=document.createElement("li");item.textContent=jobs[i]+"："+(p===null?"無人可派（不開站）":people[p].label+"（虛構志工）");list.appendChild(item);});
+  list.hidden=false;
+ });
 }());
 </script>
 </body>
