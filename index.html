@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-status-color-demo">活動服務桌：不靠顏色也看得出開放或暫停嗎？</a></li>
         <li><a href="#activity-found-item-demo">活動服務桌：兩件一樣的失物怎麼分？</a></li>
         <li><a href="#activity-kit-bundle-demo">活動材料包：哪個零件先用完？</a></li>
         <li><a href="#activity-choice-overlap-demo">活動複選問卷：兩個選項加起來就是人數嗎？</a></li>
@@ -1555,6 +1556,21 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-status-color-demo" aria-labelledby="activity-status-color-title">
+        <h2 id="activity-status-color-title">活動服務桌：不靠顏色也看得出開放或暫停嗎？</h2>
+        <p>忙碌時，場務可能只收到黑白截圖。顏色可以輔助，但每桌都應有獨立的文字狀態。這是移除色塊提示的簡化演練，不模擬特定色覺，也不是完整無障礙驗收。</p>
+        <label for="activity-status-color-case">選擇虛構看板設計</label>
+        <select class="field-input" id="activity-status-color-case">
+          <option value="color">只有紅綠圓點</option>
+          <option value="part">只有東桌另外標文字</option>
+          <option value="text">兩桌都標文字</option>
+        </select>
+        <label><input type="checkbox" id="activity-status-color-mono" checked> 移除顏色提示</label>
+        <button type="button" id="activity-status-color-run">預覽並檢查狀態</button>
+        <p id="activity-status-color-status" role="status">選一種看板後再預覽。</p>
+        <ul id="activity-status-color-result" hidden></ul>
       </section>
 
       <section class="card section-block" id="activity-found-item-demo" aria-labelledby="activity-found-item-title">
@@ -7858,6 +7874,43 @@ function advance(previous,event){
       next.textContent = '可交由場務做下一步核對；這不是所有權證明，不代表可交付。';
     }
     next.hidden = false;
+  });
+})();
+</script>
+<script>
+(() => {
+  const id = 'activity-status-color';
+  const by = suffix => document.getElementById(id + '-' + suffix);
+  const input = by('case'), mono = by('mono'), run = by('run'), status = by('status'), list = by('result');
+  if (!input || !mono || !run || !status || !list) return;
+  const design = new Map([['color', [false, false]], ['part', [true, false]], ['text', [true, true]]]);
+  const desks = [['東桌', '開放服務', '#228b55'], ['西桌', '暫停服務', '#b84741']];
+  function clear() { list.replaceChildren(); list.hidden = true; }
+  function stale() { clear(); status.textContent = '設定已變更，請重新預覽。'; }
+  input.addEventListener('change', stale); mono.addEventListener('change', stale);
+  run.addEventListener('click', () => {
+    clear();
+    const labels = design.get(input.value);
+    if (!labels) { status.textContent = '請選擇有效的看板設計。'; return; }
+    const missing = [];
+    desks.forEach(([desk, state, color], index) => {
+      const line = document.createElement('li');
+      const dot = document.createElement('span');
+      dot.setAttribute('aria-hidden', 'true');
+      dot.style.cssText = 'display:inline-block;width:0.8em;height:0.8em;border-radius:50%;margin-inline-end:0.5em;';
+      dot.style.backgroundColor = mono.checked ? '#777' : color;
+      line.appendChild(dot);
+      const caption = document.createElement('span');
+      caption.textContent = desk + (labels[index] ? '：' + state : '');
+      if (!labels[index]) missing.push(desk);
+      line.appendChild(caption);
+      list.appendChild(line);
+    });
+    list.hidden = false;
+    const mode = mono.checked ? '已移除顏色提示。' : '已保留顏色提示。';
+    status.textContent = mode + (missing.length
+      ? missing.join('、') + ' 缺少獨立的文字狀態。'
+      : '兩桌不用顏色也能分辨為開放服務與暫停服務。');
   });
 })();
 </script>
