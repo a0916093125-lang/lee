@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動 海報 導流 來源 管道 網址"><a href="#activity-source-tag-demo">活動連結：兩個發布渠道，報表分得清楚嗎？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="無障礙 鍵盤 焦點 固定通知 遮住"><a href="#activity-focus-cover-demo">活動頁鍵盤演練：焦點是不是被底部通知蓋住？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="電子標籤 匯入 位元組 中文 表情 字數"><a href="#activity-label-byte-demo">活動標籤：只看字數，匯入時會不會超出上限？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="採購 包裝 單價 總額 桌牌"><a href="#activity-pack-quote-demo">活動用品：每件較便宜，這次整筆也比較省嗎？</a></li>
@@ -1564,6 +1565,21 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-source-tag-demo" aria-labelledby="activity-source-tag-title">
+        <h2 id="activity-source-tag-title">活動連結：兩個發布渠道，報表分得清楚嗎？</h2>
+        <p>同一個活動頁會放在信件與社群公告。先核對兩條連結是否保留原頁面、同屬一場活動，又能分開辨認來源。只顯示虛構網址，不開啟網址、不安裝追蹤、不收集資料。</p>
+        <label for="activity-source-tag-case">模擬發布前核對</label>
+        <select id="activity-source-tag-case" class="field-input">
+          <option value="ok">信件和社群各用自己的標記</option>
+          <option value="same">把信件連結複製到社群</option>
+          <option value="split">活動代號在社群多打一個字母</option>
+          <option value="missing">社群少了來源標記</option>
+          <option value="duplicate">同一條連結重複加了來源</option>
+        </select>
+        <p id="activity-source-tag-status" role="status"></p>
+        <ul id="activity-source-tag-links" aria-label="兩個虛構網址" style="overflow-wrap:anywhere"></ul>
       </section>
 
       <section class="card section-block" id="activity-focus-cover-demo" aria-labelledby="activity-focus-cover-title">
@@ -8395,6 +8411,51 @@ function advance(previous,event){
     rehearsed = false;
     status.textContent = '設定已切換，再按一次模擬跳轉比較。';
   });
+})();
+</script>
+<script>
+(() => {
+  const get = (k) => document.getElementById('activity-source-tag-' + k);
+  const control = get('case');
+  if (!control) return;
+  const status = get('status'), list = get('links');
+  const base = 'https://event.example.invalid/guide?lang=zh#info';
+  const tags = ['utm_source','utm_medium','utm_campaign'];
+  const build = (records) => {
+    const u = new URL(base);
+    for (const [key,value] of records) u.searchParams.append(key,value);
+    return u;
+  };
+  const mail = [['utm_source','member_mail'],['utm_medium','email'],['utm_campaign','open_day']];
+  const social = [['utm_source','community'],['utm_medium','social'],['utm_campaign','open_day']];
+  const cases = new Map([['ok',social], ['same',mail],
+    ['split',social.map(([k,v]) => [k,k === 'utm_campaign' ? 'open_dayy' : v])],
+    ['missing',social.slice(1)], ['duplicate',social.concat([['utm_source','member_mail']])]]);
+  function render() {
+    list.replaceChildren();
+    const row = cases.get(control.value);
+    if (!row) { status.textContent = '請回到範例選項。'; return; }
+    const urls = [build(mail),build(row)];
+    urls.forEach((url,i) => {
+      const li = document.createElement('li');
+      li.textContent = (i === 0 ? '信件：' : '社群：') + url.href;
+      list.append(li);
+    });
+    const [m,c] = urls.map(u => u.searchParams);
+    if ([m,c].some(q => tags.some(key => q.getAll(key).length > 1))) {
+      status.textContent = '未通過：同一條連結有重複標記，不能確定要採哪個值。';
+    } else if ([m,c].some(q => tags.some(key => !q.get(key)))) {
+      status.textContent = '未通過：缺少來源、管道或活動代號，報表可能無法分類。';
+    } else if (m.get('utm_campaign') !== c.get('utm_campaign')) {
+      status.textContent = '未通過：活動代號不同，同一場活動可能被拆成兩組。';
+    } else if (m.get('utm_source') === c.get('utm_source') && m.get('utm_medium') === c.get('utm_medium')) {
+      status.textContent = '未通過：兩條使用相同來源與管道，無法分辨是信件或社群。';
+    } else {
+      status.textContent = '通過：同一活動代號，兩個發布渠道可分開辨認；原頁面的語言與段落已保留。';
+    }
+  }
+  control.addEventListener('change', render);
+  render();
 })();
 </script>
 </body>
