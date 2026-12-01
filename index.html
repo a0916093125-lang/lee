@@ -1379,6 +1379,17 @@
         <ul id="desk-loan-list" aria-label="示範借用單及歸還狀態"></ul>
       </section>
 
+      <section class="card section-block" id="desk-doc-demo" aria-labelledby="desk-doc-title">
+        <h2 id="desk-doc-title">櫃檯文件版本核對</h2>
+        <p>拿到紙本先比對角落的版本號，避免發出過期、未生效或尚未核定的文件。僅使用虛構的行政資料，不上傳或發送文件。</p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;">
+          <div><label for="desk-doc-kind" style="display:block;">文件類別</label><select id="desk-doc-kind" class="field-input"><option value="map">訪客動線說明單</option><option value="desk">櫃檯服務說明單</option></select></div>
+          <div><label for="desk-doc-issue" style="display:block;">手上版本</label><select id="desk-doc-issue" class="field-input"></select></div>
+          <div><label for="desk-doc-date" style="display:block;">演練日期</label><select id="desk-doc-date" class="field-input"><option>2026-12-01</option><option>2026-12-15</option><option>2026-12-22</option></select></div>
+          <button type="button" id="desk-doc-check" class="btn-primary">核對紙本版本</button>
+        </div>
+        <p id="desk-doc-status" role="status">請選擇紙本版本再核對。</p>
+      </section>
       <section class="card section-block" id="property-demo" aria-labelledby="property-title">
         <h2 id="property-title">失物協尋演練</h2>
         <p>比對虛構失物。先用物品、位置及顏色縮小範圍；結果只表示待核對，不代表可領取。此示範沒有真實物品、身分資料或聯絡表單。</p>
@@ -4534,6 +4545,36 @@
     status.textContent=clock(now)+"｜已到期未還 "+due+" 件。";
   });
   draw();
+}());
+</script>
+<script>
+(function(){
+  "use strict";
+  var get=function(k){return document.getElementById("desk-doc-"+k);};
+  var records={"map":{"label":"訪客動線說明單","rows":[["D-01","2026-11-01","2026-12-14","approved","舊版只標示正門。"],["D-02","2026-12-15","","approved","新版加入側門及無階梯動線。"],["D-03","2026-12-01","","draft","新版版面尚待審查。"]]},"desk":{"label":"櫃檯服務說明單","rows":[["K-01","2026-11-01","2026-11-30","approved","舊版櫃檯分流方式已停用。"],["K-02","2026-12-20","","approved","新版生效後再使用。"]]}};
+  var kind=get("kind"),issue=get("issue"),date=get("date"),status=get("status");
+  var validDate=function(d){return ["2026-12-01","2026-12-15","2026-12-22"].includes(d);};
+  function lookup(k,v,d){
+    if(!Object.prototype.hasOwnProperty.call(records,k)||!validDate(d))return null;
+    var rows=records[k].rows, copy=rows.find(function(r){return r[0]===v;});
+    if(!copy)return null;
+    var valid=rows.filter(function(r){return r[3]==="approved"&&r[1]<=d&&(!r[2]||d<=r[2]);});
+    if(valid.length>1)return "核定版本的日期重疊，先暫停發放。";
+    var active=valid[0], reason=copy[3]==="draft"?"尚未核定":d<copy[1]?"尚未生效":"已停用";
+    if(active===copy)return "可使用示範版 "+copy[0]+"。"+copy[4];
+    return copy[0]+" "+reason+"，請勿發放。"+(active?"本日示範有效版："+active[0]+"。"+active[4]:"本日無有效示範版本，請暫停發放。");
+  }
+  function clear(){status.textContent="條件已更新，請重新核對。";}
+  function menu(){
+    issue.replaceChildren();
+    var blank=document.createElement("option");blank.value="";blank.textContent="請選擇";issue.appendChild(blank);
+    if(!Object.prototype.hasOwnProperty.call(records,kind.value))return;
+    records[kind.value].rows.forEach(function(r){var opt=document.createElement("option");opt.value=r[0];opt.textContent=r[0];issue.appendChild(opt);});
+  }
+  kind.addEventListener("change",function(){menu();clear();});
+  issue.addEventListener("change",clear);date.addEventListener("change",clear);
+  get("check").addEventListener("click",function(){status.textContent=lookup(kind.value,issue.value,date.value)||"請從選單選擇有效的演練條件。";});
+  menu();
 }());
 </script>
 </body>
