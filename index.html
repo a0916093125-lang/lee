@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li><a href="#activity-print-scale-demo">活動標籤印出來，校正線還是 100 毫米嗎？</a></li>
           <li><a href="#activity-setup-order-demo">場佈延誤，活動還能準時開場嗎？</a></li>
           <li><a href="#activity-topic-vote-demo">活動主題票數最高，就已經過半了嗎？</a></li>
           <li><a href="#activity-checklist-join-demo">合併活動清冊時，一個攤位怎麼變成四筆？</a></li>
@@ -1549,6 +1550,15 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-print-scale-demo" aria-labelledby="activity-print-scale-title">
+        <h2 id="activity-print-scale-title">活動標籤印出來，校正線還是 100 毫米嗎？</h2>
+        <p>場務把活動標籤貼到固定尺寸的卡套前，先印樣張，用尺確認原稿的 100 毫米校正線有沒有被印表機縮放。本演練允許上下各 1 毫米，只用虛構實測值，螢幕不是尺。</p>
+        <label for="activity-print-scale-mode">選擇虛構樣張的尺量結果</label>
+        <select class="field-input" id="activity-print-scale-mode"><option value="correct">100 mm</option><option value="small">9.4 cm</option><option value="edge">9.9 cm</option><option value="large">102 mm</option><option value="unmeasured">尚未用尺量</option></select>
+        <button type="button" id="activity-print-scale-run">核對樣張尺寸</button>
+        <p id="activity-print-scale-result" role="status">尚未核對。</p>
       </section>
 
       <section class="card section-block" id="activity-setup-order-demo" aria-labelledby="activity-setup-order-title">
@@ -7566,6 +7576,28 @@ function advance(previous,event){
     step.textContent="桌椅 "+time(p.table)+" 完成，指示牌 "+time(p.layout)+" 完成；器材 "+time(p.equip)+" 完成。"+p.gate+"，再巡場 5 分鐘。";
     const delta=30-p.ready;
     out.textContent="最早 "+time(p.ready)+" 開門。"+(delta>0?"距預定開門尚有 "+delta+" 分鐘。":delta<0?"比預定晚 "+(-delta)+" 分鐘。":"剛好趕上，沒有緩衝。");
+  });
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  const get=x=>document.getElementById("activity-print-scale-"+x);
+  const mode=get("mode"),run=get("run"),out=get("result");
+  if(!mode||!run||!out)return;
+  const samples={correct:[100,"mm"],small:[9.4,"cm"],edge:[9.9,"cm"],large:[102,"mm"],unmeasured:[null,null]};
+  function inspect(value,unit){
+    if(!Number.isFinite(value)||value<=0||!["cm","mm"].includes(unit))return null;
+    const mm=Math.round(value*(unit==="cm"?10:1)*100)/100;
+    const delta=Math.round((mm-100)*100)/100;
+    return {mm,delta,pass: Math.abs(delta)<=1};
+  }
+  mode.addEventListener("change",()=>{out.textContent="尚未核對。";});
+  run.addEventListener("click",()=>{
+    const p=Object.hasOwn(samples,mode.value)?inspect(...samples[mode.value]):null;
+    if(!p){out.textContent="沒有尺量結果，不能判斷；先印一張再量。";return;}
+    const note=p.delta===0?"與原稿相同。":(p.delta<0?"比原稿短 ":"比原稿長 ")+Math.abs(p.delta)+" 毫米。";
+    out.textContent="尺量相當於 "+p.mm+" 毫米。"+note+(p.pass?"符合這次演練的尺寸範圍。":"超出尺寸範圍，先別大量列印；可用實際大小重新打樣，再用尺複測。");
   });
 })();
 </script>
