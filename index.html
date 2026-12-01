@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-kit-bundle-demo">活動材料包：哪個零件先用完？</a></li>
         <li><a href="#activity-choice-overlap-demo">活動複選問卷：兩個選項加起來就是人數嗎？</a></li>
           <li><a href="#activity-page-outline-demo">活動頁的大字，真的會出現在標題導覽嗎？</a></li>
           <li><a href="#activity-crate-checkdigit-demo">箱號兩個數字寫反，能在交接前發現嗎？</a></li>
@@ -1553,6 +1554,22 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-kit-bundle-demo" aria-labelledby="activity-kit-bundle-title">
+        <h2 id="activity-kit-bundle-title">活動材料包：哪個零件先用完？</h2>
+        <p>活動場務要在開場前配齊材料。每包要 1 張地圖、2 枚貼紙、1 個紙袋；只算已點清的庫存，不拿其他零件頂替。這裡只用虛構數字，不登記或扣庫存。</p>
+        <label for="activity-kit-bundle-case">選擇虛構備料記錄</label>
+        <select class="field-input" id="activity-kit-bundle-case">
+          <option value="short">目標 12 包｜地圖 14、貼紙 21、紙袋 15</option>
+          <option value="tie">目標 14 包｜地圖 12、貼紙 35、紙袋 12</option>
+          <option value="ready">目標 12 包｜地圖 12、貼紙 24、紙袋 15</option>
+          <option value="zero">目標 12 包｜地圖 14、貼紙 24、紙袋 0</option>
+          <option value="unknown">目標 12 包｜地圖 14、貼紙 24、紙袋未點</option>
+        </select>
+        <button type="button" id="activity-kit-bundle-run">計算可配包數和補料</button>
+        <p id="activity-kit-bundle-status" role="status">選擇備料記錄後再計算。</p>
+        <ul id="activity-kit-bundle-result" hidden></ul>
       </section>
 
       <section class="card section-block" id="activity-choice-overlap-demo" aria-labelledby="activity-choice-overlap-title">
@@ -7741,6 +7758,45 @@ function advance(previous,event){
     report(['只選地圖：' + (a - both) + ' 人', '只選導覽：' + (b - both) + ' 人',
             '兩項都選：' + both + ' 人', '兩項都沒選：' + (n - any) + ' 人',
             '兩項合計是 ' + (a + b) + ' 次勾選，不一定等於人數。']);
+  });
+})();
+</script>
+<script>
+(() => {
+  const id = 'activity-kit-bundle';
+  const by = suffix => document.getElementById(id + '-' + suffix);
+  const input = by('case'), run = by('run'), status = by('status'), list = by('result');
+  if (!input || !run || !status || !list) return;
+  const recipe = [['地圖', 1, '張'], ['貼紙', 2, '枚'], ['紙袋', 1, '個']];
+  const fixtures = new Map([
+    ['short', [12, 14, 21, 15]], ['tie', [14, 12, 35, 12]],
+    ['ready', [12, 12, 24, 15]], ['zero', [12, 14, 24, 0]],
+    ['unknown', [12, 14, 24, null]]
+  ]);
+  function clear() { list.replaceChildren(); list.hidden = true; }
+  input.addEventListener('change', () => { clear(); status.textContent = '已切換備料記錄，請重新計算。'; });
+  run.addEventListener('click', () => {
+    clear();
+    const row = fixtures.get(input.value);
+    if (!row) { status.textContent = '請選擇有效記錄。'; return; }
+    const [target, ...stock] = row;
+    const missing = recipe.filter((_, i) => stock[i] === null).map(item => item[0]);
+    if (missing.length) { status.textContent = missing.join('、') + '尚未點清，不能判定可完成包數。未點清不等於 0。'; return; }
+    const capacity = recipe.map((item, i) => Math.floor(stock[i] / item[1]));
+    const total = Math.min(...capacity);
+    const packed = Math.min(total, target);
+    const limits = recipe.filter((_, i) => capacity[i] === total).map(item => item[0]).join('、');
+    status.textContent = '目前最多可配 ' + total + ' 包；目標 ' + target + ' 包，' +
+      (total < target ? '還差 ' + (target - total) + ' 包。限制材料：' + limits + '。' : '材料足夠。');
+    recipe.forEach(([name, qty, unit], i) => {
+      const item = document.createElement('li');
+      const gap = Math.max(0, target * qty - stock[i]);
+      const left = stock[i] - packed * qty;
+      item.textContent = name + '：若先配 ' + packed + ' 包，會剩 ' + left + ' ' + unit +
+        '；' + (gap ? '要達目標再補 ' + gap + ' ' + unit + '。' : '不需補料。');
+      list.appendChild(item);
+    });
+    list.hidden = false;
   });
 })();
 </script>
