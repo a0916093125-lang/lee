@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="電子標籤 匯入 位元組 中文 表情 字數"><a href="#activity-label-byte-demo">活動標籤：只看字數，匯入時會不會超出上限？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="採購 包裝 單價 總額 桌牌"><a href="#activity-pack-quote-demo">活動用品：每件較便宜，這次整筆也比較省嗎？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="表單 欄位 提示 格式 無障礙"><a href="#activity-field-help-demo">活動表單：填上內容後，欄位提示還找得到嗎？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="演練 培訓 排序 新人"><a href="#activity-practice-lineup-demo">自訂演練順序：把要練的項目排成一輪</a></li>
@@ -1562,6 +1563,22 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-label-byte-demo" aria-labelledby="activity-label-byte-title">
+        <h2 id="activity-label-byte-title">活動標籤：只看字數，匯入時會不會超出上限？</h2>
+        <p>匯入電子標籤前，先確認系統限制的是字數還是 UTF-8 位元組。這裡模擬固定上限；放不下時，預覽只保留從開頭算起能完整放入的文字，不拆開組合字或表情。範例不儲存、不送出。</p>
+        <label for="activity-label-byte-sample">虛構標籤</label>
+        <select class="field-input" id="activity-label-byte-sample">
+          <option value="zh">中文：入場報到</option><option value="ascii">英文：Hall A</option>
+          <option value="accent">組合字：Cafe&#x301;</option><option value="emoji">表情加中文：👩‍🔧入口</option>
+        </select>
+        <label for="activity-label-byte-limit">匯入上限（位元組）</label>
+        <select class="field-input" id="activity-label-byte-limit">
+          <option value="6">6</option><option value="12">12</option><option value="16">16</option><option value="24">24</option>
+        </select>
+        <p id="activity-label-byte-status" role="status"></p>
+        <p id="activity-label-byte-preview" hidden></p>
       </section>
 
       <section class="card section-block" id="activity-pack-quote-demo" aria-labelledby="activity-pack-quote-title">
@@ -8276,6 +8293,49 @@ function advance(previous,event){
   });
   count.addEventListener('input', clear);
   form.addEventListener('reset', clear);
+})();
+</script>
+<script>
+(() => {
+  const sample = document.getElementById('activity-label-byte-sample');
+  if (!sample) return;
+  const limit = document.getElementById('activity-label-byte-limit');
+  const status = document.getElementById('activity-label-byte-status');
+  const preview = document.getElementById('activity-label-byte-preview');
+  const samples = new Map([['zh','入場報到'],['ascii','Hall A'],['accent','Cafe\u0301'],['emoji','👩‍🔧入口']]);
+  if (typeof Intl === 'undefined' || typeof Intl.Segmenter !== 'function' || typeof TextEncoder !== 'function') {
+    status.textContent = '這個瀏覽器無法完整切分組合字，未產生試算。';
+    return;
+  }
+  const segmenter = new Intl.Segmenter('zh-Hant', {granularity:'grapheme'});
+  const encoder = new TextEncoder();
+  function render() {
+    preview.hidden = true;
+    preview.textContent = '';
+    const label = samples.get(sample.value);
+    const budget = Number(limit.value);
+    if (typeof label !== 'string' || ![6,12,16,24].includes(budget)) {
+      status.textContent = '請選擇標籤和上限。';
+      return;
+    }
+    const parts = Array.from(segmenter.segment(label), chunk => chunk.segment);
+    const bytes = encoder.encode(label).length;
+    let prefix = '';
+    let used = 0;
+    for (const part of parts) {
+      const size = encoder.encode(part).length;
+      if (used + size > budget) break;
+      prefix += part;
+      used += size;
+    }
+    status.textContent = '肉眼看到 ' + parts.length + ' 個字元，實際占 ' + bytes + ' 位元組。' +
+      (bytes <= budget ? '整段放得下。' : '超出 ' + (bytes - budget) + ' 位元組。');
+    preview.textContent = prefix ? '完整字元預覽：' + prefix + '（用掉 ' + used + '／' + budget + ' 位元組）' : '第一個完整字元也放不下，不輸出殘缺文字。';
+    preview.hidden = false;
+  }
+  sample.addEventListener('change', render);
+  limit.addEventListener('change', render);
+  render();
 })();
 </script>
 </body>
