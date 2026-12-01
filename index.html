@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="展台 批次 變更 預覽 清冊"><a href="#activity-bulk-preview-demo">活動場務：一次改多個展台，先看哪幾筆會變</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="信件 隱私 收件者 副本 密件副本"><a href="#activity-mail-visibility-demo">活動通知：收到信的人，也看得到別人的地址嗎？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 文件 交接 原稿 摘要 檔案"><a href="#activity-copy-integrity-demo">活動文件交接：看起來一樣，收到的是原檔嗎？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 海報 導流 來源 管道 網址"><a href="#activity-source-tag-demo">活動連結：兩個發布渠道，報表分得清楚嗎？</a></li>
@@ -1567,6 +1568,27 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-bulk-preview-demo" aria-labelledby="activity-bulk-preview-title">
+        <h2 id="activity-bulk-preview-title">活動場務：一次改多個展台，先看哪幾筆會變</h2>
+        <p>同一批展台要改開放時間，但沒選的展台不能一起更新。先預覽每筆的新舊時間，再套用到這個頁籤的虛構清冊。沒有寫到後台，重新整理即回到原始清冊。</p>
+        <fieldset>
+          <legend>要改的展台</legend>
+          <label><input type="checkbox" id="activity-bulk-a"> 甲／手作桌</label>
+          <label><input type="checkbox" id="activity-bulk-b"> 乙／展示桌</label>
+          <label><input type="checkbox" id="activity-bulk-c"> 丙／體驗桌</label>
+        </fieldset>
+        <label for="activity-bulk-time">新開放時間</label>
+        <select id="activity-bulk-time" class="field-input">
+          <option value="10:00">10:00</option><option value="10:30" selected>10:30</option><option value="11:00">11:00</option>
+        </select>
+        <button type="button" id="activity-bulk-review">預覽這批變更</button>
+        <button type="button" id="activity-bulk-apply" disabled>套用已預覽的變更</button>
+        <button type="button" id="activity-bulk-reset">重置虛構清冊</button>
+        <p id="activity-bulk-status" role="status">先選展台，再按預覽。</p>
+        <p id="activity-bulk-current" aria-label="目前清冊"></p>
+        <ul id="activity-bulk-diff" aria-label="待套用的變更" hidden></ul>
       </section>
 
       <section class="card section-block" id="activity-mail-visibility-demo" aria-labelledby="activity-mail-visibility-title">
@@ -8572,6 +8594,73 @@ function advance(previous,event){
   mode.addEventListener('change', render);
   role.addEventListener('change', render);
   render();
+})();
+</script>
+<script>
+(() => {
+  const get = k => document.getElementById('activity-bulk-' + k);
+  const review = get('review');
+  if (!review) return;
+  const entries = [['a','甲／手作桌','10:00'],['b','乙／展示桌','10:30'],['c','丙／體驗桌','11:00']];
+  const time = get('time'), apply = get('apply'), diff = get('diff'), status = get('status'), current = get('current'), reset = get('reset');
+  let state = new Map(), pending = null;
+  const times = ['10:00','10:30','11:00'];
+  function clear() {
+    pending = null;
+    diff.replaceChildren();
+    diff.hidden = true;
+    apply.disabled = true;
+  }
+  function show() {
+    current.textContent = '目前清冊：' + entries.map(([key,label]) => label + ' ' + state.get(key)).join('；');
+  }
+  function signature() {
+    return time.value + '|' + entries.filter(([key]) => get(key).checked).map(([key]) => key).join('');
+  }
+  function restore() {
+    state = new Map(entries.map(([key,,value]) => [key,value]));
+    entries.forEach(([key]) => {get(key).checked = false;});
+    time.value = '10:30';
+    clear();
+    show();
+    status.textContent = '先選展台，再按預覽。';
+  }
+  function changed() {
+    clear();
+    status.textContent = '條件已變更，請先預覽。';
+  }
+  review.addEventListener('click', () => {
+    clear();
+    if (!times.includes(time.value)) {status.textContent = '請選一個開放時間。';return;}
+    const selected = entries.filter(([key]) => get(key).checked);
+    if (!selected.length) {status.textContent = '至少選一個展台才能預覽。';return;}
+    const updates = selected.filter(([key]) => state.get(key) !== time.value).map(([key,label]) => [key,label,state.get(key),time.value]);
+    if (!updates.length) {status.textContent = '所選展台已是這個時間，沒有變更可套用。';return;}
+    pending = {signature:signature(),updates};
+    for (const [,label,from,value] of updates) {
+      const li = document.createElement('li');
+      li.textContent = label + '：' + from + ' 改為 ' + value;
+      diff.append(li);
+    }
+    diff.hidden = false;
+    apply.disabled = false;
+    status.textContent = '預覽 ' + updates.length + ' 筆；' + (selected.length-updates.length) + ' 筆時間已相同，不會重改。';
+  });
+  apply.addEventListener('click', () => {
+    if (!pending || pending.signature !== signature() || pending.updates.some(([key,,from]) => state.get(key) !== from)) {
+      changed(); return;
+    }
+    const updates = pending.updates;
+    for (const [key,,,value] of updates) state.set(key,value);
+    clear();
+    show();
+    status.textContent = '已在虛構清冊套用 ' + updates.length + ' 筆，未選展台不變。';
+    review.focus();
+  });
+  time.addEventListener('change', changed);
+  entries.forEach(([key]) => get(key).addEventListener('change',changed));
+  reset.addEventListener('click',restore);
+  restore();
 })();
 </script>
 </body>
