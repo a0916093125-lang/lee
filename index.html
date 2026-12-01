@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li><a href="#activity-topic-vote-demo">活動主題票數最高，就已經過半了嗎？</a></li>
           <li><a href="#activity-checklist-join-demo">合併活動清冊時，一個攤位怎麼變成四筆？</a></li>
           <li><a href="#activity-clock-alignment-demo">兩台活動計時器的紀錄，可以放到同一條時間線嗎？</a></li>
           <li><a href="#activity-logo-alpha-demo">活動標誌在深色底上，四角真的透明嗎？</a></li>
@@ -1547,6 +1548,16 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-topic-vote-demo" aria-labelledby="activity-topic-vote-title">
+        <h2 id="activity-topic-vote-title">活動主題票數最高，就已經過半了嗎？</h2>
+        <p>籌備小組挑下一場活動主題。此演練事先約定：收票結束才判定，單一主題必須超過所有已交回的票的一半，棄權票也計入分母。這不是正式選舉規則，也不收真實票。</p>
+        <label for="activity-topic-vote-mode">選擇虛構計票情境</label>
+        <select class="field-input" id="activity-topic-vote-mode"><option value="clear">票數過半</option><option value="lead">第一名剛好一半</option><option value="tie">兩個主題同票</option><option value="open">尚未收票完畢</option><option value="empty">沒有交回的票</option></select>
+        <button type="button" id="activity-topic-vote-run">依約定檢查結果</button>
+        <p id="activity-topic-vote-tally">尚未顯示計票。</p>
+        <p id="activity-topic-vote-result" role="status">尚未判定。</p>
       </section>
 
       <section class="card section-block" id="activity-checklist-join-demo" aria-labelledby="activity-checklist-join-title">
@@ -7491,6 +7502,33 @@ function advance(previous,event){
     const [a,b]=items[input.value];rows.textContent="攤位清冊："+a.join("、")+"。確認表："+b.join("、")+"。";
     const r=check(a,b);
     out.textContent="只保留配對成功的資料，共 "+r.joined+" 列。"+(r.alerts.length?"先不要合併："+r.alerts.join("；")+"。":"每個攤位在兩表各有且僅有一筆，通過此項檢查。");
+  });
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  const get=x=>document.getElementById("activity-topic-vote-"+x);
+  const mode=get("mode"),run=get("run"),tally=get("tally"),result=get("result");
+  if(!mode||!run||!tally||!result)return;
+  const topics=["手作體驗","展場導覽","器材展示"];
+  const cases={clear:[true,[6,2,1],1],lead:[true,[5,3,0],2],tie:[true,[4,4,0],0],open:[false,[7,1,0],0],empty:[true,[0,0,0],0]};
+  function decide(closed,counts,abstain){
+    if(!closed)return "尚未收票完畢，不公布結果。";
+    const total=counts.reduce((s,v)=>s+v,abstain);
+    if(!total)return "沒有交回的票，不判定結果。";
+    const max=Math.max(...counts),leaders=topics.filter((_,i)=>counts[i]===max);
+    const min=Math.floor(total/2)+1, rule="交回 "+total+" 票（含棄權），至少 "+min+" 票才過半。";
+    if(!max)return rule+" 無人投給任何主題，未選出。";
+    if(leaders.length>1)return rule+" "+leaders.join("、")+" 同為 "+max+" 票，未選出。";
+    return rule+" "+leaders[0]+"得到 "+max+" 票，"+(max>=min?"過半，選定此主題。":"未過半，暫不選定。");
+  }
+  mode.addEventListener("change",()=>{tally.textContent="尚未顯示計票。";result.textContent="尚未判定。";});
+  run.addEventListener("click",()=>{
+    if(!Object.hasOwn(cases,mode.value)){tally.textContent="沒有此樣本。";result.textContent="不判定。";return;}
+    const [closed,counts,abstain]=cases[mode.value];
+    tally.textContent=topics.map((t,i)=>t+" "+counts[i]+" 票").join("、")+"、棄權 "+abstain+" 票。";
+    result.textContent=decide(closed,counts,abstain);
   });
 })();
 </script>
