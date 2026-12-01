@@ -1451,6 +1451,17 @@
         <ul id="desk-receive-items" aria-label="到貨差異明細"></ul>
       </section>
 
+      <section class="card section-block" id="desk-hours-demo" aria-labelledby="desk-hours-title">
+        <h2 id="desk-hours-title">櫃檯例外時段查詢</h2>
+        <p>訪客出發前查指定日期與抵達時間。臨時調整要優先於每週時段，尚待確認不能顯示開放。只用 2030 年 6 月 3～14 日的虛構櫃檯資料，不是門診資訊。</p>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;">
+          <div><label for="desk-hours-date" style="display:block;">虛構到訪日期</label><input type="date" id="desk-hours-date" class="field-input" min="2030-06-03" max="2030-06-14" value="2030-06-03"></div>
+          <div><label for="desk-hours-time" style="display:block;">預計抵達時間</label><input type="time" id="desk-hours-time" class="field-input" value="09:30"></div>
+          <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
+        </div>
+        <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
       <section class="card section-block" id="property-demo" aria-labelledby="property-title">
         <h2 id="property-title">失物協尋演練</h2>
         <p>比對虛構失物。先用物品、位置及顏色縮小範圍；結果只表示待核對，不代表可領取。此示範沒有真實物品、身分資料或聯絡表單。</p>
@@ -4775,6 +4786,30 @@
       list.appendChild(li);
     });
   });
+}());
+</script>
+<script>
+(function(){
+  "use strict";
+  var get=function(k){return document.getElementById("desk-hours-"+k);};
+  var date=get("date"),time=get("time"),out=get("status");
+  var exceptions={
+    "2030-06-04":{reason:"臨時休息",ranges:[]},
+    "2030-06-06":{reason:"臨時延後開放",ranges:[["10:30","12:00"],["13:30","16:30"]]},
+    "2030-06-11":{reason:"當日安排尚待確認",ranges:null}
+  };
+  function lookup(d,t){
+    if(!/^2030-06-\d{2}$/.test(d)||d<"2030-06-03"||d>"2030-06-14"||!/^([01]\d|2[0-3]):[0-5]\d$/.test(t))return "請選擇有效的演練日期和時間。";
+    var day=new Date(d+"T00:00:00Z").getUTCDay(), e=exceptions[d];
+    var ranges=e?e.ranges:day===0||day===6?[]:[["09:00","12:00"],["13:30","16:30"]];
+    var reason=e?e.reason:"依每週規則";
+    if(ranges===null)return d+"｜"+reason+"，不能確認是否開放。";
+    if(!ranges.length)return d+"｜全天不開放（"+reason+"）。";
+    var open=ranges.some(function(r){return t>=r[0]&&t<r[1];});
+    return d+" "+t+"｜示範櫃檯"+(open?"開放":"未開放")+"（"+reason+"）。當日："+ranges.map(function(r){return r.join("～");}).join("、")+"。";
+  }
+  [date,time].forEach(function(x){x.addEventListener("change",function(){out.textContent="條件已更新，請重新查詢。";});});
+  get("check").addEventListener("click",function(){out.textContent=lookup(date.value,time.value);});
 }());
 </script>
 </body>
