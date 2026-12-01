@@ -1320,7 +1320,8 @@
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="喇叭 聲道 聲音 播放 耳機"><a href="#speaker-check-demo">喇叭輸出自檢</a></li>
-        <li data-exercise-roles="desk" data-exercise-tags="報告 領取率 百分點 分母 比率 統計 口徑"><a href="#rate-meaning-demo">活動領取率與人數比較</a></li>
+        <li data-exercise-roles="desk" data-exercise-tags="接頭 線材 筆電 投影 轉接 USB-C HDMI VGA"><a href="#projection-ports-demo">活動投影接頭核對</a></li>
+          <li data-exercise-roles="desk" data-exercise-tags="報告 領取率 百分點 分母 比率 統計 口徑"><a href="#rate-meaning-demo">活動領取率與人數比較</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="門口 在場 人數 入場 離場 再入場 首次 票卡"><a href="#door-count-demo">活動進出人數分開計</a></li>
           <li data-exercise-roles="visitor" data-exercise-tags="接場 行程 換場 活動 走路 時間 緩衝"><a href="#activity-pair-demo">兩場活動接場試算</a></li>
           <li data-exercise-roles="visitor" data-exercise-tags="離線 文字檔 下載 存檔 活動 入場 集合"><a href="#offline-guide-demo">儲存離線活動指引</a></li>
@@ -1490,6 +1491,21 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="projection-ports-demo" aria-labelledby="projection-ports-title">
+        <h2 id="projection-ports-title">活動投影：出門前核對接頭</h2>
+        <p>活動主持人往往要到現場才知道帶錯線。用虛構設備清單先核對「筆電輸出」和「投影機輸入」。只看能否照清單配線，不表示現場一定有畫面。</p>
+        <label for="projection-ports-source">筆電輸出</label>
+        <select id="projection-ports-source" class="field-input">
+          <option value="">請選擇</option><option value="hdmi">標準 HDMI 輸出</option><option value="alt">USB-C（已確認支援 DisplayPort Alt Mode）</option><option value="unknown">USB-C（只知道插孔形狀）</option><option value="data">USB-C（清單註明僅資料與充電）</option>
+        </select>
+        <label for="projection-ports-screen">投影機輸入</label>
+        <select id="projection-ports-screen" class="field-input">
+          <option value="">請選擇</option><option value="hdmi">標準 HDMI 輸入</option><option value="vga">只有 VGA 輸入</option>
+        </select>
+        <button type="button" id="projection-ports-run">核對接線方案</button>
+        <p id="projection-ports-status" role="status">選好兩端再核對。</p>
       </section>
 
       <section class="card section-block" id="rate-meaning-demo" aria-labelledby="rate-meaning-title">
@@ -5955,6 +5971,23 @@ function advance(previous,event){
   out.textContent="領取率"+prefix(v.delta)+(v.delta?fmt(Math.abs(v.delta))+" 個百分點":"")+"；領取人數"+prefix(v.people)+(v.people?Math.abs(v.people)+" 人":"")+"。僅是兩場描述，不代表變動原因。";
  });
 }());
+</script>
+<script>
+(() => {
+  const by = suffix => document.getElementById('projection-ports-' + suffix);
+  const source = by('source'), screen = by('screen'), run = by('run'), status = by('status');
+  if (!source || !screen || !run || !status) return;
+  const statusFor = (out, input) => {
+    if (!['hdmi','alt','unknown','data'].includes(out) || !['hdmi','vga'].includes(input)) return '請先選擇筆電輸出和投影機輸入。';
+    if (out === 'unknown') return '不能只看 USB-C 插孔形狀。先查這個孔是否支援影像輸出，再決定線材。';
+    if (out === 'data') return '這個孔沒有原生影像輸出。先換成已確認能輸出影像的孔或筆電，再核對接線；一般 USB-C 轉接線不適用。';
+    if (input === 'vga') return '不能直連：VGA 是類比輸入。需要另驗支援來源輸出、方向正確的主動轉接器，或改用 HDMI 投影機。';
+    if (out === 'alt') return '不能用普通 USB-C 充電線。準備支援 DisplayPort Alt Mode、由 USB-C 輸出到 HDMI 輸入的轉接器或線，再到場試投。';
+    return '兩端同為標準 HDMI，可先準備標準 HDMI 線。到場仍要試投。';
+  };
+  run.addEventListener('click', () => { status.textContent = statusFor(source.value, screen.value); });
+  [source, screen].forEach(field => field.addEventListener('change', () => { status.textContent = '設備已更改，請重新核對。'; }));
+})();
 </script>
 </body>
 </html>
