@@ -1307,7 +1307,7 @@
           <div><label for="exercise-term" style="display:block;">找流程的關鍵字</label><input type="search" id="exercise-term" class="field-input" maxlength="48" placeholder="例如：輪椅、改期、草稿"></div>
           <button type="button" class="btn-secondary" id="exercise-clear">清除篩選</button>
         </div>
-        <p id="exercise-total" role="status">18 個首頁示範流程。</p>
+        <p id="exercise-total" role="status">19 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程"><li data-exercise-roles="visit desk" data-exercise-tags="掛號 報到 候診 流程"><a href="#demo-journey">從取號到叫號</a></li><li data-exercise-roles="visit" data-exercise-tags="輪椅 電梯 改道 入口"><a href="#route-demo">無階梯動線演練</a></li><li data-exercise-roles="visit" data-exercise-tags="回饋 問卷 滿意度"><a href="#demo-feedback">訪客意見箱演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="英文 繁體中文 翻譯 手寫"><a href="#desk-phrase">雙語櫃檯溝通卡</a></li><li data-exercise-roles="visit" data-exercise-tags="掛號 時間 換時段"><a href="#slot-swap-demo">預約改期演練</a></li><li data-exercise-roles="desk" data-exercise-tags="雨傘 放大板 借出 到期"><a href="#desk-loan-demo">櫃檯借用品歸還演練</a></li><li data-exercise-roles="desk" data-exercise-tags="生效 過期 紙本 表單 草稿"><a href="#desk-doc-demo">櫃檯文件版本核對</a></li><li data-exercise-roles="visit desk" data-exercise-tags="遺失 拾獲 物品"><a href="#property-demo">失物協尋演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="投影 大字 號碼 看板 候診"><a href="#live-queue-panel">雙診間叫號展示</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="同行座位 輪椅 同行 候診"><a href="#seat-fit-demo">候診區同行座位試排</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="低量 欄位 主管 公開 摘要"><a href="#desk-share-demo">營運摘要分享前預覽</a></li>
@@ -1318,6 +1318,7 @@
           <li data-exercise-roles="desk" data-exercise-tags="耗時 延遲 等待 瓶頸"><a href="#desk-timing-demo">櫃檯流程耗時拆解</a></li>
           <li data-exercise-roles="visit desk" data-exercise-tags="共用查詢機 平板 閒置 清除 離席"><a href="#kiosk-session-demo">共用查詢機：離席清除演練</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
+          <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
         </ul>
       </details>
 
@@ -1470,6 +1471,24 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="line-reader-demo" aria-labelledby="line-reader-title">
+        <style>#line-reader-demo [hidden]{display:none !important;}#line-reader-demo button[aria-disabled=true]{opacity:.65;cursor:default;}</style>
+        <h2 id="line-reader-title">逐行閱讀輔助</h2>
+        <p>閱讀一整段說明時容易跳行？可一次顯示一句，隨時回到全文。以下是虛構的等候區使用說明。</p>
+        <button type="button" class="btn-secondary" id="line-reader-toggle" aria-pressed="false" aria-controls="line-reader-text">逐行模式</button>
+        <ol id="line-reader-text" aria-label="虛構等候區說明">
+          <li value="1">入口旁是服務台。</li>
+          <li value="2">靠窗區有可自由取閱的活動資料。</li>
+          <li value="3">公共走道請保持暢通。</li>
+          <li value="4">需要紙本樓層圖，可以向服務台索取。</li>
+        </ol>
+        <div id="line-reader-actions" hidden style="display:flex;flex-wrap:wrap;gap:10px;">
+          <button type="button" class="btn-secondary" id="line-reader-prev" aria-disabled="true">上一步</button>
+          <button type="button" class="btn-primary" id="line-reader-next" aria-disabled="false">下一步</button>
+        </div>
+        <p id="line-reader-status" role="status">目前顯示全文。</p>
       </section>
 
       <section class="card section-block" id="desk-ready-demo" aria-labelledby="desk-ready-title">
@@ -5009,6 +5028,24 @@
     status.textContent=p.some(function(r){return r[1];})?"本情境必要項目已備齊；這不是實際領取確認。":"本情境無須準備文件。選填偏好可省略。";
   });
   reset();
+}());
+</script>
+<script>
+(function(){
+  "use strict";
+  var get=function(k){return document.getElementById("line-reader-"+k);};
+  var toggle=get("toggle"),actions=get("actions"),prev=get("prev"),next=get("next"),status=get("status");
+  var lines=Array.from(get("text").querySelectorAll("li")),active=false,index=0;
+  function paint(){
+    toggle.setAttribute("aria-pressed",String(active));actions.hidden=!active;
+    lines.forEach(function(line,i){line.hidden=active&&index!==i;});
+    prev.setAttribute("aria-disabled",String(index===0));
+    next.setAttribute("aria-disabled",String(index===lines.length-1));
+    status.textContent=active?"第 "+(index+1)+"／"+lines.length+" 句："+lines[index].textContent:"目前顯示全文。";
+  }
+  toggle.addEventListener("click",function(){active=!active;index=0;paint();});
+  prev.addEventListener("click",function(){if(active&&index>0){index--;paint();}});
+  next.addEventListener("click",function(){if(active&&index<lines.length-1){index++;paint();}});
 }());
 </script>
 </body>
