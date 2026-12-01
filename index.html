@@ -1320,7 +1320,8 @@
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="喇叭 聲道 聲音 播放 耳機"><a href="#speaker-check-demo">喇叭輸出自檢</a></li>
-        <li data-exercise-roles="desk" data-exercise-tags="接頭 線材 筆電 投影 轉接 USB-C HDMI VGA"><a href="#projection-ports-demo">活動投影接頭核對</a></li>
+        <li data-exercise-roles="desk" data-exercise-tags="時鐘 誤差 校時 紀錄 時間戳 先後"><a href="#log-order-demo">兩張工作紀錄的時鐘校正</a></li>
+          <li data-exercise-roles="desk" data-exercise-tags="接頭 線材 筆電 投影 轉接 USB-C HDMI VGA"><a href="#projection-ports-demo">活動投影接頭核對</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="報告 領取率 百分點 分母 比率 統計 口徑"><a href="#rate-meaning-demo">活動領取率與人數比較</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="門口 在場 人數 入場 離場 再入場 首次 票卡"><a href="#door-count-demo">活動進出人數分開計</a></li>
           <li data-exercise-roles="visitor" data-exercise-tags="接場 行程 換場 活動 走路 時間 緩衝"><a href="#activity-pair-demo">兩場活動接場試算</a></li>
@@ -1491,6 +1492,18 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="log-order-demo" aria-labelledby="log-order-title">
+        <h2 id="log-order-title">兩張工作紀錄：到底哪一步先發生？</h2>
+        <p>布置人員用兩台鐘記下「放好指示牌」和「服務桌開放」。同一個校時點顯示兩台鐘有誤差時，先換算到同一基準，再說先後。虛構時鐘與紀錄，不讀取裝置時間。</p>
+        <label for="log-order-case">選擇虛構紀錄</label>
+        <select class="field-input" id="log-order-case">
+          <option value="reverse">原始紀錄看似先放牌</option><option value="clear">兩步相隔較久</option><option value="overlap">相差太近無法分辨</option><option value="missing">第二台鐘沒有校時紀錄</option>
+        </select>
+        <button type="button" id="log-order-run">核對實際先後</button>
+        <p id="log-order-status" role="status">選擇一組紀錄再核對。</p>
+        <ul id="log-order-details" hidden><li id="log-order-a"></li><li id="log-order-b"></li></ul>
       </section>
 
       <section class="card section-block" id="projection-ports-demo" aria-labelledby="projection-ports-title">
@@ -5987,6 +6000,34 @@ function advance(previous,event){
   };
   run.addEventListener('click', () => { status.textContent = statusFor(source.value, screen.value); });
   [source, screen].forEach(field => field.addEventListener('change', () => { status.textContent = '設備已更改，請重新核對。'; }));
+})();
+</script>
+<script>
+(() => {
+  const by = key => document.getElementById('log-order-' + key);
+  const selector = by('case'), run = by('run'), status = by('status'), details = by('details'), a = by('a'), b = by('b');
+  if (![selector,run,status,details,a,b].every(Boolean)) return;
+  // [recorded seconds after 09:00, clock offset in seconds, uncertainty in seconds]
+  const fixtures = {
+    reverse: [[120,-40,5],[140,20,5]],
+    clear: [[120,-15,5],[175,15,5]],
+    overlap: [[120,-15,5],[155,15,5]],
+    missing: [[120,-15,5],[155,null,null]]
+  };
+  const minutes = seconds => '09:' + String(Math.floor(seconds / 60)).padStart(2,'0') + ':' + String(seconds % 60).padStart(2,'0');
+  const interval = ([raw,offset,err]) => offset === null ? null : [raw-offset-err,raw-offset+err];
+  const summary = (event, record, bounds) => event + '：原始 ' + minutes(record[0]) + '；' + (bounds ? '時鐘偏差 ' + (record[1] < 0 ? '慢 ' : '快 ') + Math.abs(record[1]) + ' 秒，校正後介於 ' + minutes(bounds[0]) + ' 至 ' + minutes(bounds[1]) + '。' : '缺校時資料，無法換算。');
+  run.addEventListener('click', () => {
+    const fixture = Object.hasOwn(fixtures, selector.value) ? fixtures[selector.value] : null;
+    if (!fixture) { details.hidden = true; status.textContent = '找不到這組示範紀錄。'; return; }
+    const [ar,br] = fixture, ai = interval(ar), bi = interval(br);
+    a.textContent = summary('放牌', ar, ai); b.textContent = summary('開桌', br, bi); details.hidden = false;
+    status.textContent = !ai || !bi ? '少一台鐘的校時資料，不判定先後。'
+      : ai[1] < bi[0] ? '在示範誤差範圍內，先放牌，再開桌。'
+      : bi[1] < ai[0] ? '在示範誤差範圍內，先開桌，再放牌。原始時間會讓人誤判。'
+      : '校正後的範圍重疊或碰在一起，不判定先後。';
+  });
+  selector.addEventListener('change', () => { details.hidden = true; status.textContent = '情境已更改，請重新核對。'; });
 })();
 </script>
 </body>
