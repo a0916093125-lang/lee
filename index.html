@@ -1307,7 +1307,7 @@
           <div><label for="exercise-term" style="display:block;">找流程的關鍵字</label><input type="search" id="exercise-term" class="field-input" maxlength="48" placeholder="例如：輪椅、改期、草稿"></div>
           <button type="button" class="btn-secondary" id="exercise-clear">清除篩選</button>
         </div>
-        <p id="exercise-total" role="status">20 個首頁示範流程。</p>
+        <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程"><li data-exercise-roles="visit desk" data-exercise-tags="掛號 報到 候診 流程"><a href="#demo-journey">從取號到叫號</a></li><li data-exercise-roles="visit" data-exercise-tags="輪椅 電梯 改道 入口"><a href="#route-demo">無階梯動線演練</a></li><li data-exercise-roles="visit" data-exercise-tags="回饋 問卷 滿意度"><a href="#demo-feedback">訪客意見箱演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="英文 繁體中文 翻譯 手寫"><a href="#desk-phrase">雙語櫃檯溝通卡</a></li><li data-exercise-roles="visit" data-exercise-tags="掛號 時間 換時段"><a href="#slot-swap-demo">預約改期演練</a></li><li data-exercise-roles="desk" data-exercise-tags="雨傘 放大板 借出 到期"><a href="#desk-loan-demo">櫃檯借用品歸還演練</a></li><li data-exercise-roles="desk" data-exercise-tags="生效 過期 紙本 表單 草稿"><a href="#desk-doc-demo">櫃檯文件版本核對</a></li><li data-exercise-roles="visit desk" data-exercise-tags="遺失 拾獲 物品"><a href="#property-demo">失物協尋演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="投影 大字 號碼 看板 候診"><a href="#live-queue-panel">雙診間叫號展示</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="同行座位 輪椅 同行 候診"><a href="#seat-fit-demo">候診區同行座位試排</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="低量 欄位 主管 公開 摘要"><a href="#desk-share-demo">營運摘要分享前預覽</a></li>
@@ -1320,6 +1320,7 @@
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="喇叭 聲道 聲音 播放 耳機"><a href="#speaker-check-demo">喇叭輸出自檢</a></li>
+          <li data-exercise-roles="desk" data-exercise-tags="AI 答覆 查核 驗證 來源 矛盾 審稿"><a href="#answer-evidence-demo">AI 行政答覆的逐句查核</a></li>
         </ul>
       </details>
 
@@ -1472,6 +1473,27 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="answer-evidence-demo" aria-labelledby="answer-evidence-title">
+        <h2 id="answer-evidence-title">AI 行政答覆的逐句查核</h2>
+        <p>櫃檯審稿時，不能因為一句有來源，就連下一句也當成真的。使用固定虛構答覆和設施紀錄，區分「有依據」「相矛盾」「找不到依據」。不連接 AI、不發送答覆、不核對醫療內容。</p>
+        <label for="answer-evidence-case">要核對的答覆草稿</label>
+        <select class="field-input" id="answer-evidence-case">
+          <option value="mixed">草稿 A：訪客置物與上網</option>
+          <option value="valid">草稿 B：置物櫃在哪裡</option>
+          <option value="disputed">草稿 C：兩份紀錄說法不一</option>
+        </select>
+        <button type="button" class="btn-primary" id="answer-evidence-run">對照每句來源</button>
+        <p id="answer-evidence-status" role="status">選定一份虛構草稿再查核。</p>
+        <ul id="answer-evidence-results" aria-label="逐句查核結果"></ul>
+        <details><summary>看三份虛構設施紀錄</summary>
+          <ol>
+            <li id="answer-evidence-a">設施卡 A：置物櫃位在入口旁。</li>
+            <li id="answer-evidence-b">開放設備表 B：置物櫃不可過夜使用。</li>
+            <li id="answer-evidence-c">另一份設備表 C：寫成可過夜，與 B 相衝突，只用於草稿 C 情境。</li>
+          </ol>
+        </details>
       </section>
 
       <section class="card section-block" id="speaker-check-demo" aria-labelledby="speaker-check-title">
@@ -5093,6 +5115,39 @@
   }
   get("left").addEventListener("click",function(){return tone(-1,"左");});
   get("right").addEventListener("click",function(){return tone(1,"右");});
+}());
+</script>
+<script>
+(function(){
+ "use strict";
+ var get=function(k){return document.getElementById("answer-evidence-"+k);};
+ var select=get("case"),out=get("status"),rows=get("results");
+ var draft={mixed:[["loc","entry","置物櫃在入口旁。"],["overnight","yes","置物櫃可以過夜使用。"],["wifi","free","訪客網路免費使用。"]],valid:[["loc","entry","置物櫃在入口旁。"]],disputed:[["overnight","yes","置物櫃可以過夜使用。"]]};
+ var records=[["loc","entry","a","設施卡 A"],["overnight","no","b","開放設備表 B"],["overnight","yes","c","另一份設備表 C"]];
+ function check(c,scenario){
+   var hits=records.filter(function(row){return row[0]===c[0]&&(row[2]!=="c"||scenario==="disputed");});
+   var values=new Set(hits.map(function(row){return row[1];}));
+   return {tag:!hits.length?"找不到依據":values.size>1?"來源互相矛盾":values.has(c[1])?"有依據":"與來源相矛盾", hits:hits};
+ }
+ select.addEventListener("change",function(){rows.replaceChildren();out.textContent="草稿已切換，請重新查核。";});
+ get("run").addEventListener("click",function(){
+   rows.replaceChildren();
+   if(!Object.prototype.hasOwnProperty.call(draft,select.value)){out.textContent="請選擇有效的示範草稿。";return;}
+   var passed=0;
+   draft[select.value].forEach(function(c){
+     var r=check(c,select.value),li=document.createElement("li");
+     if(r.tag==="有依據")passed++;
+     li.textContent=r.tag+"｜"+c[2];
+     r.hits.forEach(function(rec){
+       var a=document.createElement("a");a.href="#answer-evidence-"+rec[2];a.textContent=rec[3];
+       a.addEventListener("click",function(){get(rec[2]).closest("details").open=true;});
+       li.append(" ",a);
+     });
+     rows.appendChild(li);
+   });
+   var total=draft[select.value].length;
+   out.textContent=passed+"／"+total+" 句有依據。"+(passed===total?"只完成本次虛構來源核對，沒有發送。":"請先改寫或補證據，不能把整篇當作已核實。");
+ });
 }());
 </script>
 </body>
