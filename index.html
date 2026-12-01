@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li data-exercise-roles="desk" data-exercise-tags="活動 投影 看板 雙螢幕 分頁 同步 主持 提示 本機"><a href="#event-display-sync-demo">兩個分頁同步活動看板</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="物資 手冊 移撥 在途 收訖 扣帳 庫存 活動 站點"><a href="#event-supply-transit-demo">物資移撥的在途帳</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="活動 素材 圖檔 插畫 用途 投影 公開 網站 草稿 授權 登記"><a href="#asset-use-record-demo">活動素材使用範圍核對</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="開放日 活動 登記 資料 窗口 流量 吞吐 容量 瓶頸 串行"><a href="#event-lane-capacity-demo">兩站必經流程的吞吐量</a></li>
@@ -1531,6 +1532,19 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="event-display-sync-demo" aria-labelledby="event-display-sync-title">
+        <h2 id="event-display-sync-title">兩個分頁同步活動看板</h2>
+        <p>活動主持人可以在筆電更新提示，讓另一個分頁顯示同一則文字，不必跑到投影螢幕重整。只在同一個瀏覽器同步虛構活動資料，不跨裝置、不上傳，也不影響診間或叫號。</p>
+        <div id="event-display-sync-control">
+          <button type="button" id="event-display-sync-start">建立本機看板連線</button>
+          <p><a id="event-display-sync-open" target="_blank" rel="noopener noreferrer" hidden>在新分頁開啟展示看板</a></p>
+          <label for="event-display-sync-selection">活動提示</label>
+          <select class="field-input" id="event-display-sync-selection"><option value="welcome">歡迎入場</option><option value="break">開放日短暫休息</option><option value="tour">下一場導覽請到東廳</option></select>
+          <button type="button" id="event-display-sync-send" disabled>更新本機看板</button>
+        </div>
+        <p id="event-display-sync-status" role="status">尚未建立本機連線。</p>
       </section>
 
       <section class="card section-block" id="event-supply-transit-demo" aria-labelledby="event-supply-transit-title">
@@ -6901,6 +6915,45 @@ function advance(previous,event){
     show("西桌已收訖，4 本移出在途帳，兩桌現在合計可用 12 本。");
   });
   get("reset").addEventListener("click", () => { state = "new"; show("已重置虛構移撥，尚未送出。"); });
+})();
+</script>
+<script>
+(() => {
+  const p = "event-display-sync-", get = k => document.getElementById(p + k), status = get("status");
+  const labels = new Map([["welcome","歡迎入場"],["break","開放日短暫休息"],["tour","下一場導覽請到東廳"]]);
+  const url = new URL(window.location.href), tokenKey = "demoDisplay";
+  const viewer = url.searchParams.get(tokenKey);
+  let channel, current;
+  if (viewer !== null) get("control").hidden = true;
+  if (typeof BroadcastChannel !== "function") { get("start").disabled = true; status.textContent = "瀏覽器不支援本機分頁同步。"; return; }
+  function listen(token) { return new BroadcastChannel(p + token); }
+  if (viewer !== null) {
+    if (!/^[0-9a-f]{32}$/.test(viewer)) { status.textContent = "展示連線識別碼不正確。"; return; }
+    try { channel = listen(viewer); } catch { status.textContent = "未能開啟本機展示連線。"; return; }
+    status.textContent = "展示分頁：等待主持人更新。";
+    channel.onmessage = ev => {
+      if (ev.data?.kind === "cue" && labels.has(ev.data.value)) status.textContent = "展示分頁：" + labels.get(ev.data.value);
+    };
+    channel.postMessage({kind:"hello"}); return;
+  }
+  function send() { channel.postMessage({kind:"cue",value:current}); }
+  get("start").addEventListener("click", () => {
+    if (channel) return;
+    try {
+      const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,"0")).join("");
+      channel = listen(token);
+      channel.onmessage = ev => { if (ev.data?.kind === "hello" && current) send(); };
+      const link = get("open");
+      url.searchParams.set(tokenKey,token); url.hash = p + "demo";
+      link.href = url.href; link.hidden = false; get("send").disabled = false; get("start").disabled = true;
+      status.textContent = "控制分頁已就緒，請另開展示看板。";
+    } catch { status.textContent = "未能建立本機看板。"; }
+  });
+  get("send").addEventListener("click", () => {
+    const value = get("selection").value;
+    if (!channel || !labels.has(value)) return;
+    current = value; send(); status.textContent = "控制分頁已送出：" + labels.get(current);
+  });
 })();
 </script>
 </body>
