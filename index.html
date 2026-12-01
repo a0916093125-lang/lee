@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li><a href="#activity-setup-order-demo">場佈延誤，活動還能準時開場嗎？</a></li>
           <li><a href="#activity-topic-vote-demo">活動主題票數最高，就已經過半了嗎？</a></li>
           <li><a href="#activity-checklist-join-demo">合併活動清冊時，一個攤位怎麼變成四筆？</a></li>
           <li><a href="#activity-clock-alignment-demo">兩台活動計時器的紀錄，可以放到同一條時間線嗎？</a></li>
@@ -1548,6 +1549,16 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-setup-order-demo" aria-labelledby="activity-setup-order-title">
+        <h2 id="activity-setup-order-title">場佈延誤，活動還能準時開場嗎？</h2>
+        <p>場務 09:00 開始，預定 09:30 開門。桌椅定位後才能放指示牌；器材測試由另一組同時做；兩邊都好後，最後巡場 5 分鐘。這是虛構流程，假設各組人力獨立。</p>
+        <label for="activity-setup-order-mode">選擇場佈狀況</label>
+        <select class="field-input" id="activity-setup-order-mode"><option value="normal">按原計畫</option><option value="signs">貼指示牌多花 8 分鐘</option><option value="equipment">器材測試多花 15 分鐘</option><option value="missing">器材測試耗時未知</option></select>
+        <button type="button" id="activity-setup-order-run">試算最早開門</button>
+        <p id="activity-setup-order-step">尚未試算流程。</p>
+        <p id="activity-setup-order-result" role="status">尚未試算。</p>
       </section>
 
       <section class="card section-block" id="activity-topic-vote-demo" aria-labelledby="activity-topic-vote-title">
@@ -7529,6 +7540,32 @@ function advance(previous,event){
     const [closed,counts,abstain]=cases[mode.value];
     tally.textContent=topics.map((t,i)=>t+" "+counts[i]+" 票").join("、")+"、棄權 "+abstain+" 票。";
     result.textContent=decide(closed,counts,abstain);
+  });
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  const get=x=>document.getElementById("activity-setup-order-"+x);
+  const mode=get("mode"),run=get("run"),step=get("step"),out=get("result");
+  if(!mode||!run||!step||!out)return;
+  const cases={normal:[12,8,15],signs:[12,16,15],equipment:[12,8,30],missing:[12,8,null]};
+  const time=n=>String(Math.floor((540+n)/60)).padStart(2,"0")+":"+String((540+n)%60).padStart(2,"0");
+  function plan(table,sign,equip){
+    if(![table,sign,equip].every(n=>Number.isInteger(n)&&n>=0))return null;
+    const layout=table+sign;
+    return {table,layout,equip,ready:Math.max(layout,equip)+5,gate: layout===equip?"兩組同時完成":layout>equip?"指示牌較晚完成":"器材測試較晚完成"};
+  }
+  function reset(){step.textContent="尚未試算流程。";out.textContent="尚未試算。";}
+  mode.addEventListener("change",reset);
+  run.addEventListener("click",()=>{
+    reset();
+    if(!Object.hasOwn(cases,mode.value)){out.textContent="沒有此樣本，不能估計。";return;}
+    const p=plan(...cases[mode.value]);
+    if(!p){out.textContent="器材測試耗時未知，不能估計開門時間。";return;}
+    step.textContent="桌椅 "+time(p.table)+" 完成，指示牌 "+time(p.layout)+" 完成；器材 "+time(p.equip)+" 完成。"+p.gate+"，再巡場 5 分鐘。";
+    const delta=30-p.ready;
+    out.textContent="最早 "+time(p.ready)+" 開門。"+(delta>0?"距預定開門尚有 "+delta+" 分鐘。":delta<0?"比預定晚 "+(-delta)+" 分鐘。":"剛好趕上，沒有緩衝。");
   });
 })();
 </script>
