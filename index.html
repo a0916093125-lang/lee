@@ -1320,6 +1320,7 @@
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="喇叭 聲道 聲音 播放 耳機"><a href="#speaker-check-demo">喇叭輸出自檢</a></li>
+        <li data-exercise-roles="visitor desk" data-exercise-tags="斷線 更新 舊資料 來源中斷 快取 資訊桌"><a href="#public-freshness-demo">公開資訊斷線時的顯示方式</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="封面 裁切 構圖 手機 圖片 宣傳"><a href="#banner-crop-demo">活動封面手機裁切預覽</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="CSV 活動 資料匯入 預覽 欄位 表頭 重複"><a href="#csv-table-demo">活動資料表 CSV 匯入預覽</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="海報 QR 掃描 連結 網址 付印"><a href="#poster-link-demo">海報付印前核對 QR 網址</a></li>
@@ -1481,6 +1482,20 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="public-freshness-demo" aria-labelledby="public-freshness-title">
+        <h2 id="public-freshness-title">公開資訊更新失敗時，怎麼顯示？</h2>
+        <p>活動資訊桌臨時換了位置。網頁若連不上資訊來源，不應把舊位置說成最新；連一次都沒取得時，就不顯示位置。按下固定情境練習，不會真的連線或修改公告。</p>
+        <div style="display:flex;flex-wrap:wrap;gap:.45rem">
+          <button type="button" data-freshness-event="open">模擬 10:00 讀取成功</button>
+          <button type="button" data-freshness-event="offline">模擬資訊來源中斷</button>
+          <button type="button" data-freshness-event="moved">模擬 10:15 恢復，位置已變更</button>
+          <button type="button" data-freshness-event="reset">清除這輪示範</button>
+        </div>
+        <p id="public-freshness-status" role="status"></p>
+        <p id="public-freshness-value"></p>
+        <p id="public-freshness-stamp"></p>
       </section>
 
       <section class="card section-block" id="banner-crop-demo" aria-labelledby="banner-crop-title">
@@ -5542,6 +5557,23 @@ function crop(align){
    note.textContent={off:"手機窄版看不到右側活動地圖架。",clipped:"手機窄版只看到一部分活動地圖架。",full:"手機窄版保留完整的活動地圖架。"}[c.part]+"橫版保留原圖。";
  }
  sel.addEventListener("change",render);render();
+}());
+</script>
+<script>
+(function(){
+function advance(previous,event){
+ const samples={open:{at:"10:00",text:"活動資訊桌設在入口旁。"},moved:{at:"10:15",text:"活動資訊桌暫移到右側桌。"}};
+ if(event==="reset")return {sample:null,state:"waiting"};
+ if(event==="offline")return {sample:previous.sample,state:previous.sample?"stale":"unavailable"};
+ if(Object.prototype.hasOwnProperty.call(samples,event)){if(previous.sample&&samples[event].at<previous.sample.at)return {sample:previous.sample,state:"late"};return {sample:samples[event],state:"current"};}
+ return previous;
+}
+ const host=document.getElementById("public-freshness-demo"),info=document.getElementById("public-freshness-value"),stamp=document.getElementById("public-freshness-stamp"),out=document.getElementById("public-freshness-status");
+ let value={sample:null,state:"waiting"};
+ const labels={waiting:"尚未取得本輪示範資訊。",current:"本次取得成功（虛構）。",stale:"更新失敗：下面是先前的資料，不代表目前狀態。",late:"收到較早的版本，已保留最後一次成功取得的資訊。",unavailable:"更新失敗，沒有可用的舊資料；請勿猜測服務桌位置。"};
+ function render(){info.textContent=value.sample?value.sample.text:"目前沒有可顯示的服務桌位置。";stamp.textContent=value.sample?"最後一次成功取得：示範時間 "+value.sample.at+"。":"尚無成功取得時間。";out.textContent=labels[value.state];}
+ host.querySelectorAll("[data-freshness-event]").forEach(b=>b.addEventListener("click",()=>{value=advance(value,b.dataset.freshnessEvent);render();}));
+ render();
 }());
 </script>
 </body>
