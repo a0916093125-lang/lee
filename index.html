@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li><a href="#activity-quantity-locale-demo">清冊寫 1,200，究竟是多少張？</a></li>
           <li><a href="#activity-timelapse-storage-demo">縮時拍攝前，記憶卡還夠嗎？</a></li>
           <li><a href="#activity-bar-baseline-demo">活動報表的長條圖，從零開始嗎？</a></li>
           <li><a href="#activity-sound-sum-demo">共用空間裡，兩個聲源不能直接加分貝</a></li>
@@ -1541,6 +1542,17 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-quantity-locale-demo" aria-labelledby="activity-quantity-locale-title">
+        <h2 id="activity-quantity-locale-title">清冊寫 1,200，究竟是多少張？</h2>
+        <p>活動窗口把不同地區的印刷清冊合在一起時，逗號可能是千分位，也可能是小數點。先核對來源註明的格式，再記入物資數量，不靠標點猜。只用虛構清冊。</p>
+        <label for="activity-quantity-locale-raw">原始清冊數字（海報張數）</label>
+        <select class="field-input" id="activity-quantity-locale-raw"><option>1,200</option><option>1.200</option></select>
+        <label for="activity-quantity-locale-format">來源註明的數字格式</label>
+        <select class="field-input" id="activity-quantity-locale-format"><option value="unknown">沒註明</option><option value="en">美式：逗號分千、點是小數</option><option value="de">德式：點分千、逗號是小數</option></select>
+        <button type="button" id="activity-quantity-locale-run">核對能不能記成整張</button>
+        <p id="activity-quantity-locale-out" role="status">請先核對數字與來源格式。</p>
       </section>
 
       <section class="card section-block" id="activity-timelapse-storage-demo" aria-labelledby="activity-timelapse-storage-title">
@@ -7266,6 +7278,22 @@ function advance(previous,event){
     const count=Math.ceil(4*60*60/Number(m.value)), estimated=count*2, rest=1600-estimated;
     const num=n=>n.toLocaleString("en-US");
     out.textContent="預估 "+num(count)+" 張，共 "+num(estimated)+" MB。"+(rest<0?"比剩餘容量多 "+num(-rest)+" MB。":rest===0?"剛好用完，沒有餘量。":"預估剩 "+num(rest)+" MB。");
+  });
+})();
+</script>
+<script>
+(() => {
+  const get = id=>document.getElementById("activity-quantity-locale-"+id);
+  const raw=get("raw"), fmt=get("format"), out=get("out");
+  for(const ctl of [raw,fmt])ctl.addEventListener("change",()=>{out.textContent="請先核對數字與來源格式。";});
+  get("run").addEventListener("click",()=>{
+    if(!["1,200","1.200"].includes(raw.value)){out.textContent="不支援這個展示數字。";return;}
+    if(fmt.value!=="en"&&fmt.value!=="de"){out.textContent="來源沒註明，可能是 1200 也可能是 1.2，不能入帳。";return;}
+    const group=fmt.value==="en"?",":".";
+    const number=Number(raw.value.includes(group)?raw.value.replace(group,""):raw.value.replace(",","."));
+    out.textContent=Number.isInteger(number)
+      ?"依來源格式為 "+number+" 張，可以記成整張。"
+      :"依來源格式為 "+number+" 張，不是整張；先和來源核對，不要四捨五入。";
   });
 })();
 </script>
