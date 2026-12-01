@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-photo-print-res-demo">活動照片：這張圖放大印，像素還夠嗎？</a></li>
         <li><a href="#activity-language-marker-demo">活動雙語指引：看得到英文，系統也知道要用英文念嗎？</a></li>
         <li><a href="#activity-status-color-demo">活動服務桌：不靠顏色也看得出開放或暫停嗎？</a></li>
         <li><a href="#activity-found-item-demo">活動服務桌：兩件一樣的失物怎麼分？</a></li>
@@ -1557,6 +1558,22 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-photo-print-res-demo" aria-labelledby="activity-photo-print-res-title">
+        <h2 id="activity-photo-print-res-title">活動照片：這張圖放大印，像素還夠嗎？</h2>
+        <p>活動美編送印前，先用原始圖片像素除以成品英吋，確認照片放大後的像素密度。這組虛構打樣單約定至少 200 PPI，不是通用印刷規格；不會修改照片、補像素或啟動列印。</p>
+        <label for="activity-photo-print-res-case">選擇虛構照片與打樣尺寸</label>
+        <select class="field-input" id="activity-photo-print-res-case">
+          <option value="exact">1200 × 1800 px，印成 6 × 9 英吋</option>
+          <option value="big">同張照片，放大成 8 × 12 英吋</option>
+          <option value="crop">同張照片，改為 6 × 8 英吋</option>
+          <option value="large">2400 × 1800 px，印成 10 × 7.5 英吋</option>
+          <option value="none">只有預覽截圖，原始像素不明</option>
+        </select>
+        <button type="button" id="activity-photo-print-res-run">核對打樣所需像素</button>
+        <p id="activity-photo-print-res-status" role="status">選擇打樣尺寸後再計算。</p>
+        <ul id="activity-photo-print-res-result" hidden></ul>
       </section>
 
       <section class="card section-block" id="activity-language-marker-demo" aria-labelledby="activity-language-marker-title">
@@ -7959,6 +7976,40 @@ function advance(previous,event){
       status.textContent = '這句採用 ' + source + '的 ' + (lang || '未指定語言') +
         '，與已知英文內容不符；請把正確的語言標在句子或最近的英文區塊。';
     }
+  });
+})();
+</script>
+<script>
+(() => {
+  const id = 'activity-photo-print-res';
+  const by = suffix => document.getElementById(id + '-' + suffix);
+  const input = by('case'), run = by('run'), status = by('status'), list = by('result');
+  if (!input || !run || !status || !list) return;
+  const min = 200;
+  const specs = new Map([['exact',[1200,1800,6,9]], ['big',[1200,1800,8,12]],
+                        ['crop',[1200,1800,6,8]], ['large',[2400,1800,10,7.5]], ['none',[null,null,6,9]]]);
+  function clear() { list.replaceChildren(); list.hidden = true; }
+  function add(text) { const li = document.createElement('li'); li.textContent = text; list.appendChild(li); }
+  input.addEventListener('change', () => { clear(); status.textContent = '已切換打樣尺寸，請重新核對。'; });
+  run.addEventListener('click', () => {
+    clear();
+    const spec = specs.get(input.value);
+    if (!spec) { status.textContent = '請選擇有效打樣單。'; return; }
+    const [px, py, w, h] = spec;
+    if (!(px > 0 && py > 0)) { status.textContent = '沒有原始像素尺寸，不能判定。'; return; }
+    if (px * h !== py * w) {
+      status.textContent = '照片和成品長寬比不同。先確認裁切或留白，不把拉伸後的兩個數字當成印刷結論。';
+      return;
+    }
+    const actual = px / w;
+    const show = value => Number(value.toFixed(2)).toString();
+    const needW = Math.ceil(w * min), needH = Math.ceil(h * min);
+    status.textContent = '照片為 ' + show(actual) + ' PPI，' +
+      (actual < min ? '低於此單 200 PPI 門檻。' : actual === min ? '剛好達到此單門檻。' : '高於此單門檻。');
+    add('這個尺寸至少需 ' + needW + ' × ' + needH + ' px。');
+    add('維持 200 PPI 且不裁切，這張圖最大印 ' + show(px / min) + ' × ' + show(py / min) + ' 英吋。');
+    add('PPI 是像素密度；就算數字足夠，仍需查原圖是否模糊或過度壓縮。');
+    list.hidden = false;
   });
 })();
 </script>
