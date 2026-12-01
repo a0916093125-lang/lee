@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="回收 重量 報表 四捨五入 取整"><a href="#activity-rounding-total-demo">活動回收報表：分項加起來，為什麼跟總量差一公斤？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="展台 批次 變更 預覽 清冊"><a href="#activity-bulk-preview-demo">活動場務：一次改多個展台，先看哪幾筆會變</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="信件 隱私 收件者 副本 密件副本"><a href="#activity-mail-visibility-demo">活動通知：收到信的人，也看得到別人的地址嗎？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 文件 交接 原稿 摘要 檔案"><a href="#activity-copy-integrity-demo">活動文件交接：看起來一樣，收到的是原檔嗎？</a></li>
@@ -1568,6 +1569,19 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-rounding-total-demo" aria-labelledby="activity-rounding-total-title">
+        <h2 id="activity-rounding-total-title">活動回收報表：分項加起來，為什麼跟總量差一公斤？</h2>
+        <p>活動收場後，三個虛構展台要把回收重量寫進整公斤報表。比較「各站先取整再相加」和「精確重量先相加再取整」。這是報表取整演練，不更改秤重紀錄。</p>
+        <label for="activity-rounding-case">虛構秤重情境</label>
+        <select id="activity-rounding-case" class="field-input">
+          <option value="low">甲、乙、丙各 3.400 公斤</option>
+          <option value="high">甲、乙、丙各 3.600 公斤</option>
+          <option value="even">甲 3.500、乙 2.400、丙 2.100 公斤</option>
+        </select>
+        <ul id="activity-rounding-rows" aria-label="每站原重與取整"></ul>
+        <p id="activity-rounding-status" role="status"></p>
       </section>
 
       <section class="card section-block" id="activity-bulk-preview-demo" aria-labelledby="activity-bulk-preview-title">
@@ -8661,6 +8675,36 @@ function advance(previous,event){
   entries.forEach(([key]) => get(key).addEventListener('change',changed));
   reset.addEventListener('click',restore);
   restore();
+})();
+</script>
+<script>
+(() => {
+  const node = k => document.getElementById('activity-rounding-' + k);
+  const control = node('case');
+  if (!control) return;
+  const list = node('rows'), status = node('status');
+  const cases = new Map([['low',[3400,3400,3400]],['high',[3600,3600,3600]],['even',[3500,2400,2100]]]);
+  const whole = grams => Math.floor((grams + 500) / 1000);
+  function render() {
+    list.replaceChildren();
+    const grams = cases.get(control.value);
+    if (!grams) {status.textContent = '請選一個秤重情境。'; return;}
+    const kg = v => (v / 1000).toFixed(3);
+    const subtotal = grams.reduce((a,v) => a + whole(v),0);
+    const all = grams.reduce((a,v) => a + v,0);
+    const summed = whole(all);
+    grams.forEach((v,i) => {
+      const li = document.createElement('li');
+      li.textContent = ['甲','乙','丙'][i] + '展台：原重 ' + kg(v) + ' 公斤，單獨取整為 ' + whole(v) + ' 公斤。';
+      list.append(li);
+    });
+    const delta = subtotal - summed;
+    const note = delta === 0 ? '這組結果剛好相同。'
+      : '分項取整後相加會' + (delta < 0 ? '少' : '多') + ' ' + Math.abs(delta) + ' 公斤。';
+    status.textContent = '分項先取整：' + subtotal + ' 公斤。原重先相加：' + kg(all) + ' 公斤，總量取整為 ' + summed + ' 公斤。' + note;
+  }
+  control.addEventListener('change',render);
+  render();
 })();
 </script>
 </body>
