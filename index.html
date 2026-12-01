@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li><a href="#activity-token-range-demo">兩個活動櫃檯的領取券會不會重號</a></li>
           <li><a href="#asset-filename-case-demo">活動素材打包前：檔名大小寫撞名</a></li>
           <li><a href="#supply-box-tare-demo">活動物資：換箱後重新扣空箱重</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="活動 手冊 雙面 列印 長邊 短邊 翻頁 背面 印反"><a href="#duplex-binding-proof-demo">雙面活動手冊的翻面方向</a></li>
@@ -1536,6 +1537,22 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-token-range-demo" aria-labelledby="activity-token-range-title">
+        <h2 id="activity-token-range-title">兩個活動櫃檯的領取券會不會重號</h2>
+        <p>同一場活動如果用領取券編號辨認是否已領，就不能把重號的券交給兩桌。先核對兩捆券的首尾號碼，首尾都算在範圍內。以下只試算虛構領取券，不影響診間叫號。</p>
+        <p>入口桌：A-101 到 A-120。</p>
+        <label for="activity-token-range-sample">選擇體驗桌的券號</label>
+        <select class="field-input" id="activity-token-range-sample">
+          <option value="edge">A-120 到 A-135（共用端點）</option>
+          <option value="inside">A-115 到 A-125（中間有重號）</option>
+          <option value="next">A-121 到 A-135（相鄰但不重）</option>
+          <option value="other">B-115 到 B-125（使用不同字首）</option>
+        </select>
+        <button type="button" id="activity-token-range-run">核對兩桌是否重號</button>
+        <p id="activity-token-range-out" role="status">選擇範圍後按核對。</p>
+        <p>若使用字首區隔，發券和驗券時都要保留完整券號，不能只看後面的數字。</p>
       </section>
 
       <section class="card section-block" id="asset-filename-case-demo" aria-labelledby="asset-filename-case-title">
@@ -7114,6 +7131,26 @@ function advance(previous,event){
       : "在不區分大小寫的完整路徑下，這 " + paths.length + " 個樣本沒有撞名。";
   });
   draw();
+})();
+</script>
+<script>
+(() => {
+  const sel = document.getElementById("activity-token-range-sample");
+  const out = document.getElementById("activity-token-range-out");
+  const sets = new Map([
+    ["edge",["A",120,135]],["inside",["A",115,125]],["next",["A",121,135]],["other",["B",115,125]]
+  ]);
+  sel.addEventListener("change",()=>{out.textContent="選擇範圍後按核對。";});
+  document.getElementById("activity-token-range-run").addEventListener("click",()=>{
+    const sample = sets.get(sel.value);
+    if (!sample) { out.textContent="找不到這組展示券號。"; return; }
+    const [prefix, first, last] = sample;
+    if(prefix !== "A") { out.textContent="完整券號不重複（A、B 不同）。如果只記數字，115 到 120 還是會重號。"; return; }
+    const start = Math.max(101, first), end = Math.min(120, last);
+    if(end < start) { out.textContent="這兩捆沒有重號。入口桌最後一張 A-120，體驗桌第一張 A-121。"; return; }
+    const shared = start === end ? "A-" + start : "A-" + start + " 到 A-" + end;
+    out.textContent="有 " + (end-start+1) + " 張券號重複：" + shared + "。先不要一起發。";
+  });
 })();
 </script>
 </body>
