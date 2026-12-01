@@ -1125,7 +1125,7 @@
         </div>
         <div class="brand-titles">
           <p class="brand-name">智慧診所系統展示 Demo</p>
-          <p class="brand-sub">李家耳鼻喉科為虛構示範院所</p>
+          <p class="brand-sub">耳鼻喉科與牙科流程展示，非真實院所</p>
         </div>
       </a>
 
@@ -1299,6 +1299,22 @@
         </aside>
       </div>
 
+      <section class="card section-block" id="specialty-entry-demo" aria-labelledby="specialty-entry-title">
+        <span class="badge badge-teal">診所服務體驗 Demo</span>
+        <h2 id="specialty-entry-title">同一套流程，選耳鼻喉科或牙科</h2>
+        <p>選一個虛構科別，看看同樣的預約、報到和等候流程，如何讀取不同的排班設定。分鐘數只供這個 Demo，不代表實際看診時間或醫療建議。</p>
+        <div class="hero-cta-row" style="align-items:end;">
+          <div><label for="specialty-entry-dept">示範科別</label><select id="specialty-entry-dept" class="field-input"><option value="ent">耳鼻喉科</option><option value="dental">牙科</option></select></div>
+          <div><label for="specialty-entry-visit">行政預約類型</label><select id="specialty-entry-visit" class="field-input"><option value="first">初診</option><option value="return">回診</option></select></div>
+        </div>
+        <p id="specialty-entry-summary" role="status">耳鼻喉科初診：示範佔用 15 分鐘。</p>
+        <p id="specialty-entry-example">10:00–10:20 有 20 分鐘，放得下；10:25–10:40 有 15 分鐘，也放得下。</p>
+        <p id="specialty-entry-path">耳鼻喉科示範：選時段 → 櫃檯報到 → 等候叫號。</p>
+        <p><a href="#demo-journey">試用兩科共用的取號與叫號演練</a> · <a href="#route-demo">試用共用無階梯動線</a></p>
+        <p>原有掛號模擬與 AI 接線仍是耳鼻喉科範例。本區不建立預約、不儲存資料，也不改其他演練的設定。</p>
+        <noscript><p>耳鼻喉科：初診 15、回診 10 分鐘；牙科：初診 30、回診 20 分鐘。以上皆為虛構設定。</p></noscript>
+      </section>
+
       <details class="card section-block" id="exercise-finder" style="margin-bottom:20px;padding:16px;">
         <summary style="cursor:pointer;font-weight:800;">找一個示範流程</summary>
         <p style="margin-top:10px;">第一次看 Demo？依角色或想做的事找到首頁的演練。搜尋不送出，也不儲存，請勿輸入個資。</p>
@@ -1308,7 +1324,7 @@
           <button type="button" class="btn-secondary" id="exercise-clear">清除篩選</button>
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
-        <ul id="exercise-list" aria-label="首頁示範流程"><li data-exercise-roles="visit desk" data-exercise-tags="掛號 報到 候診 流程"><a href="#demo-journey">從取號到叫號</a></li><li data-exercise-roles="visit" data-exercise-tags="輪椅 電梯 改道 入口"><a href="#route-demo">無階梯動線演練</a></li><li data-exercise-roles="visit" data-exercise-tags="回饋 問卷 滿意度"><a href="#demo-feedback">訪客意見箱演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="英文 繁體中文 翻譯 手寫"><a href="#desk-phrase">雙語櫃檯溝通卡</a></li><li data-exercise-roles="visit" data-exercise-tags="掛號 時間 換時段"><a href="#slot-swap-demo">預約改期演練</a></li><li data-exercise-roles="desk" data-exercise-tags="雨傘 放大板 借出 到期"><a href="#desk-loan-demo">櫃檯借用品歸還演練</a></li><li data-exercise-roles="desk" data-exercise-tags="生效 過期 紙本 表單 草稿"><a href="#desk-doc-demo">櫃檯文件版本核對</a></li><li data-exercise-roles="visit desk" data-exercise-tags="遺失 拾獲 物品"><a href="#property-demo">失物協尋演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="投影 大字 號碼 看板 候診"><a href="#live-queue-panel">雙診間叫號展示</a></li>
+        <ul id="exercise-list" aria-label="首頁示範流程"><li data-exercise-roles="visit desk" data-exercise-tags="雙科 牙科 耳鼻喉科 初診 回診 預約時段 診所"><a href="#specialty-entry-demo">雙科診所服務體驗</a></li><li data-exercise-roles="visit desk" data-exercise-tags="掛號 報到 候診 流程"><a href="#demo-journey">從取號到叫號</a></li><li data-exercise-roles="visit" data-exercise-tags="輪椅 電梯 改道 入口"><a href="#route-demo">無階梯動線演練</a></li><li data-exercise-roles="visit" data-exercise-tags="回饋 問卷 滿意度"><a href="#demo-feedback">訪客意見箱演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="英文 繁體中文 翻譯 手寫"><a href="#desk-phrase">雙語櫃檯溝通卡</a></li><li data-exercise-roles="visit" data-exercise-tags="掛號 時間 換時段"><a href="#slot-swap-demo">預約改期演練</a></li><li data-exercise-roles="desk" data-exercise-tags="雨傘 放大板 借出 到期"><a href="#desk-loan-demo">櫃檯借用品歸還演練</a></li><li data-exercise-roles="desk" data-exercise-tags="生效 過期 紙本 表單 草稿"><a href="#desk-doc-demo">櫃檯文件版本核對</a></li><li data-exercise-roles="visit desk" data-exercise-tags="遺失 拾獲 物品"><a href="#property-demo">失物協尋演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="投影 大字 號碼 看板 候診"><a href="#live-queue-panel">雙診間叫號展示</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="同行座位 輪椅 同行 候診"><a href="#seat-fit-demo">候診區同行座位試排</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="低量 欄位 主管 公開 摘要"><a href="#desk-share-demo">營運摘要分享前預覽</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="收貨 缺貨 差異 簽收 紙箱"><a href="#desk-receive-demo">行政用品到貨核對</a></li>
@@ -6148,6 +6164,29 @@ function advance(previous,event){
     spec.hidden=false;
   });
   box.addEventListener('change',()=>{spec.hidden=true;status.textContent='組合已更改，請重新試排。';});
+})();
+</script>
+<script>
+(() => {
+  const el=k=>document.getElementById('specialty-entry-'+k);
+  const [dept,visit,summary,example,path]=['dept','visit','summary','example','path'].map(el);
+  if(![dept,visit,summary,example,path].every(Boolean)) return;
+  const config={ent:{name:'耳鼻喉科',first:15,return:10,checkin:'櫃檯報到'},dental:{name:'牙科',first:30,return:20,checkin:'櫃檯核對預約時段後報到'}};
+  const openings=[[600,620],[625,640]];
+  const clock=min=>String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0');
+  const render=()=>{
+    if(!Object.hasOwn(config,dept.value)||!['first','return'].includes(visit.value)){
+      summary.textContent='找不到這組示範設定。';example.textContent='';path.textContent='';return;
+    }
+    const k=config[dept.value], minutes=k[visit.value];
+    summary.textContent=k.name+(visit.value==='first'?'初診':'回診')+'：示範佔用 '+minutes+' 分鐘。';
+    const a=openings.map(([start,end])=>clock(start)+'–'+clock(end)+' 有 '+(end-start)+' 分鐘，'+(minutes<=end-start?'放得下':'不夠長'));
+    example.textContent=a.join('；')+'。空檔中間的 5 分鐘不是可用時段，不能把兩段合併。';
+    path.textContent=k.name+'示範：選時段 → '+k.checkin+' → 等候叫號。';
+  };
+  dept.addEventListener('change',render);
+  visit.addEventListener('change',render);
+  render();
 })();
 </script>
 </body>
