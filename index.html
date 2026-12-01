@@ -1402,6 +1402,19 @@
         </div>
         <p id="desk-doc-status" role="status">請選擇紙本版本再核對。</p>
       </section>
+      <section class="card section-block" id="seat-fit-demo" aria-labelledby="seat-fit-title">
+        <h2 id="seat-fit-title">候診區同行座位試排</h2>
+        <p>用虛構座位圖，看同行者能否坐在一起。使用輪椅時，尋找空的輪椅位和相鄰座位。只做試排，不保留座位、不更動候診順位。</p>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;">
+          <div><label for="seat-fit-plan" style="display:block;">示範配置</label><select class="field-input" id="seat-fit-plan"><option value="normal">一般時段</option><option value="busy">分散空位</option><option value="limited">輪椅位暫不可用</option></select></div>
+          <div><label for="seat-fit-size" style="display:block;">同行總人數（含本人）</label><select class="field-input" id="seat-fit-size"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
+          <label><input id="seat-fit-wheel" type="checkbox"> 其中一人需要輪椅位</label>
+          <button id="seat-fit-check" type="button" class="btn-primary">試排同行座位</button>
+        </div>
+        <p id="seat-fit-status" role="status">選好條件後即可試排。</p>
+        <ul id="seat-fit-map" aria-label="虛構候診座位圖"></ul>
+      </section>
+
       <section class="card section-block" id="property-demo" aria-labelledby="property-title">
         <h2 id="property-title">失物協尋演練</h2>
         <p>比對虛構失物。先用物品、位置及顏色縮小範圍；結果只表示待核對，不代表可領取。此示範沒有真實物品、身分資料或聯絡表單。</p>
@@ -4606,6 +4619,42 @@
   }
   role.addEventListener("change",render);term.addEventListener("input",render);
   document.getElementById("exercise-clear").addEventListener("click",function(){role.value="";term.value="";render();term.focus();});
+}());
+</script>
+<script>
+(function(){
+  "use strict";
+  var get=function(k){return document.getElementById("seat-fit-"+k);}, plans={"normal":["FFXFF","WFFXF"],"busy":["FXFXF","WXXFF"],"limited":["FFFFX","XXXFF"]};
+  var plan=get("plan"),size=get("size"),wheel=get("wheel"),status=get("status"),map=get("map");
+  function fixture(){return Object.prototype.hasOwnProperty.call(plans,plan.value)?plans[plan.value]:[];}
+  function slots(rows,n,usesWheel){
+    if(!Number.isInteger(n)||n<1||n>4)return null;
+    for(var r=0;r<rows.length;r++){
+      for(var k=0;k+n<=rows[r].length;k++){
+        var block=rows[r].slice(k,k+n);
+        if(usesWheel ? /^[FW]+$/.test(block)&&block.split("W").length===2 : /^F+$/.test(block))return [r,k,n];
+      }
+    }
+    return null;
+  }
+  function draw(sel){
+    map.replaceChildren();
+    fixture().forEach(function(line,row){
+      var li=document.createElement("li");
+      li.textContent=(row===0?"A":"B")+" 排｜"+line.split("").map(function(v,i){
+        return (i+1)+" "+(v==="W"?"輪椅位":v==="F"?"空位":"不可用")+(sel&&row===sel[0]&&i>=sel[1]&&i<sel[1]+sel[2]?"（建議）":"");
+      }).join("、");
+      map.appendChild(li);
+    });
+  }
+  [plan,size,wheel].forEach(function(e){e.addEventListener("change",function(){draw(null);status.textContent="條件已更新，請重新試排。";});});
+  get("check").addEventListener("click",function(){
+    var result=slots(fixture(),Number(size.value),wheel.checked);draw(result);
+    if(!result){status.textContent=wheel.checked?"沒有符合的空輪椅位和相鄰位置。未保留任何座位。":"沒有足夠的相鄰空位。未保留任何座位。";return;}
+    var start=result[1]+1,end=result[1]+result[2];
+    status.textContent="建議 "+(result[0]===0?"A":"B")+" 排 "+(start===end?start:start+" 至 "+end)+" 號。僅為試排，沒有保留。";
+  });
+  draw(null);
 }());
 </script>
 </body>
