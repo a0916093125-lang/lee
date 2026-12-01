@@ -1307,7 +1307,7 @@
           <div><label for="exercise-term" style="display:block;">找流程的關鍵字</label><input type="search" id="exercise-term" class="field-input" maxlength="48" placeholder="例如：輪椅、改期、草稿"></div>
           <button type="button" class="btn-secondary" id="exercise-clear">清除篩選</button>
         </div>
-        <p id="exercise-total" role="status">19 個首頁示範流程。</p>
+        <p id="exercise-total" role="status">20 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程"><li data-exercise-roles="visit desk" data-exercise-tags="掛號 報到 候診 流程"><a href="#demo-journey">從取號到叫號</a></li><li data-exercise-roles="visit" data-exercise-tags="輪椅 電梯 改道 入口"><a href="#route-demo">無階梯動線演練</a></li><li data-exercise-roles="visit" data-exercise-tags="回饋 問卷 滿意度"><a href="#demo-feedback">訪客意見箱演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="英文 繁體中文 翻譯 手寫"><a href="#desk-phrase">雙語櫃檯溝通卡</a></li><li data-exercise-roles="visit" data-exercise-tags="掛號 時間 換時段"><a href="#slot-swap-demo">預約改期演練</a></li><li data-exercise-roles="desk" data-exercise-tags="雨傘 放大板 借出 到期"><a href="#desk-loan-demo">櫃檯借用品歸還演練</a></li><li data-exercise-roles="desk" data-exercise-tags="生效 過期 紙本 表單 草稿"><a href="#desk-doc-demo">櫃檯文件版本核對</a></li><li data-exercise-roles="visit desk" data-exercise-tags="遺失 拾獲 物品"><a href="#property-demo">失物協尋演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="投影 大字 號碼 看板 候診"><a href="#live-queue-panel">雙診間叫號展示</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="同行座位 輪椅 同行 候診"><a href="#seat-fit-demo">候診區同行座位試排</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="低量 欄位 主管 公開 摘要"><a href="#desk-share-demo">營運摘要分享前預覽</a></li>
@@ -1319,6 +1319,7 @@
           <li data-exercise-roles="visit desk" data-exercise-tags="共用查詢機 平板 閒置 清除 離席"><a href="#kiosk-session-demo">共用查詢機：離席清除演練</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
+          <li data-exercise-roles="desk" data-exercise-tags="喇叭 聲道 聲音 播放 耳機"><a href="#speaker-check-demo">喇叭輸出自檢</a></li>
         </ul>
       </details>
 
@@ -1471,6 +1472,18 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="speaker-check-demo" aria-labelledby="speaker-check-title">
+        <h2 id="speaker-check-title">喇叭輸出自檢</h2>
+        <p>管理員可在展示前分別送出左、右聲道短音，排查輸出接錯。按下才播放，請先將設備音量調低；不使用麥克風、不錄音，也不改叫號或設備設定。</p>
+        <p>單聲道設備可能合併左右。網頁只確認送出訊號，聽到哪一側仍需現場判斷。</p>
+        <p><label><input id="speaker-check-silent" type="checkbox"> 靜音演練：只驗證網頁流程，不出聲</label></p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          <button type="button" class="btn-secondary" id="speaker-check-left">測試左聲道</button>
+          <button type="button" class="btn-secondary" id="speaker-check-right">測試右聲道</button>
+        </div>
+        <p id="speaker-check-status" role="status">未開始測試。</p>
       </section>
 
       <section class="card section-block" id="line-reader-demo" aria-labelledby="line-reader-title">
@@ -5046,6 +5059,40 @@
   toggle.addEventListener("click",function(){active=!active;index=0;paint();});
   prev.addEventListener("click",function(){if(active&&index>0){index--;paint();}});
   next.addEventListener("click",function(){if(active&&index<lines.length-1){index++;paint();}});
+}());
+</script>
+<script>
+(function(){
+  "use strict";
+  var get=function(k){return document.getElementById("speaker-check-"+k);};
+  var silent=get("silent"),out=get("status"),busy=false;
+  async function tone(pan,label){
+    if(busy)return;
+    var Audio=window.AudioContext||window.webkitAudioContext;
+    if(!Audio){out.textContent="此瀏覽器不支援網頁音訊測試。";return;}
+    var ctx,timer,muted=silent.checked;
+    busy=true;out.textContent="準備"+label+"聲道測試。";
+    try{
+      ctx=new Audio();
+      if(!ctx.createStereoPanner)throw new Error("channels unsupported");
+      await Promise.race([ctx.resume(),new Promise(function(_,reject){timer=setTimeout(function(){reject(new Error("timeout"));},1300);})]);
+      clearTimeout(timer);
+      if(ctx.state!=="running")throw new Error("audio unavailable");
+      var t=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain(),side=ctx.createStereoPanner();
+      osc.type="sine";osc.frequency.value=523.25;side.pan.value=pan;
+      gain.gain.setValueAtTime(0,t);
+      gain.gain.linearRampToValueAtTime(muted?0:0.035,t+0.035);
+      gain.gain.linearRampToValueAtTime(0,t+0.22);
+      osc.connect(gain);gain.connect(side);side.connect(ctx.destination);
+      var ended=new Promise(function(done){osc.onended=done;timer=setTimeout(done,750);});
+      osc.start(t);osc.stop(t+0.23);
+      out.textContent=muted?"已送出"+label+"聲道的靜音演練，沒有播放可聽聲音。":"已送出"+label+"聲道的測試短音。請自行確認實際輸出。";
+      await ended;
+    }catch(e){out.textContent="未完成"+label+"聲道測試：此瀏覽器或目前的音訊狀態不支援。";}
+    finally{clearTimeout(timer);if(ctx&&ctx.state!=="closed"){try{await ctx.close();}catch(_){} }busy=false;}
+  }
+  get("left").addEventListener("click",function(){return tone(-1,"左");});
+  get("right").addEventListener("click",function(){return tone(1,"右");});
 }());
 </script>
 </body>
