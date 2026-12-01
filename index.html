@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="採購 包裝 單價 總額 桌牌"><a href="#activity-pack-quote-demo">活動用品：每件較便宜，這次整筆也比較省嗎？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="表單 欄位 提示 格式 無障礙"><a href="#activity-field-help-demo">活動表單：填上內容後，欄位提示還找得到嗎？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="演練 培訓 排序 新人"><a href="#activity-practice-lineup-demo">自訂演練順序：把要練的項目排成一輪</a></li>
         <li><a href="#activity-talk-channel-demo">活動場務：三組對講同時用，頻道要怎麼分？</a></li>
@@ -1561,6 +1562,19 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-pack-quote-demo" aria-labelledby="activity-pack-quote-title">
+        <h2 id="activity-pack-quote-title">活動用品：每件較便宜，這次整筆也比較省嗎？</h2>
+        <p>有些用品只能整包買。試算同一款虛構桌牌：甲每包 12 張／90 元、乙 20 張／140 元、丙 5 張／42 元。每次只向一家採購，比較買足的整筆金額和多買幾張，不含運費或折扣。</p>
+        <form id="activity-pack-quote-form" novalidate>
+          <label for="activity-pack-quote-count">需要幾張？（1 到 120 的整數）</label>
+          <input class="field-input" id="activity-pack-quote-count" type="number" min="1" max="120" step="1" inputmode="numeric" required>
+          <button type="submit">比較整包花費</button>
+          <button type="reset">清空試算</button>
+        </form>
+        <p id="activity-pack-quote-status" role="status">可試 24、18 或 49 張，比較最低價是否會換家或並列。</p>
+        <ul id="activity-pack-quote-result" aria-label="三家整包採購方案" hidden></ul>
       </section>
 
       <section class="card section-block" id="activity-field-help-demo" aria-labelledby="activity-field-help-title">
@@ -8213,6 +8227,55 @@ function advance(previous,event){
     status.textContent=field.placeholder?'已清空。空欄提示再次可見。':'已清空。欄位名稱和格式仍在。';
   });
   render();
+})();
+</script>
+<script>
+(() => {
+  const form = document.getElementById('activity-pack-quote-form');
+  if (!form) return;
+  const count = document.getElementById('activity-pack-quote-count');
+  const status = document.getElementById('activity-pack-quote-status');
+  const result = document.getElementById('activity-pack-quote-result');
+  const initial = status.textContent;
+  const offers = [['甲',12,90],['乙',20,140],['丙',5,42]];
+  function clear() {
+    result.replaceChildren();
+    result.hidden = true;
+    count.removeAttribute('aria-invalid');
+    count.removeAttribute('aria-describedby');
+    status.textContent = initial;
+  }
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    clear();
+    const raw = count.value;
+    const n = Number(raw);
+    if (!/^[0-9]+$/.test(raw) || !Number.isInteger(n) || n < 1 || n > 120) {
+      count.setAttribute('aria-invalid','true');
+      count.setAttribute('aria-describedby', status.id);
+      status.textContent = '請輸入 1 到 120 的整數張數。';
+      count.focus();
+      return;
+    }
+    const rows = offers.map(([name, size, price]) => {
+      const packs = Math.ceil(n / size);
+      return {name, packs, units: packs * size, total: packs * price, extra: packs * size - n};
+    });
+    const bestPrice = Math.min(...rows.map(row => row.total));
+    const best = rows.filter(row => row.total === bestPrice);
+    for (const row of rows) {
+      const li = document.createElement('li');
+      const bestText = row.total === bestPrice ? '（最低價）' : '';
+      li.textContent = row.name + '：' + row.packs + ' 包，共 ' + row.units + ' 張，多買 ' + row.extra + ' 張，合計 ' + row.total + ' 元' + bestText;
+      result.append(li);
+    }
+    status.textContent = best.length === 1
+      ? best[0].name + '的整筆金額最低，共 ' + bestPrice + ' 元。'
+      : best.map(row => row.name).join('、') + '並列最低，共 ' + bestPrice + ' 元。可再比較多買的張數。';
+    result.hidden = false;
+  });
+  count.addEventListener('input', clear);
+  form.addEventListener('reset', clear);
 })();
 </script>
 </body>
