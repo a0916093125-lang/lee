@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li><a href="#activity-sound-sum-demo">共用空間裡，兩個聲源不能直接加分貝</a></li>
           <li><a href="#spoken-button-label-demo">照著畫面念按鈕，找得到嗎？</a></li>
           <li><a href="#activity-token-range-demo">兩個活動櫃檯的領取券會不會重號</a></li>
           <li><a href="#asset-filename-case-demo">活動素材打包前：檔名大小寫撞名</a></li>
@@ -1538,6 +1539,16 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-sound-sum-demo" aria-labelledby="activity-sound-sum-title">
+        <h2 id="activity-sound-sum-title">共用空間裡，兩個聲源不能直接加分貝</h2>
+        <p>場務安排入口旁的展示區，想知道多開一個聲源，對同一個聆聽位置的音量會有多少變化。這裡用兩個互不相關的虛構聲源試算，不播放音訊、不啟用麥克風，也不做噪音安全判定。</p>
+        <p>聲源甲單獨運作：50 dB。兩個讀數假設在同一位置、使用相同量測設定，不含背景聲。</p>
+        <label for="activity-sound-sum-mode">設定聲源乙</label>
+        <select class="field-input" id="activity-sound-sum-mode"><option value="off">關閉</option><option value="equal">單獨運作 50 dB</option><option value="louder">單獨運作 60 dB</option></select>
+        <button type="button" id="activity-sound-sum-run">試算同時運作的聲級</button>
+        <p id="activity-sound-sum-out" role="status">選擇聲源乙後開始試算。</p>
       </section>
 
       <section class="card section-block" id="spoken-button-label-demo" aria-labelledby="spoken-button-label-title">
@@ -7179,6 +7190,21 @@ function advance(previous,event){
     if (name.startsWith(label)) { status.textContent="包含可見文字，且放在開頭。需要補格式時，可以放在文字後面。"; return; }
     if (name.includes(label)) { status.textContent="包含可見文字，但不在開頭。建議將「"+label+"」移到最前面。"; return; }
     status.textContent="不包含可見文字。只念「"+label+"」時，與輔助名稱「"+name+"」對不上。";
+  });
+})();
+</script>
+<script>
+(() => {
+  const mode = document.getElementById("activity-sound-sum-mode");
+  const out = document.getElementById("activity-sound-sum-out");
+  const levels = new Map([["off",null],["equal",50],["louder",60]]);
+  mode.addEventListener("change",()=>{out.textContent="選擇聲源乙後開始試算。";});
+  document.getElementById("activity-sound-sum-run").addEventListener("click",()=>{
+    if(!levels.has(mode.value)) {out.textContent="找不到這個樣本。";return;}
+    const b=levels.get(mode.value);
+    if(b===null) {out.textContent="乙關閉，只有甲：50.0 dB。";return;}
+    const combined=10*Math.log10(10**(50/10)+10**(b/10));
+    out.textContent="兩個聲源合計約 "+combined.toFixed(1)+" dB，不是 "+(50+b)+" dB。比其中較大一個多約 "+(combined-Math.max(50,b)).toFixed(1)+" dB。";
   });
 })();
 </script>
