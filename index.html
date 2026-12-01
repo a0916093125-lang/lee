@@ -1320,6 +1320,7 @@
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="喇叭 聲道 聲音 播放 耳機"><a href="#speaker-check-demo">喇叭輸出自檢</a></li>
+        <li data-exercise-roles="desk" data-exercise-tags="海報 QR 掃描 連結 網址 付印"><a href="#poster-link-demo">海報付印前核對 QR 網址</a></li>
         <li data-exercise-roles="visitor desk" data-exercise-tags="時差 時區 跨日 日期 洛杉磯 夏令 線上活動"><a href="#clock-pair-demo">線上說明時間兩地日期對照</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="志工 活動 開桌 備料 前置 依賴"><a href="#prep-dependency-demo">活動服務桌開桌順序</a></li>
         <li data-exercise-roles="visitor desk" data-exercise-tags="上架 更新 新增 版本 變更 歷史"><a href="#demo-changes">兩個紀錄點間新增的功能</a></li>
@@ -1478,6 +1479,23 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="poster-link-demo" aria-labelledby="poster-link-title">
+        <h2 id="poster-link-title">海報付印前：核對 QR 網址</h2>
+        <p>印刷前若把 QR 碼貼錯，訪客可能掃到舊活動頁或別的網站。用固定虛構例子核對「掃描器解出的文字」是否就是原稿指定的網址。這裡不開相機、不解碼，也不造訪任何示範網址。</p>
+        <p>原稿指定網址：<code>https://visitor.example/maps/pickup</code></p>
+        <label for="poster-link-case">掃出來的虛構案例</label>
+        <select class="field-input" id="poster-link-case">
+          <option value="https://visitor.example/maps/pickup">新版活動頁</option>
+          <option value="https://maps.example/maps/pickup">名稱相近的其他網站</option>
+          <option value="https://visitor.example/maps/old-pickup">同網站的舊活動頁</option>
+          <option value="https://visitor.example/maps/pickup?edition=old">同一頁但帶有舊版參數</option>
+          <option value="不是完整網址">掃出內容不是完整網址</option>
+        </select>
+        <p>解碼預覽：<code id="poster-link-decoded"></code></p>
+        <button type="button" class="btn-primary" id="poster-link-run">比對原稿網址</button>
+        <p id="poster-link-status" role="status"></p>
       </section>
 
       <section class="card section-block" id="clock-pair-demo" aria-labelledby="clock-pair-title">
@@ -5379,6 +5397,24 @@
    }catch(e){context.textContent="此瀏覽器無法讀取指定時區；不以目前裝置時間代替。";}
  }
  sample.addEventListener("change",paint);zone.addEventListener("change",paint);paint();
+}());
+</script>
+<script>
+(function(){
+ const get=k=>document.getElementById("poster-link-"+k);
+ const choose=get("case"), decoded=get("decoded"), status=get("status");
+ const expected=new URL("https://visitor.example/maps/pickup");
+ function compare(input){
+   let u;
+   try{u=new URL(input);}catch(e){return "無法讀成完整網址，先不要印。";}
+   if(u.origin!==expected.origin||u.username||u.password)return "不是預定的網站或含不應出現的資訊，先不要印。";
+   if(u.pathname!==expected.pathname||u.search||u.hash)return "網站相同，但頁面或附加參數不符，請回到原稿確認。";
+   return "與這張海報的預定網址相符。正式付印前仍要另外試掃及開頁。";
+ }
+ function render(){decoded.textContent=choose.value;status.textContent="比對尚未執行。";}
+ choose.addEventListener("change",render);
+ get("run").addEventListener("click",()=>{status.textContent=compare(choose.value);});
+ render();
 }());
 </script>
 </body>
