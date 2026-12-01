@@ -1708,6 +1708,7 @@
       <div class="split-grid">
         <!-- Left: 3-Step Smart Appointment Form (Annotated for WebMCP) -->
         <div class="card">
+          <p id="demo-booking-hold" role="status">一診晚診：開放示範取號。</p>
           <form id="smart-booking-form" autocomplete="off">
             <p>此表單只能使用下方預填的虛構資料，不會建立真實掛號。</p>
             <h3 style="margin:0 0 14px; font-size:18px;">Step 1. 選擇就診主訴或快速通道</h3>
@@ -2122,6 +2123,13 @@
         <div id="facility-list"></div>
       </section>
 
+      <section class="card" aria-labelledby="demo-hold-title" style="margin-bottom:24px;">
+        <h3 id="demo-hold-title">指定時段暫停取號</h3>
+        <p>演練一診晚診暫時不收新號。其他示範時段仍可取號；既有記錄保留，不取消也不通知。重新整理會重置。</p>
+        <button type="button" class="btn-secondary" id="demo-hold-toggle" aria-pressed="false">暫停一診示範晚診</button>
+        <p id="demo-hold-status" role="status">一診晚診：開放示範取號。</p>
+      </section>
+
       <!-- Structured Patient / Encounter / DiagnosticReport Table -->
       <div class="card" style="margin-bottom:24px;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px;">
@@ -2439,6 +2447,8 @@
         room1Total: 36,
         room2Current: 19,
         room2Total: 24,
+        cancelledNumbers: {1:new Set(),2:new Set()},
+        heldSession: false,
         aiStats: {
           handled: 142,
           booked: 38,
@@ -2796,26 +2806,26 @@
       }
 
       function syncQueueReadouts() {
-        var r1Wait = Math.max(0, state.room1Total - state.room1Current);
-        var r2Wait = Math.max(0, state.room2Total - state.room2Current);
+        var r1Wait = roomWaiting(1);
+        var r2Wait = roomWaiting(2);
         var r1Mins = r1Wait * 5;
         var r2Mins = r2Wait * 5;
 
         document.getElementById('hdr-room1-no').textContent = String(state.room1Current);
         document.getElementById('hdr-room2-no').textContent = String(state.room2Current);
         document.getElementById('board-room1-current').textContent = String(state.room1Current);
-        document.getElementById('board-room1-total').textContent = String(state.room1Total);
+        document.getElementById('board-room1-total').textContent = String(activeTotal(1));
         document.getElementById('board-room1-wait').textContent = String(r1Wait);
         document.getElementById('board-room1-mins').textContent = String(r1Mins);
 
         document.getElementById('board-room2-current').textContent = String(state.room2Current);
-        document.getElementById('board-room2-total').textContent = String(state.room2Total);
+        document.getElementById('board-room2-total').textContent = String(activeTotal(2));
         document.getElementById('board-room2-wait').textContent = String(r2Wait);
         document.getElementById('board-room2-mins').textContent = String(r2Mins);
 
         document.getElementById('ctrl-room1-badge').textContent = '目前叫號 #' + state.room1Current;
         document.getElementById('ctrl-room2-badge').textContent = '目前叫號 #' + state.room2Current;
-        document.getElementById('his-kpi-total').textContent = String(state.room1Total + state.room2Total);
+        document.getElementById('his-kpi-total').textContent = String(activeTotal(1) + activeTotal(2));
 
         var selRoom = document.getElementById('my-ticket-room');
         if (selRoom && selRoom.options.length >= 2) {
@@ -3006,10 +3016,35 @@
         });
       }
 
+      var demoHoldSlot = '晚診 (18:00-21:30)｜一診 李承翰院長';
+      function roomWaiting(room, through) {
+        var current = room === 1 ? state.room1Current : state.room2Current;
+        var last = through === undefined ? (room === 1 ? state.room1Total : state.room2Total) : through;
+        var count = Math.max(0, last - current);
+        state.cancelledNumbers[room].forEach(function (n) { if (n > current && n <= last) count -= 1; });
+        return count;
+      }
+      function nextQueueNumber(room, direction) {
+        var current = room === 1 ? state.room1Current : state.room2Current;
+        var last = room === 1 ? state.room1Total : state.room2Total;
+        for (var n = current + direction; n >= 1 && n <= last; n += direction) {
+          if (!state.cancelledNumbers[room].has(n)) return n;
+        }
+        return current;
+      }
+      function activeTotal(room) {
+        return (room === 1 ? state.room1Total : state.room2Total) - state.cancelledNumbers[room].size;
+      }
+      function canCreateSample(session, room) {
+        return !(state.heldSession && room === 1 && session === demoHoldSlot);
+      }
+
       function createClinicAppointment(payload) {
-        var isRoom2 = (payload.session && payload.session.indexOf('二診') !== -1) ||
+        var isRoom2 = payload.session && /[一二]診/.test(payload.session) ? payload.session.indexOf('二診') !== -1 :
                       (payload.reason && payload.reason.indexOf('睡眠') !== -1);
         var room = isRoom2 ? 2 : 1;
+        var session = payload.session || (room === 1 ? demoHoldSlot : '晚診 (18:00-21:30)｜二診 李宥蓁主任');
+        if (!canCreateSample(session, room)) return {ok:false,reason:'slot-held'};
         if (room === 1) {
           state.room1Total += 1;
         } else {
@@ -3017,7 +3052,7 @@
         }
         var assignedNo = room === 1 ? state.room1Total : state.room2Total;
         var currentNo = room === 1 ? state.room1Current : state.room2Current;
-        var waitCount = Math.max(1, assignedNo - currentNo);
+        var waitCount = Math.max(1, roomWaiting(room, assignedNo));
         var verifyHash = 'LJ-ENT-' + fnv1aHash(payload.patientName + '|' + payload.idLast4 + '|' + assignedNo);
 
         var icdGuess = 'J30.9';
@@ -3027,7 +3062,7 @@
         else if (payload.reason.indexOf('慢箋') !== -1) icdGuess = 'Z76.0';
 
         var newRecord = {
-          id: 'ENC-' + Date.now().toString().slice(-6),
+          id: 'DEMO-' + room + '-' + assignedNo,
           seqNo: assignedNo,
           room: room,
           patientName: payload.patientName,
@@ -3051,7 +3086,7 @@
           phone: payload.phone,
           idLast4: payload.idLast4,
           date: payload.date || document.getElementById('book-date').value,
-          session: payload.session || '晚診 (18:00-21:30)｜' + (room === 1 ? '一診 李承翰院長' : '二診 李宥蓁主任'),
+          session: session,
           reason: payload.reason,
           checkinMode: newRecord.checkinMode,
           verifyHash: verifyHash
@@ -3101,15 +3136,15 @@
           allergyNote: document.getElementById('book-allergy-note').value.trim(),
           source: '官網智慧預約系統'
         });
+        if (!res.ok) { showToast('一診示範晚診已暫停新取號，請選其他示範時段。'); return; }
         showToast('掛號成功！配發' + (res.room === 1 ? '一診' : '二診') + ' #' + res.assignedNo + ' 號（本頁模擬，非真實掛號）');
       });
 
       document.getElementById('btn-copy-ticket').addEventListener('click', function () {
         var t = state.lastTicket;
-        var summary = '【李家耳鼻喉科診所預約憑證】就診人：' + t.patientName +
-          '｜診別序號：' + (t.room === 1 ? '一診' : '二診') + ' #' + t.ticketNo + ' 號' +
-          '｜時段：' + t.date + ' ' + t.session +
-          '｜主訴：' + t.reason + '｜防偽碼：' + t.verifyHash;
+        if (state.cancelledNumbers[t.room].has(t.ticketNo)) { showToast('此模擬號碼已取消，不再複製。'); return; }
+        var summary = '【模擬資料｜非真實掛號，不可做為憑證】' +
+          (t.room === 1 ? '一診' : '二診') + ' #' + t.ticketNo + ' 號｜時段：' + t.date + ' ' + t.session;
         copyTextSafe(summary, '掛號憑證文字');
       });
 
@@ -3156,12 +3191,14 @@
         for (var i = 0; i < state.records.length; i++) {
           if (state.records[i].id === recordId) {
             var removed = state.records.splice(i, 1)[0];
-            if (removed.room === 1 && state.room1Total > state.room1Current) state.room1Total -= 1;
-            if (removed.room === 2 && state.room2Total > state.room2Current) state.room2Total -= 1;
+            state.cancelledNumbers[removed.room].add(removed.seqNo);
+            if (state.lastTicket.room === removed.room && state.lastTicket.ticketNo === removed.seqNo) {
+              document.getElementById('ticket-status-pill').textContent = '這張模擬號碼已取消';
+            }
             syncQueueReadouts();
             renderLookupResults(document.getElementById('lookup-query-input').value);
             renderHisTable();
-            showToast('已取消 ' + removed.patientName + ' 之預約，名額已即時釋出回雲端 HIS');
+            showToast('已取消本分頁的模擬預約。沒有修改任何真實掛號。');
             break;
           }
         }
@@ -3186,9 +3223,7 @@
             level: 'CRITICAL_EMERGENCY',
             isRedFlag: true,
             category: airwayDanger ? '疑似急性呼吸道阻塞／會厭炎紅旗警訊' : (strokeVertigo ? '疑似中樞神經血管急症眩暈警訊' : '活動性大量鼻出血警訊'),
-            reply: '【緊急醫療安全警示】您描述的症狀屬於高風險急症紅旗徵象（' +
-              (airwayDanger ? '呼吸道受阻或急性咽喉水腫風險' : (strokeVertigo ? '中樞神經警訊' : '持續性出血風險')) +
-              '）。請勿等待一般診所門診叫號，建議立即撥打 119 或由家屬陪同前往最近之大型急救責任醫院急診室（如台北榮總、新光醫院急診）！系統已同步將您的狀況標記至本院護理師優先通報佇列。'
+            reply: '【虛構安全演練】此情境展示介面提示如何停止一般掛號。本頁沒有通知醫護、安排門診或提供診斷。'
           };
         }
 
@@ -3197,17 +3232,13 @@
             level: 'URGENT_SAME_DAY_ENT',
             isRedFlag: true,
             category: '疑似 72 小時內突發性耳聾（感音神經性聽損急症）',
-            reply: '【耳科黃金 72 小時優先分流】單側突然聽力下降伴隨耳鳴或耳悶，需高度警覺「突發性耳聾」並於黃金期內完成隔音室純音聽力檢查（PTA）。系統已為您開啟「當日耳科急症優先保留號」，並通知跟診護理師優先協助您報到，是否立即鎖定今日一診最近保留時段？',
-            offerQuickBook: {
-              reason: '急症優先分流：單側突發聽力下降與純音聽力檢查',
-              session: '晚診 (18:00-21:30)｜一診 李承翰院長'
-            }
+            reply: '【虛構安全演練】此情境不提供診斷，也不替您保留時段或通知醫護。下方按鈕只演示本分頁的模擬轉接。'
           };
         }
 
         if (/幾號|進度|等多久|人多嗎/.test(s)) {
-          var w1 = Math.max(0, state.room1Total - state.room1Current);
-          var w2 = Math.max(0, state.room2Total - state.room2Current);
+          var w1 = roomWaiting(1);
+          var w2 = roomWaiting(2);
           return {
             level: 'QUEUE_INQUIRY',
             isRedFlag: false,
@@ -3312,11 +3343,12 @@
               checkinMode: '複診＋虛擬健保卡 QR 無接觸報到',
               source: '24hr AI 語音文字接線生'
             });
+            if (!booked.ok) { showToast('一診示範晚診已暫停新取號。'); return; }
             state.aiStats.booked += 1;
             document.getElementById('stat-ai-booked').textContent = String(state.aiStats.booked);
             confirmBtn.disabled = true;
             confirmBtn.textContent = '已完成取號：' + (booked.room === 1 ? '一診' : '二診') + ' #' + booked.assignedNo + ' 號 ✓';
-            appendAiMessage('assistant', '已為您完成雲端 HIS 掛號！您的號碼為【' + (booked.room === 1 ? '一診' : '二診') + ' #' + booked.assignedNo + ' 號】（防偽檢核碼：' + booked.verifyHash + '），預估約 ' + booked.estimatedWaitMinutes + ' 分鐘後輪到您，可切換至「智慧預約與查詢」分頁查看 QR 報到憑證。');
+            appendAiMessage('assistant', '【模擬取號｜非真實掛號】' + (booked.room === 1 ? '一診' : '二診') + ' #' + booked.assignedNo + ' 號。沒有聯絡任何院所。');
           });
           card.appendChild(confirmBtn);
           row.appendChild(card);
@@ -3443,24 +3475,24 @@
       // 9. CLOUD CLINIC HIS & HL7 FHIR R4 DATABASE CONSOLE + CHARTS
       // =========================================================================
       document.getElementById('btn-room1-next').addEventListener('click', function () {
-        if (state.room1Current < state.room1Total) state.room1Current += 1;
+        state.room1Current = nextQueueNumber(1, 1);
         syncQueueReadouts();
         showToast('一診已呼叫下一號：目前看診 #' + state.room1Current + ' 號');
       });
 
       document.getElementById('btn-room1-prev').addEventListener('click', function () {
-        if (state.room1Current > 1) state.room1Current -= 1;
+        state.room1Current = nextQueueNumber(1, -1);
         syncQueueReadouts();
       });
 
       document.getElementById('btn-room2-next').addEventListener('click', function () {
-        if (state.room2Current < state.room2Total) state.room2Current += 1;
+        state.room2Current = nextQueueNumber(2, 1);
         syncQueueReadouts();
         showToast('二診已呼叫下一號：目前看診 #' + state.room2Current + ' 號');
       });
 
       document.getElementById('btn-room2-prev').addEventListener('click', function () {
-        if (state.room2Current > 1) state.room2Current -= 1;
+        state.room2Current = nextQueueNumber(2, -1);
         syncQueueReadouts();
       });
 
@@ -3473,7 +3505,9 @@
         var board = document.getElementById("missed-board-" + room);
         function canRecall() { return pending.length > 0 && pending[0] < current() && active === null; }
         function render() {
-          mark.disabled = pending.indexOf(current()) !== -1 || handled.has(current());
+          pending = pending.filter(function (n) { return !state.cancelledNumbers[room].has(n); });
+          if (active !== null && state.cancelledNumbers[room].has(active)) active = null;
+          mark.disabled = pending.indexOf(current()) !== -1 || handled.has(current()) || state.cancelledNumbers[room].has(current());
           recall.disabled = !canRecall();
           status.textContent = (pending.length ? "待回叫：" + pending.join("、") + " 號。" : "無待回叫號碼。")
             + (active !== null ? " 正在回叫 " + active + " 號。" : (pending.length && !canRecall() ? " 請先推進一般叫號。" : ""));
@@ -3482,10 +3516,11 @@
         }
         mark.addEventListener("click", function () {
           var no = current();
-          if (pending.indexOf(no) !== -1 || handled.has(no)) return;
+          if (pending.indexOf(no) !== -1 || handled.has(no) || state.cancelledNumbers[room].has(no)) return;
           pending.push(no); render();
         });
         recall.addEventListener("click", function () {
+          render();
           if (!canRecall()) return;
           active = pending.shift(); handled.add(active); render();
         });
@@ -3764,8 +3799,8 @@
             return {
               clinic: '李家耳鼻喉科診所（展示館）',
               timestamp: new Date().toISOString(),
-              room1: { doctor: '李承翰院長', currentNumber: state.room1Current, totalBooked: state.room1Total, estimatedWaitMinutes: Math.max(0, state.room1Total - state.room1Current) * 5 },
-              room2: { doctor: '李宥蓁主任', currentNumber: state.room2Current, totalBooked: state.room2Total, estimatedWaitMinutes: Math.max(0, state.room2Total - state.room2Current) * 5 }
+              room1: { doctor: '李承翰院長', currentNumber: state.room1Current, totalBooked: activeTotal(1), estimatedWaitMinutes: roomWaiting(1) * 5 },
+              room2: { doctor: '李宥蓁主任', currentNumber: state.room2Current, totalBooked: activeTotal(2), estimatedWaitMinutes: roomWaiting(2) * 5 }
             };
           }
         },
@@ -3882,8 +3917,8 @@
   var summary = document.getElementById("demo-handoff-summary");
   var status = document.getElementById("demo-handoff-status");
   var snapshot = null;
-  function counters() { return [state.room1Current, state.room1Total, state.room2Current, state.room2Total]; }
-  function line(room, called, total) { return room + "：目前叫號 " + called + "，候診估算 " + Math.max(0, total - called) + " 位。"; }
+  function counters() { return [state.room1Current, roomWaiting(1), state.room2Current, roomWaiting(2)]; }
+  function line(room, called, wait) { return room + "：目前叫號 " + called + "，候診估算 " + wait + " 位。"; }
   capture.addEventListener("click", function () {
     snapshot = counters();
     summary.textContent = line("一診", snapshot[0], snapshot[1]) + "\n" + line("二診", snapshot[2], snapshot[3]);
@@ -3904,6 +3939,14 @@
   });
 }());
 
+      document.getElementById('demo-hold-toggle').addEventListener('click', function () {
+        state.heldSession = !state.heldSession;
+        this.setAttribute('aria-pressed', String(state.heldSession));
+        this.textContent = state.heldSession ? '恢復一診示範晚診' : '暫停一診示範晚診';
+        var msg = state.heldSession ? '一診晚診：暫停新取號；既有紀錄保留。' : '一診晚診：開放示範取號。';
+        document.getElementById('demo-hold-status').textContent = msg;
+        document.getElementById('demo-booking-hold').textContent = msg;
+      });
       initBookingDate();
       updateTaipeiClock();
       setInterval(updateTaipeiClock, 30000);
