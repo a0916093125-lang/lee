@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li data-exercise-roles="visit desk" data-exercise-tags="活動 字體 字級 放大 200% 截字 換行 可及性 集合 網頁"><a href="#event-text-zoom-demo">活動指引放大後會不會被截掉</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="活動 投影 看板 雙螢幕 分頁 同步 主持 提示 本機"><a href="#event-display-sync-demo">兩個分頁同步活動看板</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="物資 手冊 移撥 在途 收訖 扣帳 庫存 活動 站點"><a href="#event-supply-transit-demo">物資移撥的在途帳</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="活動 素材 圖檔 插畫 用途 投影 公開 網站 草稿 授權 登記"><a href="#asset-use-record-demo">活動素材使用範圍核對</a></li>
@@ -1532,6 +1533,18 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="event-text-zoom-demo" aria-labelledby="event-text-zoom-title">
+        <h2 id="event-text-zoom-title">活動指引放大後會不會被截掉</h2>
+        <p>活動網頁的提示若只准排一行，訪客放大字體時可能看不到最後的集合地點。用這塊虛構資訊卡比較，不會改你的瀏覽器縮放或整站設定。</p>
+        <label for="event-text-zoom-mode">資訊卡文字設定</label>
+        <select class="field-input" id="event-text-zoom-mode"><option value="normal">原字級，固定一行</option><option value="large">兩倍字級，固定一行</option><option value="wrap">兩倍字級，允許換行</option></select>
+        <button type="button" id="event-text-zoom-run">預覽並檢查截字</button>
+        <div style="width:14rem;max-width:100%;border:1px solid currentColor;padding:0.45rem;margin:0.65rem 0">
+          <p id="event-text-zoom-card" style="margin:0;font-size:1rem;line-height:1.35;overflow:hidden;white-space:nowrap">下一場導覽請到東廳服務桌</p>
+        </div>
+        <p id="event-text-zoom-status" role="status">選擇字級與換行方式再比較。</p>
       </section>
 
       <section class="card section-block" id="event-display-sync-demo" aria-labelledby="event-display-sync-title">
@@ -6954,6 +6967,26 @@ function advance(previous,event){
     if (!channel || !labels.has(value)) return;
     current = value; send(); status.textContent = "控制分頁已送出：" + labels.get(current);
   });
+})();
+</script>
+<script>
+(() => {
+  const p="event-text-zoom-", get=k=>document.getElementById(p+k), card=get("card"), status=get("status"), mode=get("mode");
+  const presets=new Map([["normal",["1rem","nowrap"]],["large",["2rem","nowrap"]],["wrap",["2rem","normal"]]]);
+  let ran=false;
+  function report() {
+    status.textContent=card.scrollWidth>card.clientWidth+1
+      ? "這個版面截掉了文字：預覽可見寬 " + card.clientWidth + " px，內容需要 " + card.scrollWidth + " px。"
+      : "這個預覽沒有截字：集合地點是東廳服務桌。";
+  }
+  mode.addEventListener("change",()=>{ran=false; status.textContent="設定已改，請重新預覽。";});
+  get("run").addEventListener("click",()=>{
+    const preset=presets.get(mode.value);
+    if(!preset){ran=false;status.textContent="找不到這個預覽設定。";return;}
+    [card.style.fontSize,card.style.whiteSpace]=preset;
+    ran=true;report();
+  });
+  window.addEventListener("resize",()=>{if(ran) report();});
 })();
 </script>
 </body>
