@@ -1462,6 +1462,19 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="sign-contrast-demo" aria-labelledby="sign-contrast-title">
+        <h2 id="sign-contrast-title">電子指示牌配色檢查</h2>
+        <p>做電子指示牌時，先檢查底色和文字能不能拉開明暗。只預覽「請至櫃檯」這句虛構示範，使用不透明的六位色碼，不會更改候診看板。</p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;">
+          <div><label for="sign-contrast-fg" style="display:block;">文字色碼</label><input id="sign-contrast-fg" class="field-input" value="#767676" maxlength="7" size="9" autocomplete="off" spellcheck="false"></div>
+          <div><label for="sign-contrast-bg" style="display:block;">背景色碼</label><input id="sign-contrast-bg" class="field-input" value="#FFFFFF" maxlength="7" size="9" autocomplete="off" spellcheck="false"></div>
+          <button id="sign-contrast-run" class="btn-primary" type="button">試算文字對比</button>
+        </div>
+        <p id="sign-contrast-status" role="status">輸入像 #123456 的色碼再試算。</p>
+        <div id="sign-contrast-sample" hidden aria-hidden="true" style="padding:14px;border:1px solid #64748b;border-radius:8px;font-size:1.25rem;font-weight:700;">請至櫃檯</div>
+        <p style="font-size:.95rem;">參考 <a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html">W3C 文字對比門檻</a>：一般文字 4.5:1、大字 3:1。這裡只量兩個顏色；不等於現場螢幕、字級或整站無障礙驗收。</p>
+      </section>
+
       <section class="card section-block" id="desk-timing-demo" aria-labelledby="desk-timing-title">
         <h2 id="desk-timing-title">櫃檯流程耗時拆解</h2>
         <p>總耗時相同，卡住的地方可能不同。用虛構的文件領取演練拆出等候、櫃檯作業和交付等候，只看這一次，不能外推成平均或承諾服務時間。</p>
@@ -4914,6 +4927,30 @@
       item.textContent=label+"： "+clock(r.t[i])+"～"+clock(r.t[i+1])+"（"+r.delta[i]+" 分鐘）";
       list.appendChild(item);
     });
+  });
+}());
+</script>
+<script>
+(function(){
+  "use strict";
+  var get=function(k){return document.getElementById("sign-contrast-"+k);};
+  var fg=get("fg"),bg=get("bg"),sample=get("sample"),status=get("status");
+  function lum(c){
+    var a=[1,3,5].map(function(i){
+      var v=parseInt(c.slice(i,i+2),16)/255;
+      return v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2.4);
+    });
+    return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2];
+  }
+  function reset(t){sample.hidden=true;sample.style.color="";sample.style.backgroundColor="";status.textContent=t;}
+  [fg,bg].forEach(function(e){e.addEventListener("input",function(){reset("色碼已變更，請重新試算。");});});
+  get("run").addEventListener("click",function(){
+    var a=fg.value.trim(),b=bg.value.trim(),valid=/^#[0-9a-f]{6}$/i;
+    if(!valid.test(a)||!valid.test(b)){reset("請輸入兩個六位色碼，例如 #123456；不接受透明色。");return;}
+    var x=lum(a),y=lum(b),r=(Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);
+    var display=(Math.floor(r*100)/100).toFixed(2);
+    status.textContent="對比約 "+display+":1。"+(r>=4.5?"達一般文字門檻。":r>=3?"只達大字門檻；一般文字不足。":"一般文字與大字門檻均未達。");
+    sample.style.color=a;sample.style.backgroundColor=b;sample.hidden=false;
   });
 }());
 </script>
