@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li><a href="#supply-box-tare-demo">活動物資：換箱後重新扣空箱重</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="活動 手冊 雙面 列印 長邊 短邊 翻頁 背面 印反"><a href="#duplex-binding-proof-demo">雙面活動手冊的翻面方向</a></li>
           <li data-exercise-roles="visit desk" data-exercise-tags="活動 字體 字級 放大 200% 截字 換行 可及性 集合 網頁"><a href="#event-text-zoom-demo">活動指引放大後會不會被截掉</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="活動 投影 看板 雙螢幕 分頁 同步 主持 提示 本機"><a href="#event-display-sync-demo">兩個分頁同步活動看板</a></li>
@@ -1534,6 +1535,16 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="supply-box-tare-demo" aria-labelledby="supply-box-tare-title">
+        <h2 id="supply-box-tare-title">活動物資：換箱後重新扣空箱重</h2>
+        <p>場務想記的是物資淨重，不是連箱一起的重量。這兩箱裝了同一批虛構物資，但空箱重量不同。試著換箱，看看為什麼不能沿用上次扣掉的重量。</p>
+        <label for="supply-box-tare-case">展示用容器</label>
+        <select class="field-input" id="supply-box-tare-case"><option value="thin">薄紙箱</option><option value="solid">硬塑膠箱</option></select>
+        <button type="button" id="supply-box-tare-capture">取空箱重（去皮）</button>
+        <button type="button" id="supply-box-tare-weigh">秤裝箱後的重量</button>
+        <p id="supply-box-tare-output" role="status">先取空箱重，再秤整箱。所有重量都是示意，不連接實體秤。</p>
       </section>
 
       <section class="card section-block" id="duplex-binding-proof-demo" aria-labelledby="duplex-binding-proof-title">
@@ -7016,6 +7027,41 @@ function advance(previous,event){
   }
   mode.addEventListener("change",()=>{back=false;draw();});
   flip.addEventListener("click",()=>{if(!allowed.has(mode.value)){status.textContent="找不到這組翻面設定。";return;} back=!back;draw();});
+})();
+</script>
+<script>
+(() => {
+  const box = document.getElementById("supply-box-tare-case");
+  const capture = document.getElementById("supply-box-tare-capture");
+  const weigh = document.getElementById("supply-box-tare-weigh");
+  const output = document.getElementById("supply-box-tare-output");
+  const cases = new Map([["thin",620],["solid",1480]]);
+  const material = 3840;
+  let tare = null;
+  const kg = g => (g / 1000).toFixed(2) + " 公斤";
+  box.addEventListener("change", () => {
+    if (tare) tare.valid = false;
+    output.textContent = "已換箱。舊空箱重不能沿用，請重新取空箱重。";
+  });
+  capture.addEventListener("click", () => {
+    if (!cases.has(box.value)) { tare = null; output.textContent = "不支援這個展示箱。"; return; }
+    tare = {box: box.value, grams: cases.get(box.value), valid: true};
+    output.textContent = "已取得目前空箱重 " + kg(tare.grams) + "。可以秤整箱了。";
+  });
+  weigh.addEventListener("click", () => {
+    if (!cases.has(box.value)) { output.textContent = "不支援這個展示箱。"; return; }
+    const gross = material + cases.get(box.value);
+    if (!tare) { output.textContent = "整箱重 " + kg(gross) + "。還沒有空箱重，不能報淨重。"; return; }
+    if (!tare.valid && tare.box === box.value) {
+      output.textContent = "整箱重 " + kg(gross) + "。已切換過容器，請重新取空箱重後再報淨重。";
+      return;
+    }
+    if (tare.box !== box.value) {
+      output.textContent = "整箱重 " + kg(gross) + "。若錯扣舊箱會算成 " + kg(gross-tare.grams) + "，這不是淨重。請重新取空箱重。";
+      return;
+    }
+    output.textContent = "整箱重 " + kg(gross) + " − 空箱重 " + kg(tare.grams) + " ＝ 物資淨重 " + kg(gross-tare.grams) + "。";
+  });
 })();
 </script>
 </body>
