@@ -1337,6 +1337,20 @@
         <ul id="feedback-summary" hidden style="padding-inline-start:24px;"></ul>
       </section>
 
+      <section class="card section-block" id="desk-phrase" aria-labelledby="phrase-title">
+        <h2 id="phrase-title">雙語櫃檯溝通卡</h2>
+        <p>不知道怎麼開口，可以選情境，把中英雙語大字卡給對方看。可切換訪客提問或櫃檯回覆。不用輸入姓名，也不會傳送訊息。</p>
+        <label for="phrase-topic" style="display:block;">選擇行政情境</label>
+        <select id="phrase-topic" class="field-input" style="max-width:340px;">
+          <option value="checkin">詢問報到</option>
+          <option value="repeat">請求重複或書寫</option>
+          <option value="seat">確認候診位置</option>
+          <option value="stepfree">詢問無階梯通道</option>
+        </select>
+        <div class="hero-cta-row" style="margin-top:10px;">
+          <button id="phrase-open" type="button" class="btn-primary" aria-haspopup="dialog">顯示雙語卡</button>
+        </div>
+      </section>
       <!-- Specialty & Symptom Explorer (AEO Answer Blocks + Direct Booking Link) -->
       <section class="section-block" id="specialties-section">
         <div class="section-header">
@@ -4313,6 +4327,42 @@
   next.addEventListener("click",function(){if (!waiting || received >= batch) return; waiting = false; draw(); select.focus();});
   reset.addEventListener("click",function(){counts = [0,0,0,0]; received = 0; waiting = false; select.value = ""; draw(); select.focus();});
   draw();
+}());
+</script>
+  <dialog id="phrase-modal" aria-labelledby="phrase-modal-title" style="box-sizing:border-box;width:min(calc(100% - 16px),700px);max-height:calc(100% - 16px);border-radius:16px;padding:clamp(12px,4vw,32px);border:1px solid var(--border-subtle);color:var(--text-primary);background:var(--bg-surface);">
+    <p style="margin:0;">行政溝通示範 · 非醫療翻譯</p>
+    <h2 id="phrase-modal-title" style="margin:4px 0 8px;">雙語溝通卡</h2>
+    <div role="status">
+      <p id="phrase-role" style="margin:12px 0 4px;font-weight:700;"></p>
+      <p id="phrase-zh" lang="zh-Hant-TW" style="font-weight:700;line-height:1.4;font-size:clamp(24px,5vw,39px);margin:4px 0;"></p>
+      <p id="phrase-en" lang="en" style="line-height:1.4;font-size:clamp(23px,4vw,34px);margin:4px 0 16px;"></p>
+    </div>
+    <div class="hero-cta-row">
+      <button class="btn-secondary" type="button" id="phrase-switch" autofocus>顯示櫃檯回覆</button>
+      <form method="dialog"><button class="btn-secondary" type="submit">關閉雙語卡</button></form>
+    </div>
+  </dialog>
+  <style>#phrase-modal::backdrop { background: #081120e0; }</style>
+<script>
+(function(){
+  "use strict";
+  var get = function(id){return document.getElementById("phrase-" + id);};
+  var rows = [["checkin","詢問報到","請問我在哪裡報到？","Where should I check in?","請先到櫃檯報到。","Please check in at the front desk."],["repeat","請求重複或書寫","可以請您慢一點說，或把它寫下來嗎？","Could you say that more slowly or write it down?","可以，我會把重點寫下來。","Of course. I’ll write down the main points."],["seat","確認候診位置","我應該在哪裡等候？","Where should I wait?","請在候診區等候，留意叫號看板。","Please wait in the waiting area and watch the number display."],["stepfree","詢問無階梯通道","請問有不用走樓梯的通道嗎？","Is there a step-free route?","我先確認哪條通道可以使用。","Let me check which route is available."]];
+  var launcher = get("open"), dialog = get("modal"), showOther = get("switch"), current = null, reply = false;
+  function draw(){
+    get("role").textContent = reply ? "櫃檯回覆 · Staff reply" : "訪客提問 · Visitor request";
+    get("zh").textContent = current[reply ? 4 : 2];
+    get("en").textContent = current[reply ? 5 : 3];
+    showOther.textContent = reply ? "返回訪客提問" : "顯示櫃檯回覆";
+  }
+  launcher.addEventListener("click",function(){
+    if (dialog.open) return;
+    current = rows.find(function(row){return row[0] === get("topic").value;});
+    if (!current) return;
+    reply = false; draw(); dialog.showModal();
+  });
+  showOther.addEventListener("click",function(){if (!dialog.open || !current) return; reply = !reply; draw();});
+  dialog.addEventListener("close",function(){launcher.focus();});
 }());
 </script>
 </body>
