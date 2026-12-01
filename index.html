@@ -1365,6 +1365,20 @@
         <p id="slot-swap-status" role="status">尚未改期。</p>
       </section>
 
+      <section class="card section-block" id="desk-loan-demo" aria-labelledby="desk-loan-title">
+        <h2 id="desk-loan-title">櫃檯借用品歸還演練</h2>
+        <p>用借用單號追蹤共用物品，換班時可看出已到期但未歸還的品項。全程虛構，不登記借用人、不保留資料。</p>
+        <p>演練時間：<strong id="desk-loan-clock">09:00</strong>。每張示範單借用 30 分鐘。</p>
+        <label for="desk-loan-item">借用物品</label>
+        <select id="desk-loan-item" class="field-input"><option value="umbrella">公用雨傘</option><option value="magnifier">大字閱讀放大板</option></select>
+        <div class="hero-cta-row" style="margin:12px 0;flex-wrap:wrap;">
+          <button type="button" class="btn-primary" id="desk-loan-out">登記示範借出</button>
+          <button type="button" class="btn-secondary" id="desk-loan-time">時間往後 15 分鐘</button>
+        </div>
+        <p id="desk-loan-status" role="status">目前沒有借用單。</p>
+        <ul id="desk-loan-list" aria-label="示範借用單及歸還狀態"></ul>
+      </section>
+
       <section class="card section-block" id="property-demo" aria-labelledby="property-title">
         <h2 id="property-title">失物協尋演練</h2>
         <p>比對虛構失物。先用物品、位置及顏色縮小範圍；結果只表示待核對，不代表可領取。此示範沒有真實物品、身分資料或聯絡表單。</p>
@@ -4479,6 +4493,47 @@
     booked=target;current.textContent=labels[booked];
     status.textContent="演練改期完成，現僅保留 "+labels[booked]+"。沒有修改任何真實掛號。";
   });
+}());
+</script>
+<script>
+(function(){
+  "use strict";
+  var get=function(k){return document.getElementById("desk-loan-"+k);};
+  var now=540, rows=[], seq=0, available={umbrella:"公用雨傘",magnifier:"大字閱讀放大板"};
+  var list=get("list"), status=get("status"), item=get("item");
+  function clock(n){return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");}
+  function draw(){
+    get("clock").textContent=clock(now);
+    get("time").disabled=now>=22*60;
+    list.replaceChildren();
+    rows.slice().sort(function(a,b){return Number(a.back)-Number(b.back)||a.due-b.due||a.id-b.id;}).forEach(function(row){
+      var line=document.createElement("li");
+      line.textContent="借-"+row.id+"｜"+available[row.code]+"｜"+clock(row.due)+" 到期｜"+(row.back?"已歸還":now>=row.due?"已到期未還":"借用中");
+      if(!row.back){
+        var button=document.createElement("button");button.type="button";button.className="btn-secondary";button.style.margin="4px";
+        button.textContent="確認歸還 借-"+row.id;
+        button.addEventListener("click",function(){
+          if(row.back)return;
+          row.back=true;draw();status.textContent="借-"+row.id+" 已歸還，可以再次借出。";get("out").focus();
+        });
+        line.appendChild(button);
+      }
+      list.appendChild(line);
+    });
+  }
+  get("out").addEventListener("click",function(){
+    var code=item.value;
+    if(!Object.prototype.hasOwnProperty.call(available,code))return;
+    if(rows.some(function(r){return r.code===code&&!r.back;})){status.textContent="此物品尚未歸還，不能重複借出。";return;}
+    if(rows.length>=12){status.textContent="已完成 12 筆示範。可歸還現有物品，或重新整理開始新的一輪。";return;}
+    rows.push({id:++seq,code:code,due:now+30,back:false});draw();status.textContent="借-"+seq+" 已借出。";
+  });
+  get("time").addEventListener("click",function(){
+    if(now>=22*60)return;now+=15;draw();
+    var due=rows.filter(function(r){return !r.back&&now>=r.due;}).length;
+    status.textContent=clock(now)+"｜已到期未還 "+due+" 件。";
+  });
+  draw();
 }());
 </script>
 </body>
