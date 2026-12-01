@@ -1462,6 +1462,26 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="kiosk-session-demo" aria-labelledby="kiosk-session-title">
+        <style>#kiosk-session-demo [hidden]{display:none !important;}</style>
+        <h2 id="kiosk-session-title">共用查詢機：離席清除演練</h2>
+        <p>共用平板不能把上一位訪客選的內容留給下一位。這個區塊只使用虛構選項，不讀其他工具、不輸入個資，也不儲存使用紀錄。</p>
+        <button type="button" class="btn-primary" id="kiosk-session-start" aria-controls="kiosk-session-panel">開始新一輪查詢</button>
+        <div id="kiosk-session-panel" hidden style="margin-top:12px;">
+          <p>30 秒沒有操作這個區塊就會清除這次選擇。想多看一下可以延長。</p>
+          <label for="kiosk-session-choice">選擇一項示範資訊</label>
+          <select class="field-input" id="kiosk-session-choice">
+            <option value="">請選擇</option><option value="desk">文件領取處</option><option value="water">飲水區</option>
+          </select>
+          <p id="kiosk-session-result" role="status"></p>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <button type="button" class="btn-secondary" id="kiosk-session-extend">延長 30 秒</button>
+            <button type="button" class="btn-primary" id="kiosk-session-end">結束並清除此區選擇</button>
+          </div>
+        </div>
+        <p id="kiosk-session-status" role="status">查詢機待用。</p>
+      </section>
+
       <section class="card section-block" id="property-demo" aria-labelledby="property-title">
         <h2 id="property-title">失物協尋演練</h2>
         <p>比對虛構失物。先用物品、位置及顏色縮小範圍；結果只表示待核對，不代表可領取。此示範沒有真實物品、身分資料或聯絡表單。</p>
@@ -4810,6 +4830,46 @@
   }
   [date,time].forEach(function(x){x.addEventListener("change",function(){out.textContent="條件已更新，請重新查詢。";});});
   get("check").addEventListener("click",function(){out.textContent=lookup(date.value,time.value);});
+}());
+</script>
+<script>
+(function(){
+  "use strict";
+  var get=function(k){return document.getElementById("kiosk-session-"+k);};
+  var start=get("start"),panel=get("panel"),choice=get("choice"),out=get("result"),status=get("status");
+  var deadline=0,timer=null,span=30000;
+  function finish(message,focus){
+    if(timer!==null){clearTimeout(timer);timer=null;}
+    deadline=0;choice.value="";out.textContent="";panel.hidden=true;start.hidden=false;status.textContent=message;
+    if(focus)start.focus();
+  }
+  function check(){
+    if(!deadline)return false;
+    if(Date.now()<deadline)return true;
+    finish("已因閒置清除。下一位訪客可以開始新查詢。",panel.contains(document.activeElement)&&!document.hidden);
+    return false;
+  }
+  function renew(){if(timer!==null)clearTimeout(timer);deadline=Date.now()+span;timer=setTimeout(function(){if(check())timer=setTimeout(check,Math.max(1,deadline-Date.now()));},span);}
+  start.addEventListener("click",function(){
+    if(check())return;
+    choice.value="";out.textContent="";panel.hidden=false;start.hidden=true;
+    status.textContent="查詢已開始。";renew();choice.focus();
+  });
+  choice.addEventListener("change",function(){
+    if(!check())return;
+    out.textContent=choice.value==="desk"?"示範：文件領取處在右側櫃檯。":choice.value==="water"?"示範：飲水區在入口旁。":"";
+    status.textContent="查詢進行中。";renew();
+  });
+  get("extend").addEventListener("click",function(){
+    if(!check())return;
+    renew();status.textContent="已重設為 30 秒。";
+  });
+  get("end").addEventListener("click",function(){
+    if(!check())return;
+    finish("已清除這次選擇。下一位訪客可以開始新查詢。",true);
+  });
+  document.addEventListener("visibilitychange",check);
+  window.addEventListener("pagehide",function(){if(deadline)finish("已清除這次選擇。",false);});
 }());
 </script>
 </body>
