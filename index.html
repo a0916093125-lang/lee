@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="表單 欄位 提示 格式 無障礙"><a href="#activity-field-help-demo">活動表單：填上內容後，欄位提示還找得到嗎？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="演練 培訓 排序 新人"><a href="#activity-practice-lineup-demo">自訂演練順序：把要練的項目排成一輪</a></li>
         <li><a href="#activity-talk-channel-demo">活動場務：三組對講同時用，頻道要怎麼分？</a></li>
         <li><a href="#activity-photo-print-res-demo">活動照片：這張圖放大印，像素還夠嗎？</a></li>
@@ -1560,6 +1561,21 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-field-help-demo" aria-labelledby="activity-field-help-title">
+        <h2 id="activity-field-help-title">活動表單：填上內容後，欄位提示還找得到嗎？</h2>
+        <p>活動編輯常把格式寫進空欄內。一旦有值，空欄提示就消失。用固定的虛構展台代碼比較三種寫法，不接受輸入、不送出任何表單。</p>
+        <label for="activity-field-help-case">選擇範例寫法</label>
+        <select class="field-input" id="activity-field-help-case">
+          <option value="placeholder">空欄提示同時當名稱與格式</option>
+          <option value="label">有欄位名稱，格式只寫在空欄內</option>
+          <option value="persistent">欄位名稱和格式都在欄外</option>
+        </select>
+        <div id="activity-field-help-preview" style="margin-block:12px"></div>
+        <button type="button" id="activity-field-help-fill">填入虛構代碼</button>
+        <button type="button" id="activity-field-help-clear">清空虛構代碼</button>
+        <p id="activity-field-help-status" role="status">按「填入虛構代碼」觀察差異。</p>
       </section>
 
       <section class="card section-block" id="activity-practice-lineup-demo" aria-labelledby="activity-practice-lineup-title">
@@ -8149,6 +8165,54 @@ function advance(previous,event){
     if (remove.disabled) pick.focus();
   });
   render('');
+})();
+</script>
+<script>
+(() => {
+  const id = 'activity-field-help', by = s => document.getElementById(id + '-' + s);
+  const [mode,preview,fill,clear,status] = ['case','preview','fill','clear','status'].map(by);
+  if ([mode,preview,fill,clear,status].some(x=>!x)) return;
+  let field;
+  function render() {
+    preview.replaceChildren();
+    const choice=mode.value;
+    if (!['placeholder','label','persistent'].includes(choice)) {
+      field=null; fill.disabled=true; clear.disabled=true; status.textContent='請選擇有效寫法。'; return;
+    }
+    fill.disabled=false; clear.disabled=false;
+    field=document.createElement('input');
+    field.type='text'; field.id=id+'-example'; field.className='field-input'; field.readOnly=true;
+    field.style.width='min(100%, 22rem)';
+    if (choice!=='placeholder') {
+      const label=document.createElement('label');
+      label.htmlFor=field.id; label.textContent='展台代碼'; label.style.display='block';
+      preview.appendChild(label);
+    }
+    if (choice==='persistent') {
+      const help=document.createElement('p');
+      help.id=id+'-format'; help.textContent='格式：1 個英文字母、連字號、2 個數字，例如 A-07。';
+      field.setAttribute('aria-describedby',help.id);
+      preview.appendChild(field); preview.appendChild(help);
+    } else {
+      field.placeholder=choice==='placeholder'?'展台代碼（例 A-07）':'格式示例：A-07';
+      preview.appendChild(field);
+    }
+    status.textContent='欄位目前為空，按「填入虛構代碼」觀察差異。';
+  }
+  mode.addEventListener('change',render);
+  fill.addEventListener('click',()=>{
+    if (!field) return;
+    field.value='B-02';
+    status.textContent=mode.value==='placeholder'?'填入後，欄位名稱和格式提示都不見了。'
+      :mode.value==='label'?'填入後，欄位名稱仍在，但格式提示不見了。'
+      :'填入後，欄位名稱與格式仍可見，且格式提示有連到欄位。';
+  });
+  clear.addEventListener('click',()=>{
+    if (!field) return;
+    field.value='';
+    status.textContent=field.placeholder?'已清空。空欄提示再次可見。':'已清空。欄位名稱和格式仍在。';
+  });
+  render();
 })();
 </script>
 </body>
