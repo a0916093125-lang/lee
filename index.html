@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li><a href="#spoken-button-label-demo">照著畫面念按鈕，找得到嗎？</a></li>
           <li><a href="#activity-token-range-demo">兩個活動櫃檯的領取券會不會重號</a></li>
           <li><a href="#asset-filename-case-demo">活動素材打包前：檔名大小寫撞名</a></li>
           <li><a href="#supply-box-tare-demo">活動物資：換箱後重新扣空箱重</a></li>
@@ -1537,6 +1538,17 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="spoken-button-label-demo" aria-labelledby="spoken-button-label-title">
+        <h2 id="spoken-button-label-title">照著畫面念按鈕，找得到嗎？</h2>
+        <p>使用語音控制的訪客，可能會照畫面念「點擊 領取活動地圖」。若按鈕提供給輔助工具的名稱完全不同，照念就可能找不到。這裡只比對虛構按鈕的文字，不開啟麥克風，也不真的執行指令。</p>
+        <p>畫面上的按鈕文字：<strong>領取活動地圖</strong></p>
+        <label for="spoken-button-label-sample">提供給輔助工具的名稱</label>
+        <select class="field-input" id="spoken-button-label-sample"><option value="different">下載手冊</option><option value="exact">領取活動地圖</option><option value="leading">領取活動地圖（PDF）</option><option value="contained">PDF：領取活動地圖</option></select>
+        <button type="button" id="spoken-button-label-run">比對看得見的文字</button>
+        <p id="spoken-button-label-output" role="status">選好名稱後開始比對。</p>
+        <p>這只是名稱比對，不是語音辨識測試，也不代表整個網站無障礙合格。</p>
       </section>
 
       <section class="card section-block" id="activity-token-range-demo" aria-labelledby="activity-token-range-title">
@@ -7150,6 +7162,23 @@ function advance(previous,event){
     if(end < start) { out.textContent="這兩捆沒有重號。入口桌最後一張 A-120，體驗桌第一張 A-121。"; return; }
     const shared = start === end ? "A-" + start : "A-" + start + " 到 A-" + end;
     out.textContent="有 " + (end-start+1) + " 張券號重複：" + shared + "。先不要一起發。";
+  });
+})();
+</script>
+<script>
+(() => {
+  const sel = document.getElementById("spoken-button-label-sample");
+  const status = document.getElementById("spoken-button-label-output");
+  const label = "領取活動地圖";
+  const rows = new Map([["different","下載手冊"],["exact",label],["leading",label+"（PDF）"],["contained","PDF："+label]]);
+  sel.addEventListener("change",()=>{status.textContent="選好名稱後開始比對。";});
+  document.getElementById("spoken-button-label-run").addEventListener("click",()=>{
+    const name = rows.get(sel.value);
+    if (!name) { status.textContent="找不到這個展示名稱。"; return; }
+    if (name === label) { status.textContent="完全相同：畫面與輔助名稱都是「"+label+"」。"; return; }
+    if (name.startsWith(label)) { status.textContent="包含可見文字，且放在開頭。需要補格式時，可以放在文字後面。"; return; }
+    if (name.includes(label)) { status.textContent="包含可見文字，但不在開頭。建議將「"+label+"」移到最前面。"; return; }
+    status.textContent="不包含可見文字。只念「"+label+"」時，與輔助名稱「"+name+"」對不上。";
   });
 })();
 </script>
