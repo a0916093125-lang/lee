@@ -1320,7 +1320,8 @@
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="喇叭 聲道 聲音 播放 耳機"><a href="#speaker-check-demo">喇叭輸出自檢</a></li>
-        <li data-exercise-roles="desk" data-exercise-tags="字幕 短片 影音 重疊 時間軸 閱讀"><a href="#caption-timeline-demo">活動短片字幕時間軸</a></li>
+        <li data-exercise-roles="desk" data-exercise-tags="中英 翻譯 公告 日期 入口 雙語 版本"><a href="#edition-parity-demo">雙語活動公告欄位核對</a></li>
+          <li data-exercise-roles="desk" data-exercise-tags="字幕 短片 影音 重疊 時間軸 閱讀"><a href="#caption-timeline-demo">活動短片字幕時間軸</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="志工 排站 缺人 技能 活動 人力"><a href="#volunteer-cover-demo">活動志工分站試排</a></li>
           <li data-exercise-roles="visitor desk" data-exercise-tags="斷線 更新 舊資料 來源中斷 快取 資訊桌"><a href="#public-freshness-demo">公開資訊斷線時的顯示方式</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="封面 裁切 構圖 手機 圖片 宣傳"><a href="#banner-crop-demo">活動封面手機裁切預覽</a></li>
@@ -1484,6 +1485,27 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="edition-parity-demo" aria-labelledby="edition-parity-title">
+        <h2 id="edition-parity-title">雙語活動公告：發出前核對日期和地點</h2>
+        <p>中文公告改了，英文版可能還留著舊日期或遺漏入口。這裡核對四個虛構公告的結構化欄位。欄位一致不代表翻譯已審過，不會發布公告。</p>
+        <label for="edition-parity-case">英文草稿情境</label>
+        <select class="field-input" id="edition-parity-case">
+          <option value="same">完整且與中文版相同</option>
+          <option value="date">沿用舊日期</option>
+          <option value="missing">未填入口</option>
+          <option value="moved">新日期，但時間與服務桌還沒改</option>
+        </select>
+        <button type="button" id="edition-parity-run">核對中英欄位</button>
+        <p id="edition-parity-status" role="status">尚未核對本版。</p>
+        <div style="overflow-x:auto">
+          <table id="edition-parity-table" hidden>
+            <caption>虛構開放日公告的核對結果</caption>
+            <thead><tr><th scope="col">欄位</th><th scope="col">中文參考</th><th scope="col" lang="en">English draft</th><th scope="col">核對</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
       </section>
 
       <section class="card section-block" id="caption-timeline-demo" aria-labelledby="caption-timeline-title">
@@ -5672,6 +5694,40 @@ function advance(previous,event){
  sel.addEventListener("change",()=>{result.textContent="尚未檢查本版字幕。";preview();});
  get("run").addEventListener("click",()=>{const issues=check(source());result.textContent=issues===null?"請選擇固定的字幕版本。":issues.length?issues.join("；")+"。":"符合這個示範的時間規則：沒有重疊，每句至少 2 秒。";});
  preview();
+}());
+</script>
+
+<script>
+(function(){
+ const schema=[
+  ["date","日期","2027-02-06","2 月 6 日","Feb 6"],
+  ["time","台灣時間","14:30","14:30","14:30 (Taipei time)"],
+  ["entrance","入口","east","東門","East Entrance"],
+  ["desk","服務桌","lobby","一樓大廳","Ground-floor lobby"]
+ ];
+ const samples={same:{},date:{date:["2027-01-30","Jan 30"]},missing:{entrance:null},moved:{time:["13:30","13:30 (Taipei time)"],desk:["annex","Annex desk"]}};
+ function review(key){if(!Object.hasOwn(samples,key))return null;
+  const changed=samples[key];
+  return schema.map(([id,name,expected,zh,en])=>{
+   const item=Object.hasOwn(changed,id)?changed[id]:[expected,en];
+   return {id,name,zh,en:item?item[1]:"未填",state:!item?"必填缺漏":item[0]!==expected?"內容不一致":"一致"};
+  });
+ }
+ const get=id=>document.getElementById("edition-parity-"+id),sel=get("case"),status=get("status"),table=get("table"),body=table.querySelector("tbody");
+ function clear(){table.hidden=true;body.replaceChildren();}
+ sel.addEventListener("change",()=>{clear();status.textContent="尚未核對本版。";});
+ get("run").addEventListener("click",()=>{
+  clear();const rows=review(sel.value);
+  if(!rows){status.textContent="請選擇可用的固定草稿。";return;}
+  rows.forEach(row=>{
+   const tr=document.createElement("tr");
+   [row.name,row.zh,row.en,row.state].forEach((val,i)=>{const cell=document.createElement(i===0?"th":"td");if(i===0)cell.scope="row";if(i===2&&row.en!=="未填")cell.lang="en";cell.textContent=val;tr.appendChild(cell);});
+   body.appendChild(tr);
+  });
+  const issues=rows.filter(r=>r.state!=="一致");
+  status.textContent=issues.length?"先不要發布。有 "+issues.length+" 個欄位要處理："+issues.map(r=>r.name+"（"+r.state+"）").join("、")+"。":"4 個欄位一致，下一步請人工核對其餘譯文。";
+  table.hidden=false;
+ });
 }());
 </script>
 </body>
