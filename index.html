@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li><a href="#event-summary-small-group-demo">少數組別不顯示，還能從總數算回來嗎？</a></li>
           <li><a href="#activity-relative-link-demo">活動頁搬到目錄裡，地圖連結還會到對的地方嗎？</a></li>
           <li><a href="#activity-quantity-locale-demo">清冊寫 1,200，究竟是多少張？</a></li>
           <li><a href="#activity-timelapse-storage-demo">縮時拍攝前，記憶卡還夠嗎？</a></li>
@@ -1543,6 +1544,17 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="event-summary-small-group-demo" aria-labelledby="event-summary-small-group-title">
+        <h2 id="event-summary-small-group-title">少數組別不顯示，還能從總數算回來嗎？</h2>
+        <p>活動報表有上午和下午兩組。若只把其中一組藏起來，但仍公開另一組和總數，讀者可能用減法還原。以下只用虛構人數，不會發佈實際報表。</p>
+        <label for="event-summary-small-group-mode">公開報表的欄位選擇</label>
+        <select class="field-input" id="event-summary-small-group-mode"><option value="one">隱藏上午，保留下午與總數</option><option value="total">只顯示總數</option><option value="no-total">顯示下午，不顯示總數</option></select>
+        <button type="button" id="event-summary-small-group-run">檢查公開數字能否算回</button>
+        <p id="event-summary-small-group-sample">選擇後才顯示報表範例。</p>
+        <p id="event-summary-small-group-out" role="status">選一種欄位組合後按檢查。</p>
+        <p>只檢查這張表是否能直接用減法推回人數。實際公開前仍要比較同時發布的其他報表。</p>
       </section>
 
       <section class="card section-block" id="activity-relative-link-demo" aria-labelledby="activity-relative-link-title">
@@ -7319,6 +7331,21 @@ function advance(previous,event){
     const resolved=new URL(paths.get(m.value),"https://event.example.invalid/clinic/events/guide.html").pathname;
     if(resolved==="/clinic/maps/desk.html"){out.textContent="解析成 "+resolved+"，符合預期地圖路徑。";return;}
     out.textContent="解析成 "+resolved+"，不是預期地圖。"+(m.value==="root"?"從網域根目錄開始，少了 /clinic。":"留在 /clinic/events 目錄，多走了一層。");
+  });
+})();
+</script>
+<script>
+(() => {
+  const get=id=>document.getElementById("event-summary-small-group-"+id);
+  const m=get("mode"),sample=get("sample"),out=get("out"),total=20,afternoon=17;
+  m.addEventListener("change",()=>{sample.textContent="選擇後才顯示報表範例。";out.textContent="選一種欄位組合後按檢查。";});
+  get("run").addEventListener("click",()=>{
+    const mode=m.value;
+    if(!["one","total","no-total"].includes(mode)){out.textContent="找不到這個展示組合。";return;}
+    sample.textContent="上午：不顯示；下午："+(mode==="total"?"不顯示":afternoon)+"；總數："+(mode==="no-total"?"不顯示":total)+"。";
+    out.textContent=mode==="one"
+      ? "可直接算回：總數 "+total+" 減下午 "+afternoon+"，便知道上午 "+(total-afternoon)+" 人。只隱藏上午不夠。"
+      : "只靠這張示範表的公開數字，不能唯一算回上午人數。這不代表其他報表也無法推回。";
   });
 })();
 </script>
