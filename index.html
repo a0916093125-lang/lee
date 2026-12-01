@@ -1415,6 +1415,19 @@
         <ul id="seat-fit-map" aria-label="虛構候診座位圖"></ul>
       </section>
 
+      <section class="card section-block" id="desk-share-demo" aria-labelledby="desk-share-title">
+        <h2 id="desk-share-title">營運摘要分享前預覽</h2>
+        <p>同一份櫃檯紀錄，不同讀者只看必要欄位。選擇虛構樣本和讀者，再比對實際預覽。不輸入、複製或發送資料。</p>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;">
+          <div><label for="desk-share-sample" style="display:block;">虛構樣本</label><select class="field-input" id="desk-share-sample"><option value="regular">一般時段樣本</option><option value="quiet">低量時段樣本</option></select></div>
+          <div><label for="desk-share-audience" style="display:block;">摘要讀者</label><select class="field-input" id="desk-share-audience"><option value="">請選擇讀者</option><option value="desk">站內主管演練</option><option value="public">公開摘要演練</option></select></div>
+          <button type="button" class="btn-primary" id="desk-share-preview">預覽可見欄位</button>
+        </div>
+        <p id="desk-share-status" role="status">尚未產生預覽。</p>
+        <ul id="desk-share-fields" aria-label="讀者可見欄位"></ul>
+        <small>少於 5 次時隱藏公開數字，是本演練的規則，不代表充分匿名化或核准發布。</small>
+      </section>
+
       <section class="card section-block" id="property-demo" aria-labelledby="property-title">
         <h2 id="property-title">失物協尋演練</h2>
         <p>比對虛構失物。先用物品、位置及顏色縮小範圍；結果只表示待核對，不代表可領取。此示範沒有真實物品、身分資料或聯絡表單。</p>
@@ -4655,6 +4668,29 @@
     status.textContent="建議 "+(result[0]===0?"A":"B")+" 排 "+(start===end?start:start+" 至 "+end)+" 號。僅為試排，沒有保留。";
   });
   draw(null);
+}());
+</script>
+<script>
+(function(){
+  "use strict";
+  var get=function(k){return document.getElementById("desk-share-"+k);};
+  var sample=get("sample"),audience=get("audience"),list=get("fields"),status=get("status");
+  var samples={regular:{total:12,station:"A 櫃檯",time:"上午",mockID:"虛構編號 X-0001",note:"虛構逐筆備註"},quiet:{total:2,station:"B 櫃檯",time:"下午",mockID:"虛構編號 X-0002",note:"虛構逐筆備註"}};
+  function fields(key,viewer){
+    if(!Object.prototype.hasOwnProperty.call(samples,key)||!["desk","public"].includes(viewer))return null;
+    var s=samples[key];
+    if(viewer==="desk")return ["示範站別："+s.station,"示範時段："+s.time,"詢問總數："+s.total];
+    return s.total<5?[]:["詢問總數："+s.total];
+  }
+  function message(v){list.replaceChildren();status.textContent=v;}
+  [sample,audience].forEach(function(e){e.addEventListener("change",function(){message("條件已更新，請重新預覽。");});});
+  get("preview").addEventListener("click",function(){
+    var result=fields(sample.value,audience.value);
+    if(!result){message("請選擇有效的演練樣本及讀者。");return;}
+    if(!result.length){message("公開版樣本太少，隱藏詢問總數及細節。不會發送。");return;}
+    message(audience.value==="desk"?"主管版不含逐筆編號與備註，不會發送。":"公開版只顯示總數，不含站別、時段或逐筆資料，不會發送。");
+    result.forEach(function(v){var li=document.createElement("li");li.textContent=v;list.appendChild(li);});
+  });
 }());
 </script>
 </body>
