@@ -1105,6 +1105,12 @@
       }
     }
   </style>
+<style>
+@keyframes demoMotionPointer{from{transform:translateX(0)}to{transform:translateX(12px)}}
+#motion-cue-arrow{display:inline-block;margin-inline-start:.6rem}
+#motion-cue-arrow.is-moving{animation:demoMotionPointer 1.2s ease-in-out 2 alternate}
+@media (prefers-reduced-motion:reduce){#motion-cue-arrow.is-moving{animation:none}}
+</style>
 </head>
 <body>
 
@@ -1332,7 +1338,7 @@
           <button type="button" class="btn-secondary" id="exercise-clear">清除篩選</button>
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
-        <ul id="exercise-list" aria-label="首頁示範流程"><li data-exercise-roles="visit desk" data-exercise-tags="選時段 報到 交接 牙科 勾選 叫號"><a href="#visit-handoff-demo">將時段帶到櫃檯報到</a></li><li data-exercise-roles="desk" data-exercise-tags="電量 備援 瓦時 螢幕 供電 接班 餘量"><a href="#display-energy-demo">資訊螢幕備援電量試算</a></li><li data-exercise-roles="desk" data-exercise-tags="講義 頁序 抽檢 漏頁 重頁 倒序 補印"><a href="#print-sample-demo">活動講義頁序抽檢</a></li><li data-exercise-roles="visit desk" data-exercise-tags="雙科 牙科 耳鼻喉科 初診 回診 預約時段 診所"><a href="#specialty-entry-demo">雙科診所服務體驗</a></li><li data-exercise-roles="visit desk" data-exercise-tags="掛號 報到 候診 流程"><a href="#demo-journey">從取號到叫號</a></li><li data-exercise-roles="visit" data-exercise-tags="輪椅 電梯 改道 入口"><a href="#route-demo">無階梯動線演練</a></li><li data-exercise-roles="visit" data-exercise-tags="回饋 問卷 滿意度"><a href="#demo-feedback">訪客意見箱演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="英文 繁體中文 翻譯 手寫"><a href="#desk-phrase">雙語櫃檯溝通卡</a></li><li data-exercise-roles="visit" data-exercise-tags="掛號 時間 換時段"><a href="#slot-swap-demo">預約改期演練</a></li><li data-exercise-roles="desk" data-exercise-tags="雨傘 放大板 借出 到期"><a href="#desk-loan-demo">櫃檯借用品歸還演練</a></li><li data-exercise-roles="desk" data-exercise-tags="生效 過期 紙本 表單 草稿"><a href="#desk-doc-demo">櫃檯文件版本核對</a></li><li data-exercise-roles="visit desk" data-exercise-tags="遺失 拾獲 物品"><a href="#property-demo">失物協尋演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="投影 大字 號碼 看板 候診"><a href="#live-queue-panel">雙診間叫號展示</a></li>
+        <ul id="exercise-list" aria-label="首頁示範流程"><li data-exercise-roles="visit desk" data-exercise-tags="減少動態 動效 靜態 看板 方向 無障礙"><a href="#motion-cue-demo">指示牌靜態與短動效</a></li><li data-exercise-roles="visit desk" data-exercise-tags="選時段 報到 交接 牙科 勾選 叫號"><a href="#visit-handoff-demo">將時段帶到櫃檯報到</a></li><li data-exercise-roles="desk" data-exercise-tags="電量 備援 瓦時 螢幕 供電 接班 餘量"><a href="#display-energy-demo">資訊螢幕備援電量試算</a></li><li data-exercise-roles="desk" data-exercise-tags="講義 頁序 抽檢 漏頁 重頁 倒序 補印"><a href="#print-sample-demo">活動講義頁序抽檢</a></li><li data-exercise-roles="visit desk" data-exercise-tags="雙科 牙科 耳鼻喉科 初診 回診 預約時段 診所"><a href="#specialty-entry-demo">雙科診所服務體驗</a></li><li data-exercise-roles="visit desk" data-exercise-tags="掛號 報到 候診 流程"><a href="#demo-journey">從取號到叫號</a></li><li data-exercise-roles="visit" data-exercise-tags="輪椅 電梯 改道 入口"><a href="#route-demo">無階梯動線演練</a></li><li data-exercise-roles="visit" data-exercise-tags="回饋 問卷 滿意度"><a href="#demo-feedback">訪客意見箱演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="英文 繁體中文 翻譯 手寫"><a href="#desk-phrase">雙語櫃檯溝通卡</a></li><li data-exercise-roles="visit" data-exercise-tags="掛號 時間 換時段"><a href="#slot-swap-demo">預約改期演練</a></li><li data-exercise-roles="desk" data-exercise-tags="雨傘 放大板 借出 到期"><a href="#desk-loan-demo">櫃檯借用品歸還演練</a></li><li data-exercise-roles="desk" data-exercise-tags="生效 過期 紙本 表單 草稿"><a href="#desk-doc-demo">櫃檯文件版本核對</a></li><li data-exercise-roles="visit desk" data-exercise-tags="遺失 拾獲 物品"><a href="#property-demo">失物協尋演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="投影 大字 號碼 看板 候診"><a href="#live-queue-panel">雙診間叫號展示</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="同行座位 輪椅 同行 候診"><a href="#seat-fit-demo">候診區同行座位試排</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="低量 欄位 主管 公開 摘要"><a href="#desk-share-demo">營運摘要分享前預覽</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="收貨 缺貨 差異 簽收 紙箱"><a href="#desk-receive-demo">行政用品到貨核對</a></li>
@@ -1521,6 +1527,17 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="motion-cue-demo" aria-labelledby="motion-cue-title">
+        <h2 id="motion-cue-title">指示牌不動，也能看懂往哪走</h2>
+        <p>同一張虛構指示牌比較靜態和短動效：箭頭會輕微平移，文字不動、不閃爍。動效不自動播放，裝置偏好減少動態時不播放。</p>
+        <p><strong>請往右走到服務桌</strong><span id="motion-cue-arrow" aria-hidden="true">→</span></p>
+        <p><label><input type="checkbox" id="motion-cue-reduce" checked> 本演練減少動態</label></p>
+        <button type="button" id="motion-cue-play">預覽提示</button>
+        <button type="button" id="motion-cue-stop" disabled>停止動效</button>
+        <p id="motion-cue-status" role="status">預設顯示靜態指示。</p>
+        <p><a href="https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html">W3C：互動觸發的動畫</a>。只展示這張指示牌，不代表全站都沒有動效。</p>
       </section>
 
       <section class="card section-block" id="display-energy-demo" aria-labelledby="display-energy-title">
@@ -6310,6 +6327,24 @@ function advance(previous,event){
     detail.textContent='標示 '+wh+' Wh × '+eff+'% = '+usable+' Wh；平均消耗 '+loads.join(' + ')+' = '+watts+' W。空檔 '+gap+' 分鐘，另留 '+reserve+' 分鐘。結果向下取整。';
     detail.hidden=false;
   });
+})();
+</script>
+<script>
+(() => {
+  const el=k=>document.getElementById('motion-cue-'+k);
+  const [arrow,reduce,play,stop,status]=['arrow','reduce','play','stop','status'].map(el);
+  if(![arrow,reduce,play,stop,status].every(Boolean))return;
+  const sys=typeof window.matchMedia==='function'?window.matchMedia('(prefers-reduced-motion: reduce)'):null;
+  const settle=message=>{arrow.classList.remove('is-moving');play.disabled=false;stop.disabled=true;status.textContent=message;};
+  play.addEventListener('click',()=>{
+    if(sys?.matches){settle('依裝置偏好，維持靜態：請往右走到服務桌。');return;}
+    if(reduce.checked){settle('演練設定為減少動態：請往右走到服務桌。');return;}
+    arrow.classList.add('is-moving');play.disabled=true;stop.disabled=false;status.textContent='短動效播放中，方向文字一直可讀。';
+  });
+  stop.addEventListener('click',()=>{settle('已停止動效：請往右走到服務桌。');play.focus();});
+  arrow.addEventListener('animationend',()=>{if(!stop.disabled){const restore=document.activeElement===stop;settle('動效已結束：請往右走到服務桌。');if(restore)play.focus();}});
+  reduce.addEventListener('change',()=>settle(reduce.checked?'已啟用減少動態，指示保持靜態。':'不會自動播放，可自行點「預覽提示」。'));
+  sys?.addEventListener?.('change',()=>{const restore=document.activeElement===stop;settle(sys.matches?'裝置已切換為減少動態。':'裝置允許動效，仍不自動播放。');if(restore)play.focus();});
 })();
 </script>
 </body>
