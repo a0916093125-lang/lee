@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-found-item-demo">活動服務桌：兩件一樣的失物怎麼分？</a></li>
         <li><a href="#activity-kit-bundle-demo">活動材料包：哪個零件先用完？</a></li>
         <li><a href="#activity-choice-overlap-demo">活動複選問卷：兩個選項加起來就是人數嗎？</a></li>
           <li><a href="#activity-page-outline-demo">活動頁的大字，真的會出現在標題導覽嗎？</a></li>
@@ -1554,6 +1555,23 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-found-item-demo" aria-labelledby="activity-found-item-title">
+        <h2 id="activity-found-item-title">活動服務桌：兩件一樣的失物怎麼分？</h2>
+        <p>兩件同類物品可能長得一樣。服務桌對外只公布類別和基本外觀；詢問人先說出不在公告上的特徵，再比對內部記錄。以下是虛構的描述辨識演練，不輸入個資、不寄通知，也不代表已核實所有權或可交付。</p>
+        <p>示範公告：活動後拾獲兩個深藍色水壺，以及一個灰色筆袋。</p>
+        <label for="activity-found-item-case">選擇一段虛構詢問描述</label>
+        <select class="field-input" id="activity-found-item-case">
+          <option value="broad">深藍色水壺</option>
+          <option value="marked">深藍色水壺、有橘色提環、底部有兩道白線</option>
+          <option value="conflict">深藍色水壺、有橘色提環、底部有菱形貼紙</option>
+          <option value="single">灰色筆袋</option>
+          <option value="absent">黑色小雨傘</option>
+        </select>
+        <button type="button" id="activity-found-item-run">比對特徵並顯示下一步</button>
+        <p id="activity-found-item-status" role="status">選擇一段描述後比對。</p>
+        <p id="activity-found-item-next" hidden></p>
       </section>
 
       <section class="card section-block" id="activity-kit-bundle-demo" aria-labelledby="activity-kit-bundle-title">
@@ -7797,6 +7815,49 @@ function advance(previous,event){
       list.appendChild(item);
     });
     list.hidden = false;
+  });
+})();
+</script>
+<script>
+(() => {
+  const id = 'activity-found-item';
+  const by = suffix => document.getElementById(id + '-' + suffix);
+  const input = by('case'), run = by('run'), status = by('status'), next = by('next');
+  if (!input || !run || !status || !next) return;
+  const records = [
+    ['bottle', {loop:'orange',base:'lines'}],
+    ['bottle', {loop:'green',base:'diamond'}],
+    ['pouch', {zip:'blue',lining:'grid'}]
+  ];
+  const samples = new Map([
+    ['broad', ['bottle', {}]], ['marked', ['bottle', {loop:'orange',base:'lines'}]],
+    ['conflict', ['bottle', {loop:'orange',base:'diamond'}]],
+    ['single', ['pouch', {}]], ['absent', ['umbrella', {}]]
+  ]);
+  function clear() { next.hidden = true; next.textContent = ''; }
+  input.addEventListener('change', () => { clear(); status.textContent = '已切換描述，請重新比對。'; });
+  run.addEventListener('click', () => {
+    clear();
+    const sample = samples.get(input.value);
+    if (!sample) { status.textContent = '請選擇有效描述。'; return; }
+    const [kind, privateDetails] = sample;
+    const details = Object.entries(privateDetails);
+    const sameKind = records.filter(([k]) => k === kind);
+    const matched = sameKind.filter(([,traits]) => details.every(([key,value]) => traits[key] === value));
+    if (!sameKind.length) {
+      status.textContent = '目前沒有這一類的拾獲記錄。';
+      next.textContent = '不能由這份示範記錄斷定沒有拾獲；可再向場務核對。';
+    } else if (!matched.length) {
+      status.textContent = '特徵互相不符，找不到同時符合的物品。';
+      next.textContent = '不要把兩件物品的特徵合在一起，也不要提示內部記錄。';
+    } else if (!details.length || matched.length > 1) {
+      status.textContent = '有 ' + matched.length + ' 件候選；僅憑公告上的描述無法確認。';
+      next.textContent = '請詢問人自行補充未公開的特徵，不先說出答案。';
+    } else {
+      status.textContent = '有 1 件物品與 ' + details.length + ' 個未公開特徵相符。';
+      next.textContent = '可交由場務做下一步核對；這不是所有權證明，不代表可交付。';
+    }
+    next.hidden = false;
   });
 })();
 </script>
