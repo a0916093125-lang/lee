@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li><a href="#asset-filename-case-demo">活動素材打包前：檔名大小寫撞名</a></li>
           <li><a href="#supply-box-tare-demo">活動物資：換箱後重新扣空箱重</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="活動 手冊 雙面 列印 長邊 短邊 翻頁 背面 印反"><a href="#duplex-binding-proof-demo">雙面活動手冊的翻面方向</a></li>
           <li data-exercise-roles="visit desk" data-exercise-tags="活動 字體 字級 放大 200% 截字 換行 可及性 集合 網頁"><a href="#event-text-zoom-demo">活動指引放大後會不會被截掉</a></li>
@@ -1535,6 +1536,21 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="asset-filename-case-demo" aria-labelledby="asset-filename-case-title">
+        <h2 id="asset-filename-case-title">活動素材打包前：檔名大小寫撞名</h2>
+        <p>場務要把活動素材交給另一台電腦。來源可能把 Map.svg 和 map.svg 視為兩個檔案，接收端卻可能把它們當成同一個。下面只檢查虛構包裹的英文檔名與路徑，不會打開或建立檔案。</p>
+        <label for="asset-filename-case-set">選擇素材包樣本</label>
+        <select class="field-input" id="asset-filename-case-set">
+          <option value="collision">同資料夾的檔名只差大小寫</option>
+          <option value="renamed">按實際用途改名</option>
+          <option value="separate">同名素材分在不同資料夾</option>
+        </select>
+        <ul id="asset-filename-case-items" aria-label="樣本檔案路徑"></ul>
+        <button type="button" id="asset-filename-case-run">檢查會不會撞名</button>
+        <p id="asset-filename-case-status" role="status">選好樣本後開始檢查。</p>
+        <p>只檢查大小寫撞名，不代表已通過其他跨平台檔名或解壓檢查。</p>
       </section>
 
       <section class="card section-block" id="supply-box-tare-demo" aria-labelledby="supply-box-tare-title">
@@ -7062,6 +7078,42 @@ function advance(previous,event){
     }
     output.textContent = "整箱重 " + kg(gross) + " − 空箱重 " + kg(tare.grams) + " ＝ 物資淨重 " + kg(gross-tare.grams) + "。";
   });
+})();
+</script>
+<script>
+(() => {
+  const mode = document.getElementById("asset-filename-case-set");
+  const items = document.getElementById("asset-filename-case-items");
+  const output = document.getElementById("asset-filename-case-status");
+  const sets = new Map([
+    ["collision",["maps/Map.svg","maps/map.svg","intro/Guide.pdf"]],
+    ["renamed",["maps/map-entrance.svg","maps/map-workshop.svg","intro/Guide.pdf"]],
+    ["separate",["entrance/Map.svg","workshop/map.svg","intro/Guide.pdf"]]
+  ]);
+  function draw() {
+    items.replaceChildren(...(sets.get(mode.value) || []).map(path => {
+      const entry = document.createElement("li");
+      entry.textContent = path;
+      return entry;
+    }));
+    output.textContent = "選好樣本後開始檢查。";
+  }
+  mode.addEventListener("change", draw);
+  document.getElementById("asset-filename-case-run").addEventListener("click", () => {
+    const paths = sets.get(mode.value);
+    if (!paths) { output.textContent = "找不到這個樣本。"; return; }
+    const groups = new Map();
+    for (const path of paths) {
+      const key = path.toLowerCase();
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(path);
+    }
+    const collisions = [...groups.values()].filter(group => group.length > 1);
+    output.textContent = collisions.length
+      ? "有 " + collisions.length + " 組路徑撞名：" + collisions.map(group => group.join(" 與 ")).join("；") + "。請用用途區分檔名，不要只改大小寫。"
+      : "在不區分大小寫的完整路徑下，這 " + paths.length + " 個樣本沒有撞名。";
+  });
+  draw();
 })();
 </script>
 </body>
