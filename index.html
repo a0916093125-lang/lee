@@ -1324,7 +1324,7 @@
           <button type="button" class="btn-secondary" id="exercise-clear">清除篩選</button>
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
-        <ul id="exercise-list" aria-label="首頁示範流程"><li data-exercise-roles="desk" data-exercise-tags="講義 頁序 抽檢 漏頁 重頁 倒序 補印"><a href="#print-sample-demo">活動講義頁序抽檢</a></li><li data-exercise-roles="visit desk" data-exercise-tags="雙科 牙科 耳鼻喉科 初診 回診 預約時段 診所"><a href="#specialty-entry-demo">雙科診所服務體驗</a></li><li data-exercise-roles="visit desk" data-exercise-tags="掛號 報到 候診 流程"><a href="#demo-journey">從取號到叫號</a></li><li data-exercise-roles="visit" data-exercise-tags="輪椅 電梯 改道 入口"><a href="#route-demo">無階梯動線演練</a></li><li data-exercise-roles="visit" data-exercise-tags="回饋 問卷 滿意度"><a href="#demo-feedback">訪客意見箱演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="英文 繁體中文 翻譯 手寫"><a href="#desk-phrase">雙語櫃檯溝通卡</a></li><li data-exercise-roles="visit" data-exercise-tags="掛號 時間 換時段"><a href="#slot-swap-demo">預約改期演練</a></li><li data-exercise-roles="desk" data-exercise-tags="雨傘 放大板 借出 到期"><a href="#desk-loan-demo">櫃檯借用品歸還演練</a></li><li data-exercise-roles="desk" data-exercise-tags="生效 過期 紙本 表單 草稿"><a href="#desk-doc-demo">櫃檯文件版本核對</a></li><li data-exercise-roles="visit desk" data-exercise-tags="遺失 拾獲 物品"><a href="#property-demo">失物協尋演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="投影 大字 號碼 看板 候診"><a href="#live-queue-panel">雙診間叫號展示</a></li>
+        <ul id="exercise-list" aria-label="首頁示範流程"><li data-exercise-roles="desk" data-exercise-tags="電量 備援 瓦時 螢幕 供電 接班 餘量"><a href="#display-energy-demo">資訊螢幕備援電量試算</a></li><li data-exercise-roles="desk" data-exercise-tags="講義 頁序 抽檢 漏頁 重頁 倒序 補印"><a href="#print-sample-demo">活動講義頁序抽檢</a></li><li data-exercise-roles="visit desk" data-exercise-tags="雙科 牙科 耳鼻喉科 初診 回診 預約時段 診所"><a href="#specialty-entry-demo">雙科診所服務體驗</a></li><li data-exercise-roles="visit desk" data-exercise-tags="掛號 報到 候診 流程"><a href="#demo-journey">從取號到叫號</a></li><li data-exercise-roles="visit" data-exercise-tags="輪椅 電梯 改道 入口"><a href="#route-demo">無階梯動線演練</a></li><li data-exercise-roles="visit" data-exercise-tags="回饋 問卷 滿意度"><a href="#demo-feedback">訪客意見箱演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="英文 繁體中文 翻譯 手寫"><a href="#desk-phrase">雙語櫃檯溝通卡</a></li><li data-exercise-roles="visit" data-exercise-tags="掛號 時間 換時段"><a href="#slot-swap-demo">預約改期演練</a></li><li data-exercise-roles="desk" data-exercise-tags="雨傘 放大板 借出 到期"><a href="#desk-loan-demo">櫃檯借用品歸還演練</a></li><li data-exercise-roles="desk" data-exercise-tags="生效 過期 紙本 表單 草稿"><a href="#desk-doc-demo">櫃檯文件版本核對</a></li><li data-exercise-roles="visit desk" data-exercise-tags="遺失 拾獲 物品"><a href="#property-demo">失物協尋演練</a></li><li data-exercise-roles="visit desk" data-exercise-tags="投影 大字 號碼 看板 候診"><a href="#live-queue-panel">雙診間叫號展示</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="同行座位 輪椅 同行 候診"><a href="#seat-fit-demo">候診區同行座位試排</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="低量 欄位 主管 公開 摘要"><a href="#desk-share-demo">營運摘要分享前預覽</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="收貨 缺貨 差異 簽收 紙箱"><a href="#desk-receive-demo">行政用品到貨核對</a></li>
@@ -1511,6 +1511,16 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="display-energy-demo" aria-labelledby="display-energy-title">
+        <h2 id="display-energy-title">活動資訊螢幕：備援電量撐得過空檔嗎？</h2>
+        <p>場務要讓資訊螢幕維持到接班。只用虛構瓦時與平均用電估算，扣除轉換損失，再另外留 15 分鐘。這不控制設備，也不能當作真實供電或安裝建議。</p>
+        <label for="display-energy-case">虛構設備組合</label>
+        <select id="display-energy-case" class="field-input"><option value="basic">單螢幕，可讀到電量</option><option value="extra">螢幕加一台播放器</option><option value="border">撐得到接班，餘量不足</option><option value="missing">只知道毫安時，沒有瓦時</option></select>
+        <button type="button" id="display-energy-run">試算備援時間</button>
+        <p id="display-energy-status" role="status">選擇示範組合再試算。</p>
+        <p id="display-energy-detail" hidden></p>
       </section>
 
       <section class="card section-block" id="print-sample-demo" aria-labelledby="print-sample-title">
@@ -6236,6 +6246,28 @@ function advance(previous,event){
     list.hidden=false;
     result.textContent=failed.length?'先不要發這批：第 '+failed.join('、')+' 份不符。找出受影響範圍，重印後再核對。'
       :positions.length===total?'本批 '+total+' 份已全部核對，頁序正確。':'抽查 '+positions.length+' 份未見少頁或重頁；未抽到的 '+(total-positions.length)+' 份沒有檢查。';
+  });
+})();
+</script>
+<script>
+(() => {
+  const el=k=>document.getElementById('display-energy-'+k);
+  const [field,run,status,detail]=['case','run','status','detail'].map(el);
+  if(![field,run,status,detail].every(Boolean)) return;
+  const cases={basic:[90,80,[24],140],extra:[90,80,[24,18],110],border:[80,75,[30],110],missing:[null,80,[24],140]};
+  const reset=()=>{status.textContent='選擇示範組合再試算。';detail.textContent='';detail.hidden=true;};
+  field.addEventListener('change',reset);
+  run.addEventListener('click',()=>{
+    reset();
+    if(!Object.hasOwn(cases,field.value)){status.textContent='找不到組合。';return;}
+    const [wh,eff,loads,gap]=cases[field.value], reserve=15;
+    if(wh===null){status.textContent='無法估算：只有 mAh，缺瓦時（Wh）或可換算的額定電壓。';return;}
+    const watts=loads.reduce((a,b)=>a+b,0), usable=wh*eff/100, minutes=Math.floor(usable/watts*60);
+    status.textContent=minutes>=gap+reserve?'估算可撐 '+minutes+' 分鐘；扣掉空檔後還有 '+(minutes-gap)+' 分鐘，達到本演練的預留。'
+      :minutes>=gap?'估算可撐 '+minutes+' 分鐘，能到接班，但只剩 '+(minutes-gap)+' 分鐘，低於預留。'
+      :'估算只撐 '+minutes+' 分鐘，接班前還差 '+(gap-minutes)+' 分鐘。';
+    detail.textContent='標示 '+wh+' Wh × '+eff+'% = '+usable+' Wh；平均消耗 '+loads.join(' + ')+' = '+watts+' W。空檔 '+gap+' 分鐘，另留 '+reserve+' 分鐘。結果向下取整。';
+    detail.hidden=false;
   });
 })();
 </script>
