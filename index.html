@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li><a href="#activity-page-outline-demo">活動頁的大字，真的會出現在標題導覽嗎？</a></li>
           <li><a href="#activity-crate-checkdigit-demo">箱號兩個數字寫反，能在交接前發現嗎？</a></li>
           <li><a href="#activity-print-scale-demo">活動標籤印出來，校正線還是 100 毫米嗎？</a></li>
           <li><a href="#activity-setup-order-demo">場佈延誤，活動還能準時開場嗎？</a></li>
@@ -1551,6 +1552,16 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-page-outline-demo" aria-labelledby="activity-page-outline-demo-title">
+        <h2 id="activity-page-outline-demo-title">活動頁的大字，真的會出現在標題導覽嗎？</h2>
+        <p>活動網頁編輯要讓訪客能依標題快速找交通資訊。比較大字但不是標題、標題往下跳級，以及正常分層；範例僅顯示排序結果，不等於完整無障礙驗收。</p>
+        <label for="activity-page-outline-demo-mode">選擇虛構活動頁結構</label>
+        <select class="field-input" id="activity-page-outline-demo-mode"><option value="normal">有正確的大綱</option><option value="visual">交通資訊只是粗體大字</option><option value="skip">H2 直接往下跳到 H4</option></select>
+        <button type="button" id="activity-page-outline-demo-run">顯示標題導覽並檢查</button>
+        <div id="activity-page-outline-demo-list" hidden><p>示範標題順序：</p><ol id="activity-page-outline-demo-items"></ol></div>
+        <p id="activity-page-outline-demo-result" role="status">尚未檢查。</p>
       </section>
 
       <section class="card section-block" id="activity-crate-checkdigit-demo" aria-labelledby="activity-crate-checkdigit-demo-title">
@@ -7636,6 +7647,38 @@ function advance(previous,event){
       r.kind==="mismatch"?"核對碼不符：這四位數應搭配 "+r.want+"。請回到原標籤重抄，不要只改核對碼。":
       r.kind==="other"?"核對碼正確，但不是交接單上的箱號，不能確認為同一箱。":
       "核對碼正確，並與這張虛構交接單相符。實際交接仍須比對標籤。";
+  });
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  const get=x=>document.getElementById("activity-page-outline-demo-"+x);
+  const mode=get("mode"),run=get("run"),list=get("list"),items=get("items"),out=get("result");
+  if(!mode||!run||!list||!items||!out)return;
+  const cases={normal:[1,2,3,2],visual:[1,0,3,2],skip:[1,2,4,2]};
+  const labels=["開放日","交通資訊","從車站步行","活動時段"];
+  function audit(levels){
+    const rows=[],notes=[];
+    let prev=0;
+    levels.forEach((n,i)=>{
+      const label=labels[i];
+      if(!n){notes.push(label+"用了大字，但不會列入標題導覽");return;}
+      rows.push("H"+n+" "+label);
+      if(prev&&n>prev+1)notes.push(label+"從 H"+prev+" 往下跳到 H"+n);
+      prev=n;
+    });
+    return {rows,notes};
+  }
+  function reset(){list.hidden=true;items.replaceChildren();out.textContent="尚未檢查。";}
+  mode.addEventListener("change",reset);
+  run.addEventListener("click",()=>{
+    reset();
+    if(!Object.hasOwn(cases,mode.value)){out.textContent="沒有此範例。";return;}
+    const r=audit(cases[mode.value]);
+    for(const label of r.rows){const li=document.createElement("li");li.textContent=label;items.append(li);}
+    list.hidden=false;
+    out.textContent=r.notes.length?r.notes.join("；")+"。":"主要標題與各節都在大綱內。H3 回到 H2 是結束子節，不算往下跳級。";
   });
 })();
 </script>
