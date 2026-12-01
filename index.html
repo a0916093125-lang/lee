@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li><a href="#activity-relative-link-demo">活動頁搬到目錄裡，地圖連結還會到對的地方嗎？</a></li>
           <li><a href="#activity-quantity-locale-demo">清冊寫 1,200，究竟是多少張？</a></li>
           <li><a href="#activity-timelapse-storage-demo">縮時拍攝前，記憶卡還夠嗎？</a></li>
           <li><a href="#activity-bar-baseline-demo">活動報表的長條圖，從零開始嗎？</a></li>
@@ -1542,6 +1543,16 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-relative-link-demo" aria-labelledby="activity-relative-link-title">
+        <h2 id="activity-relative-link-title">活動頁搬到目錄裡，地圖連結還會到對的地方嗎？</h2>
+        <p>發佈活動網頁時，連結的開頭可能讓瀏覽器從整個網域的根目錄找檔案，而不是活動網站的目錄。這裡只解析虛構路徑，不會開連結，也不查檔案是否存在。</p>
+        <p>活動頁：<code style="overflow-wrap:anywhere">https://event.example.invalid/clinic/events/guide.html</code><br>預期地圖：<code>/clinic/maps/desk.html</code></p>
+        <label for="activity-relative-link-mode">要放進活動頁的連結路徑</label>
+        <select class="field-input" id="activity-relative-link-mode"><option value="root">/maps/desk.html</option><option value="current">./maps/desk.html</option><option value="parent">../maps/desk.html</option><option value="explicit">/clinic/maps/desk.html</option></select>
+        <button type="button" id="activity-relative-link-run">預覽會開到哪裡</button>
+        <p id="activity-relative-link-out" role="status" style="overflow-wrap:anywhere">選一路徑後點預覽。</p>
       </section>
 
       <section class="card section-block" id="activity-quantity-locale-demo" aria-labelledby="activity-quantity-locale-title">
@@ -7294,6 +7305,20 @@ function advance(previous,event){
     out.textContent=Number.isInteger(number)
       ?"依來源格式為 "+number+" 張，可以記成整張。"
       :"依來源格式為 "+number+" 張，不是整張；先和來源核對，不要四捨五入。";
+  });
+})();
+</script>
+<script>
+(() => {
+  const get=id=>document.getElementById("activity-relative-link-"+id);
+  const m=get("mode"), out=get("out");
+  const paths=new Map([["root","/maps/desk.html"],["current","./maps/desk.html"],["parent","../maps/desk.html"],["explicit","/clinic/maps/desk.html"]]);
+  m.addEventListener("change",()=>{out.textContent="選一路徑後點預覽。";});
+  get("run").addEventListener("click",()=>{
+    if(!paths.has(m.value)){out.textContent="找不到這個範例路徑。";return;}
+    const resolved=new URL(paths.get(m.value),"https://event.example.invalid/clinic/events/guide.html").pathname;
+    if(resolved==="/clinic/maps/desk.html"){out.textContent="解析成 "+resolved+"，符合預期地圖路徑。";return;}
+    out.textContent="解析成 "+resolved+"，不是預期地圖。"+(m.value==="root"?"從網域根目錄開始，少了 /clinic。":"留在 /clinic/events 目錄，多走了一層。");
   });
 })();
 </script>
