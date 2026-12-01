@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="信件 隱私 收件者 副本 密件副本"><a href="#activity-mail-visibility-demo">活動通知：收到信的人，也看得到別人的地址嗎？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 文件 交接 原稿 摘要 檔案"><a href="#activity-copy-integrity-demo">活動文件交接：看起來一樣，收到的是原檔嗎？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 海報 導流 來源 管道 網址"><a href="#activity-source-tag-demo">活動連結：兩個發布渠道，報表分得清楚嗎？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="無障礙 鍵盤 焦點 固定通知 遮住"><a href="#activity-focus-cover-demo">活動頁鍵盤演練：焦點是不是被底部通知蓋住？</a></li>
@@ -1566,6 +1567,28 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-mail-visibility-demo" aria-labelledby="activity-mail-visibility-title">
+        <h2 id="activity-mail-visibility-title">活動通知：收到信的人，也看得到別人的地址嗎？</h2>
+        <p>同一封開放日通知要給服務桌和兩位互不認識的訪客。分開看「是否收到」和「地址是否被其他人看見」。這裡模擬送達時移除密件副本欄的做法，不涵蓋回覆、轉寄或郵件系統紀錄；只使用假地址，不會寄信。</p>
+        <label for="activity-mail-vis-mode">放置訪客地址的方式</label>
+        <select id="activity-mail-vis-mode" class="field-input">
+          <option value="to">兩位訪客放在收件者</option>
+          <option value="cc">兩位訪客放在副本</option>
+          <option value="bcc">兩位訪客放在密件副本</option>
+          <option value="omit">漏掉一位訪客</option>
+        </select>
+        <label for="activity-mail-vis-role">從誰的信箱看？</label>
+        <select id="activity-mail-vis-role" class="field-input">
+          <option value="desk">服務桌</option><option value="a">訪客甲</option><option value="b">訪客乙</option>
+        </select>
+        <p id="activity-mail-vis-status" role="status"></p>
+        <dl id="activity-mail-vis-detail" style="overflow-wrap:anywhere" hidden>
+          <dt>看得到的收件者</dt><dd id="activity-mail-vis-to"></dd>
+          <dt>看得到的副本</dt><dd id="activity-mail-vis-cc"></dd>
+          <dt>看得到的密件副本</dt><dd>此範例送達後不顯示</dd>
+        </dl>
       </section>
 
       <section class="card section-block" id="activity-copy-integrity-demo" aria-labelledby="activity-copy-integrity-title">
@@ -8513,6 +8536,41 @@ function advance(previous,event){
     }
   }
   choice.addEventListener('change', render);
+  render();
+})();
+</script>
+<script>
+(() => {
+  const el = name => document.getElementById('activity-mail-vis-' + name);
+  const mode = el('mode');
+  if (!mode) return;
+  const role = el('role'), status = el('status'), detail = el('detail'), toField = el('to'), ccField = el('cc');
+  const people = new Map([['desk',['服務桌','desk@event.example.invalid']],['a',['訪客甲','guest-a@event.example.invalid']],['b',['訪客乙','guest-b@event.example.invalid']]]);
+  const settings = new Map([
+    ['to',[['desk','a','b'],[],[]]], ['cc',[['desk'],['a','b'],[]]],
+    ['bcc',[['desk'],[],['a','b']]], ['omit',[['desk'],[],['a']]]
+  ]);
+  function render() {
+    detail.hidden = true;
+    toField.textContent = ccField.textContent = '';
+    const data = settings.get(mode.value), viewer = people.get(role.value);
+    if (!data || !viewer) {status.textContent = '請選擇寄送方式和檢視者。'; return;}
+    const [to,cc,bcc] = data;
+    if (![...to,...cc,...bcc].includes(role.value)) {
+      status.textContent = viewer[0] + '未被列入，沒有收到這封信。';
+      return;
+    }
+    const label = keys => keys.map(key => people.get(key)[1]).join('、') || '（沒有）';
+    const others = [...to,...cc].filter(key => key !== role.value && key !== 'desk');
+    toField.textContent = label(to);
+    ccField.textContent = label(cc);
+    detail.hidden = false;
+    status.textContent = viewer[0] + '收到通知。' + (others.length
+      ? '也看得到 ' + others.length + ' 位其他訪客的地址。'
+      : '看不到其他訪客的地址。');
+  }
+  mode.addEventListener('change', render);
+  role.addEventListener('change', render);
   render();
 })();
 </script>
