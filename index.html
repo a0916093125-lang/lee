@@ -1320,7 +1320,8 @@
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="喇叭 聲道 聲音 播放 耳機"><a href="#speaker-check-demo">喇叭輸出自檢</a></li>
-        <li data-exercise-roles="desk" data-exercise-tags="志工 排站 缺人 技能 活動 人力"><a href="#volunteer-cover-demo">活動志工分站試排</a></li>
+        <li data-exercise-roles="desk" data-exercise-tags="字幕 短片 影音 重疊 時間軸 閱讀"><a href="#caption-timeline-demo">活動短片字幕時間軸</a></li>
+          <li data-exercise-roles="desk" data-exercise-tags="志工 排站 缺人 技能 活動 人力"><a href="#volunteer-cover-demo">活動志工分站試排</a></li>
           <li data-exercise-roles="visitor desk" data-exercise-tags="斷線 更新 舊資料 來源中斷 快取 資訊桌"><a href="#public-freshness-demo">公開資訊斷線時的顯示方式</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="封面 裁切 構圖 手機 圖片 宣傳"><a href="#banner-crop-demo">活動封面手機裁切預覽</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="CSV 活動 資料匯入 預覽 欄位 表頭 重複"><a href="#csv-table-demo">活動資料表 CSV 匯入預覽</a></li>
@@ -1483,6 +1484,24 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="caption-timeline-demo" aria-labelledby="caption-timeline-title">
+        <h2 id="caption-timeline-title">活動短片：字幕會太快消失嗎？</h2>
+        <p>製作活動報到短片時，字幕太短會來不及讀；兩句同時出現也會妨礙理解。這裡用虛構的 8 秒短片時間軸演練。示範規則為每句至少 2 秒、不同句不重疊，並非通用標準。</p>
+        <label for="caption-timeline-case">字幕版本</label>
+        <select class="field-input" id="caption-timeline-case">
+          <option value="good">兩句各留 3 秒</option>
+          <option value="fast">第二句只留 1 秒</option>
+          <option value="overlap">兩句重疊 1 秒</option>
+          <option value="outside">第二句超過片尾</option>
+        </select>
+        <p>時間軸：<output id="caption-timeline-t">0 秒</output></p>
+        <label for="caption-timeline-slider">移到短片中的第幾秒（0 到 8）</label>
+        <input type="range" id="caption-timeline-slider" min="0" max="8" step="1" value="0">
+        <p id="caption-timeline-cue" aria-live="polite"></p>
+        <button type="button" id="caption-timeline-run">檢查整段字幕</button>
+        <p id="caption-timeline-status" role="status">尚未檢查本版字幕。沒有播放真實影音。</p>
       </section>
 
       <section class="card section-block" id="volunteer-cover-demo" aria-labelledby="volunteer-cover-title">
@@ -5629,6 +5648,30 @@ function advance(previous,event){
   result.plan.forEach((p,i)=>{const item=document.createElement("li");item.textContent=jobs[i]+"："+(p===null?"無人可派（不開站）":people[p].label+"（虛構志工）");list.appendChild(item);});
   list.hidden=false;
  });
+}());
+</script>
+
+<script>
+(function(){
+ const words=["請從正門入場","到一樓服務桌領活動地圖"];
+ const samples={good:[[0,3],[3,6]],fast:[[0,3],[3,4]],overlap:[[0,4],[3,6]],outside:[[0,3],[6,9]]};
+ const total=8;
+ function check(cues){
+  if(!Array.isArray(cues)||cues.length!==words.length)return null;
+  const issues=[];
+  cues.forEach(([s,e],i)=>{const prefix="第 "+(i+1)+" 句";if(!Number.isFinite(s)||!Number.isFinite(e)||s<0||e<=s||e>total)issues.push(prefix+"超出有效片段或起訖無效");else if(e-s<2)issues.push(prefix+"少於 2 秒");});
+  for(let i=0;i<cues.length;i++)for(let j=i+1;j<cues.length;j++){const [a,b]=cues[i], [c,d]=cues[j]; if(Math.max(a,c,0)<Math.min(b,d,total))issues.push("第 "+(i+1)+"、"+(j+1)+" 句時間重疊");}
+  return issues;
+ }
+ function visible(cues,t){return !cues||!Number.isInteger(t)||t<0||t>=total?[]:cues.flatMap(([s,e],i)=>s<=t&&t<e?[words[i]]:[]);}
+ const get=id=>document.getElementById("caption-timeline-"+id);
+ const sel=get("case"),slider=get("slider"),stamp=get("t"),cue=get("cue"),result=get("status");
+ const source=()=>Object.hasOwn(samples,sel.value)?samples[sel.value]:null;
+ function preview(){const t=Number(slider.value),items=visible(source(),t);stamp.textContent=t+" 秒";cue.textContent=items.length?items.join(" ｜ "):"這一秒沒有字幕。";}
+ slider.addEventListener("input",preview);
+ sel.addEventListener("change",()=>{result.textContent="尚未檢查本版字幕。";preview();});
+ get("run").addEventListener("click",()=>{const issues=check(source());result.textContent=issues===null?"請選擇固定的字幕版本。":issues.length?issues.join("；")+"。":"符合這個示範的時間規則：沒有重疊，每句至少 2 秒。";});
+ preview();
 }());
 </script>
 </body>
