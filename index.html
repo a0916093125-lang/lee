@@ -1320,6 +1320,7 @@
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="喇叭 聲道 聲音 播放 耳機"><a href="#speaker-check-demo">喇叭輸出自檢</a></li>
+        <li data-exercise-roles="visitor desk" data-exercise-tags="時差 時區 跨日 日期 洛杉磯 夏令 線上活動"><a href="#clock-pair-demo">線上說明時間兩地日期對照</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="志工 活動 開桌 備料 前置 依賴"><a href="#prep-dependency-demo">活動服務桌開桌順序</a></li>
         <li data-exercise-roles="visitor desk" data-exercise-tags="上架 更新 新增 版本 變更 歷史"><a href="#demo-changes">兩個紀錄點間新增的功能</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="圖片 替代文字 無圖 無障礙 ALT 指引"><a href="#image-copy-demo">圖片指引文字預覽</a></li>
@@ -1477,6 +1478,25 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="clock-pair-demo" aria-labelledby="clock-pair-title">
+        <h2 id="clock-pair-title">線上說明時間：兩地日期對照</h2>
+        <p>外地訪客與台北主辦人可能看到不同日期。選一個虛構的公開活動說明場次，核對同一時刻如何寫給兩地的人。只用瀏覽器時區規則，不讀取定位，不建立行事曆或通知，也不是醫療預約時間。</p>
+        <label for="clock-pair-sample">虛構場次</label>
+        <select class="field-input" id="clock-pair-sample">
+          <option value="winter">台北 11/28 08:30</option>
+          <option value="summer">台北 07/11 08:30</option>
+          <option value="midnight">台北 11/29 01:30（跨日例子）</option>
+        </select>
+        <label for="clock-pair-zone">另一地區</label>
+        <select class="field-input" id="clock-pair-zone">
+          <option value="America/Los_Angeles">洛杉磯</option>
+          <option value="Asia/Tokyo">東京</option>
+          <option value="Europe/London">倫敦</option>
+        </select>
+        <p id="clock-pair-result"></p>
+        <p id="clock-pair-status" role="status"></p>
       </section>
 
       <section class="card section-block" id="prep-dependency-demo" aria-labelledby="prep-sequence-title">
@@ -5335,6 +5355,30 @@
  });
  document.getElementById("prep-sequence-reset").addEventListener("click",function(){values.clear();render();status.textContent="已重設示範，尚未確認任何項目。";});
  render();
+}());
+</script>
+<script>
+(function(){
+ var get=function(k){return document.getElementById("clock-pair-"+k);};
+ var sample=get("sample"), zone=get("zone"), result=get("result"), context=get("status");
+ var demos={summer:"2026-07-11T00:30:00Z",winter:"2026-11-28T00:30:00Z",midnight:"2026-11-28T17:30:00Z"};
+ var zones={"Asia/Taipei":"台北","Asia/Tokyo":"東京","America/Los_Angeles":"洛杉磯","Europe/London":"倫敦"};
+ function parts(instant,z){
+   var p=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:z,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(instant).filter(function(x){return x.type!=="literal";}).map(function(x){return [x.type,x.value];}));
+   return [p.year+"/"+p.month+"/"+p.day,p.hour+":"+p.minute];
+ }
+ function paint(){
+   result.textContent="";
+   if(!Object.prototype.hasOwnProperty.call(demos,sample.value)||!Object.prototype.hasOwnProperty.call(zones,zone.value)){
+     context.textContent="請先選擇有效的示範時段及城市。";return;
+   }
+   try{
+     var instant=new Date(demos[sample.value]), a=parts(instant,"Asia/Taipei"), b=parts(instant,zone.value);
+     result.textContent="台北："+a.join(" ")+"；"+zones[zone.value]+"："+b.join(" ")+"。";
+     context.textContent=(a[0]===b[0]?"兩地日期相同。":"兩地日期不同，通知上應分別寫日期。")+"兩欄指的是同一時刻。";
+   }catch(e){context.textContent="此瀏覽器無法讀取指定時區；不以目前裝置時間代替。";}
+ }
+ sample.addEventListener("change",paint);zone.addEventListener("change",paint);paint();
 }());
 </script>
 </body>
