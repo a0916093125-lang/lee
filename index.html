@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li><a href="#activity-bar-baseline-demo">活動報表的長條圖，從零開始嗎？</a></li>
           <li><a href="#activity-sound-sum-demo">共用空間裡，兩個聲源不能直接加分貝</a></li>
           <li><a href="#spoken-button-label-demo">照著畫面念按鈕，找得到嗎？</a></li>
           <li><a href="#activity-token-range-demo">兩個活動櫃檯的領取券會不會重號</a></li>
@@ -1539,6 +1540,27 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-bar-baseline-demo" aria-labelledby="activity-bar-baseline-title">
+        <h2 id="activity-bar-baseline-title">活動報表的長條圖，從零開始嗎？</h2>
+        <p>上午 90 人、下午 100 人，實際相差 10 人。只改長條圖的起點，不改兩個數字，看看閱讀者會不會誤以為下午的人數是上午兩倍。</p>
+        <label for="activity-bar-baseline-mode">選擇橫軸起點</label>
+        <select class="field-input" id="activity-bar-baseline-mode"><option value="zero">從 0 人開始</option><option value="cropped">從 80 人開始（誤導示意）</option></select>
+        <button type="button" id="activity-bar-baseline-run">重畫長條圖</button>
+        <figure aria-label="虛構活動兩場人數" style="max-width:28rem;margin:0.7rem 0">
+          <figcaption>固定數據：上午 90 人、下午 100 人</figcaption>
+          <div aria-hidden="true" style="border-inline-start:2px solid currentColor;padding-inline-start:0.15rem">
+            <div>上午</div>
+            <div id="activity-bar-baseline-am" style="height:1.2rem;margin-top:0.4rem;width:90%;background:#2777a8"></div>
+            <div style="margin-top:0.4rem">下午</div>
+            <div id="activity-bar-baseline-pm" style="height:1.2rem;margin-top:0.4rem;width:100%;background:#2777a8"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;border-top:1px solid currentColor">
+            <span id="activity-bar-baseline-axis">0 人</span><span>100 人</span>
+          </div>
+        </figure>
+        <p id="activity-bar-baseline-out" role="status">從 0 起算：上午的柱長是下午的 90%，人數只差 10。</p>
       </section>
 
       <section class="card section-block" id="activity-sound-sum-demo" aria-labelledby="activity-sound-sum-title">
@@ -7205,6 +7227,22 @@ function advance(previous,event){
     if(b===null) {out.textContent="乙關閉，只有甲：50.0 dB。";return;}
     const combined=10*Math.log10(10**(50/10)+10**(b/10));
     out.textContent="兩個聲源合計約 "+combined.toFixed(1)+" dB，不是 "+(50+b)+" dB。比其中較大一個多約 "+(combined-Math.max(50,b)).toFixed(1)+" dB。";
+  });
+})();
+</script>
+<script>
+(() => {
+  const get = id => document.getElementById("activity-bar-baseline-"+id);
+  const mode=get("mode"), out=get("out");
+  get("run").addEventListener("click",()=>{
+    const baseline = mode.value==="zero" ? 0 : mode.value==="cropped" ? 80 : null;
+    if(baseline===null){out.textContent="找不到這組軸刻度，圖未改動。";return;}
+    const width = number => 100*(number-baseline)/(100-baseline)+"%";
+    get("am").style.width=width(90);get("pm").style.width=width(100);
+    get("axis").textContent=baseline+" 人";
+    out.textContent=baseline===0
+      ? "從 0 起算：上午的柱長是下午的 90%，人數只差 10。"
+      : "從 80 起算：上午的柱長只剩下午的一半，看似差一倍。但實際仍是 90 人、100 人，只差 10。";
   });
 })();
 </script>
