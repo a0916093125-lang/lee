@@ -1320,6 +1320,7 @@
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="喇叭 聲道 聲音 播放 耳機"><a href="#speaker-check-demo">喇叭輸出自檢</a></li>
+        <li data-exercise-roles="desk" data-exercise-tags="圖片 替代文字 無圖 無障礙 ALT 指引"><a href="#image-copy-demo">圖片指引文字預覽</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="印刷 列印 張數 雙面 分份 裝訂 講義 缺紙"><a href="#handout-batch-demo">活動講義用紙試算</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="AI 答覆 查核 驗證 來源 矛盾 審稿"><a href="#answer-evidence-demo">AI 行政答覆的逐句查核</a></li>
         </ul>
@@ -1474,6 +1475,29 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="image-copy-demo" aria-labelledby="image-copy-title">
+        <h2 id="image-copy-title">圖片看不到時：指引文字預覽</h2>
+        <p>網站編輯想放一張領取指示圖。切換寫法並隱藏圖片，看看訪客只讀文字時，還能不能知道去哪裡領取。這是固定範例，不是螢幕閱讀器模擬或全站無障礙檢測。</p>
+        <label for="image-copy-case">選擇指引的寫法</label>
+        <select class="field-input" id="image-copy-case">
+          <option value="vague">A：替代文字只描述圖形</option>
+          <option value="meaningful">B：替代文字傳達領取方式</option>
+          <option value="adjacent">C：領取方式直接寫在正文</option>
+        </select>
+        <label><input id="image-copy-hide" type="checkbox"> 隱藏圖片，只看文字版本</label>
+        <figure id="image-copy-picture" style="margin:0.8rem 0">
+          <svg role="img" aria-label="示範圖：活動地圖請到入口右側的服務桌領取" viewBox="0 0 340 92" width="340" height="92" style="max-width:100%;height:auto;color:#17304d">
+            <rect x="0" y="0" width="340" height="92" rx="8" fill="#eaf3ff"/>
+            <text x="16" y="34" fill="currentColor" font-size="20">活動地圖領取</text>
+            <text x="16" y="65" fill="currentColor" font-size="18">入口右側的服務桌</text>
+            <path d="M265 46h46m-14-14 14 14-14 14" fill="none" stroke="currentColor" stroke-width="5"/>
+          </svg>
+        </figure>
+        <p id="image-copy-text"></p>
+        <p id="image-copy-status" role="status"></p>
+        <p><a href="https://www.w3.org/WAI/tutorials/images/informative/">W3C：有資訊的圖片怎麼寫文字替代</a></p>
       </section>
 
       <section class="card section-block" id="handout-batch-demo" aria-labelledby="handout-title">
@@ -5197,6 +5221,27 @@
       (result.blank?"每份最後一張背面留白，共 "+result.blank+" 個留白面。":"沒有因裝訂分份而留白的背面。")+
       (result.remaining<0?"現有紙量不足，還差 "+(-result.remaining)+" 張。":result.remaining===0?"現有紙量剛好用完。":"印完預計剩 "+result.remaining+" 張紙。");
   });
+}());
+</script>
+<script>
+(function(){
+  var get=function(k){return document.getElementById("image-copy-"+k);};
+  var type=get("case"), hide=get("hide"), picture=get("picture"), info=get("text"), note=get("status");
+  var examples={
+    vague:["圖片替代文字：一個箭頭和一個方框。","沒有補充文字。","只寫形狀，還不知道要在哪裡領取。"],
+    meaningful:["圖片替代文字：活動地圖請到入口右側的服務桌領取。","沒有補充文字。","替代文字交代了領取物品和位置。"],
+    adjacent:["圖片不另外朗讀，避免重複。","正文：活動地圖請到入口右側的服務桌領取。","正文已包含相同資訊，圖只作輔助。"]
+  };
+  function render(){
+    var row=examples[type.value];
+    if(!row) return;
+    picture.hidden=hide.checked;
+    info.textContent=row[0]+" "+row[1];
+    note.textContent=(hide.checked?"圖片已隱藏。":"圖片已顯示。")+row[2];
+  }
+  type.addEventListener("change", render);
+  hide.addEventListener("change", render);
+  render();
 }());
 </script>
 </body>
