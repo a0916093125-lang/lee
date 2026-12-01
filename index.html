@@ -1351,6 +1351,18 @@
           <button id="phrase-open" type="button" class="btn-primary" aria-haspopup="dialog">顯示雙語卡</button>
         </div>
       </section>
+      <section class="card section-block" id="property-demo" aria-labelledby="property-title">
+        <h2 id="property-title">失物協尋演練</h2>
+        <p>比對虛構失物。先用物品、位置及顏色縮小範圍；結果只表示待核對，不代表可領取。此示範沒有真實物品、身分資料或聯絡表單。</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px;">
+          <div><label for="property-type" style="display:block;">物品種類</label><select class="field-input" id="property-type" style="width:100%;"><option value="">請選擇</option><option>水壺</option><option>雨傘</option><option>眼鏡盒</option></select></div>
+          <div><label for="property-place" style="display:block;">最後可能的位置</label><select class="field-input" id="property-place" style="width:100%;"><option value="">請選擇</option><option>櫃檯</option><option>候診區</option><option>入口</option></select></div>
+          <div><label for="property-color" style="display:block;">外觀顏色</label><select class="field-input" id="property-color" style="width:100%;"><option value="">請選擇</option><option>深色</option><option>淺色</option><option>紅色</option></select></div>
+        </div>
+        <div class="hero-cta-row" style="margin-top:12px;"><button id="property-run" class="btn-primary" type="button">核對虛構失物</button></div>
+        <p id="property-status" role="status">請先選擇三項線索。</p>
+      </section>
+
       <!-- Specialty & Symptom Explorer (AEO Answer Blocks + Direct Booking Link) -->
       <section class="section-block" id="specialties-section">
         <div class="section-header">
@@ -4403,6 +4415,24 @@
     if (!data) {status.textContent="請選擇 2026 至 2099 年的有效日期和示範時間。";date.focus();return;}
     link.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(data); container.hidden = false;
     status.textContent = "【演練】非真實掛號｜" + date.value + " " + time.value + " 台北時間起，20 分鐘。尚未加入行事曆。";
+  });
+}());
+</script>
+<script>
+(function(){
+  "use strict";
+  var get=function(k){return document.getElementById("property-"+k);};
+  var status=get("status"), fields=["type","place","color"], menus=[["水壺","雨傘","眼鏡盒"],["櫃檯","候診區","入口"],["深色","淺色","紅色"]];
+  var store=[["水壺","候診區","深色"],["雨傘","入口","紅色"],["雨傘","入口","紅色"],["眼鏡盒","櫃檯","淺色"]];
+  fields.forEach(function(k){get(k).addEventListener("change",function(){status.textContent="線索已變動，請重新核對。";});});
+  get("run").addEventListener("click",function(){
+    var clues=fields.map(function(k){return get(k).value;});
+    var bad=clues.findIndex(function(v,i){return !menus[i].includes(v);});
+    if (bad !== -1) {status.textContent="三項線索都要選擇。";get(fields[bad]).focus();return;}
+    var count=store.filter(function(row){return clues.every(function(v,i){return v===row[i];});}).length;
+    status.textContent=count===0 ? "未找到三項皆符合的虛構物品，不代表實際失物不存在。"
+      : count===1 ? "有 1 筆可能相符；仍須由櫃檯確認未公開特徵，再決定是否交還。"
+      : "有 "+count+" 筆線索相同，無法判定是哪一件。需要補充未公開特徵，不顯示個別失物細節。";
   });
 }());
 </script>
