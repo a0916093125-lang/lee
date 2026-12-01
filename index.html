@@ -1320,6 +1320,7 @@
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="喇叭 聲道 聲音 播放 耳機"><a href="#speaker-check-demo">喇叭輸出自檢</a></li>
+        <li data-exercise-roles="desk" data-exercise-tags="CSV 活動 資料匯入 預覽 欄位 表頭 重複"><a href="#csv-table-demo">活動資料表 CSV 匯入預覽</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="海報 QR 掃描 連結 網址 付印"><a href="#poster-link-demo">海報付印前核對 QR 網址</a></li>
         <li data-exercise-roles="visitor desk" data-exercise-tags="時差 時區 跨日 日期 洛杉磯 夏令 線上活動"><a href="#clock-pair-demo">線上說明時間兩地日期對照</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="志工 活動 開桌 備料 前置 依賴"><a href="#prep-dependency-demo">活動服務桌開桌順序</a></li>
@@ -1479,6 +1480,26 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="csv-table-demo" aria-labelledby="csv-table-title">
+        <h2 id="csv-table-title">活動資料表：匯入前預覽 CSV</h2>
+        <p>用固定虛構資料練習：欄位重新排序仍能對應，帶逗號的名稱不會被切開；代碼重複、缺欄或引號損壞時不顯示可匯入預覽。不收檔案、不上傳或寫入任何資料。</p>
+        <label for="csv-table-case">選擇虛構範例</label>
+        <select class="field-input" id="csv-table-case">
+          <option value="ok">欄位調換與名稱帶逗號</option>
+          <option value="dup">代碼重複</option>
+          <option value="header">表頭缺少必要欄</option>
+          <option value="quote">引號未閉合</option>
+          <option value="empty">活動名稱留空</option>
+        </select>
+        <pre id="csv-table-raw" aria-label="CSV 原文" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+        <button type="button" class="btn-primary" id="csv-table-run">檢查這份資料</button>
+        <p id="csv-table-status" role="status"></p>
+        <table id="csv-table-preview" hidden><caption>對應後的活動資料</caption>
+          <thead><tr><th scope="col">代碼</th><th scope="col">名稱</th><th scope="col">地點</th></tr></thead>
+          <tbody id="csv-table-rows"></tbody>
+        </table>
       </section>
 
       <section class="card section-block" id="poster-link-demo" aria-labelledby="poster-link-title">
@@ -5415,6 +5436,54 @@
  choose.addEventListener("change",render);
  get("run").addEventListener("click",()=>{status.textContent=compare(choose.value);});
  render();
+}());
+</script>
+<script>
+(function(){
+function csvRows(src){
+  var rows=[],row=[],value="",state=0;
+  src=src.replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n");
+  function field(){row.push(value);value="";state=0;}
+  function record(){field();if(row.length>1||row[0])rows.push(row);row=[];}
+  for(var i=0;i<src.length;i++){
+    var c=src[i];
+    if(state===2){if(c==='"'){if(src[i+1]==='"'){value+='"';i++;} else state=3;}else value+=c;continue;}
+    if(c===","){field();continue;}
+    if(c==="\n"){record();continue;}
+    if(state===3)throw Error("引號後有多餘的文字。");
+    if(c==='"'){if(state!==0)throw Error("欄位中間出現未成對的引號。");state=2;continue;}
+    value+=c;state=1;
+  }
+  if(state===2)throw Error("引號沒有關閉。");
+  if(row.length||value||state!==0)record();
+  return rows;
+}
+function preview(src){
+  var rows=csvRows(src), required=["code","title","location"], head=rows.shift()||[];
+  if(head.length!==3||!required.every(k=>head.indexOf(k)>=0))throw Error("表頭必須各有一欄 code、title、location。");
+  var used=new Set();
+  if(!rows.length)throw Error("沒有可預覽的資料。");
+  return rows.map((r,i)=>{
+    if(r.length!==3||r.some(s=>!s.trim()))throw Error("第 "+(i+1)+" 筆資料欄數不符或有空欄。");
+    var ordered=required.map(k=>r[head.indexOf(k)].trim());var code=ordered[0];
+    if(!/^[A-Z][0-9]{2}$/.test(code))throw Error("第 "+(i+1)+" 筆資料的代碼格式不符。");
+    if(used.has(code))throw Error("第 "+(i+1)+" 筆資料的代碼 "+code+" 重複，整批先不匯入。");
+    used.add(code);return ordered;
+  });
+}
+ const cases={"ok":"location,code,title\r\n入口旁,A01,\"地圖, 摺頁\"\r\n右側桌,B02,\"活動 \"\"總覽\"\"\"","dup":"code,title,location\nA01,活動地圖,入口旁\nA01,活動總覽,右側桌","header":"code,title,room\nA01,活動地圖,入口旁","quote":"code,title,location\nA01,\"活動地圖,入口旁","empty":"code,title,location\nA01,,入口旁"};
+ const get=k=>document.getElementById("csv-table-"+k), sel=get("case"), raw=get("raw"), result=get("status"), tbody=get("rows"), table=get("preview");
+ function reset(){raw.textContent=cases[sel.value];result.textContent="尚未檢查。";tbody.replaceChildren();table.hidden=true;}
+ sel.addEventListener("change",reset);
+ get("run").addEventListener("click",()=>{
+   tbody.replaceChildren();table.hidden=true;
+   try{
+     const data=preview(cases[sel.value]);
+     for(const row of data){const tr=document.createElement("tr");for(const v of row){const td=document.createElement("td");td.textContent=v;tr.append(td);}tbody.append(tr);}
+     table.hidden=false;result.textContent="可預覽 "+data.length+" 筆。已依表頭對應欄位，沒有寫入。";
+   }catch(e){result.textContent="未通過："+e.message;}
+ });
+ reset();
 }());
 </script>
 </body>
