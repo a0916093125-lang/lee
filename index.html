@@ -1320,7 +1320,8 @@
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="喇叭 聲道 聲音 播放 耳機"><a href="#speaker-check-demo">喇叭輸出自檢</a></li>
-        <li data-exercise-roles="visitor" data-exercise-tags="離線 文字檔 下載 存檔 活動 入場 集合"><a href="#offline-guide-demo">儲存離線活動指引</a></li>
+        <li data-exercise-roles="visitor" data-exercise-tags="接場 行程 換場 活動 走路 時間 緩衝"><a href="#activity-pair-demo">兩場活動接場試算</a></li>
+          <li data-exercise-roles="visitor" data-exercise-tags="離線 文字檔 下載 存檔 活動 入場 集合"><a href="#offline-guide-demo">儲存離線活動指引</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="新手 新進 自測 知識測驗 櫃檯 複習"><a href="#desk-practice-demo">新進櫃檯情境自測</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="中英 翻譯 公告 日期 入口 雙語 版本"><a href="#edition-parity-demo">雙語活動公告欄位核對</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="字幕 短片 影音 重疊 時間軸 閱讀"><a href="#caption-timeline-demo">活動短片字幕時間軸</a></li>
@@ -1487,6 +1488,24 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-pair-demo" aria-labelledby="activity-pair-title">
+        <h2 id="activity-pair-title">開放日：兩場活動來得及接著參加嗎？</h2>
+        <p>行程表上沒有重疊，不代表中間來得及換地方。第一場固定在一樓服務區 14:00–14:25。選第二場和移動速度，扣除移動時間後看還剩幾分鐘。全為虛構時段，不是導航或預約。</p>
+        <label for="activity-pair-second">第二場活動</label>
+        <select class="field-input" id="activity-pair-second">
+          <option value="map">地圖介紹｜同一樓｜14:32–14:45</option>
+          <option value="talk">志工說明｜二樓｜14:29–14:44</option>
+          <option value="overlap">早場志工說明｜二樓｜14:20–14:35</option>
+        </select>
+        <label for="activity-pair-pace">預留移動時間</label>
+        <select class="field-input" id="activity-pair-pace">
+          <option value="usual">一般預留（同一樓 3 分、二樓 6 分）</option>
+          <option value="extra">多留時間（同一樓 7 分、二樓 10 分）</option>
+        </select>
+        <button type="button" id="activity-pair-test">試算接場</button>
+        <p id="activity-pair-status" role="status">選好第二場再試算。</p>
       </section>
 
       <section class="card section-block" id="offline-guide-demo" aria-labelledby="offline-guide-title">
@@ -5827,6 +5846,27 @@ function advance(previous,event){
   status.textContent="指引已備妥。請按下儲存，並在裝置的下載項目中確認。";
  }
  sel.addEventListener("change",render);render();
+}());
+</script>
+
+<script>
+(function(){
+ const options={map:{start:872,floor:"same"},talk:{start:869,floor:"up"},overlap:{start:860,floor:"up"}};
+ const times={usual:{same:3,up:6},extra:{same:7,up:10}};
+ const firstEnd=865;
+ function check(event,pace){
+  if(!Object.hasOwn(options,event)||!Object.hasOwn(times,pace))return null;
+  const item=options[event],gap=item.start-firstEnd,walk=times[pace][item.floor];
+  return {gap,walk,margin:gap-walk};
+ }
+ const get=id=>document.getElementById("activity-pair-"+id),sel=get("second"),pace=get("pace"),out=get("status");
+ for(const x of [sel,pace])x.addEventListener("change",()=>out.textContent="條件變更，請重新試算。");
+ get("test").addEventListener("click",()=>{
+  const r=check(sel.value,pace.value);
+  if(!r){out.textContent="請選擇可用的活動和移動時間。";return;}
+  if(r.gap<0){out.textContent="兩場重疊 "+(-r.gap)+" 分鐘，沒辦法完整參加兩場。";return;}
+  out.textContent="場次相隔 "+r.gap+" 分鐘，移動預留 "+r.walk+" 分鐘。"+(r.margin<0?"還差 "+(-r.margin)+" 分鐘，請改選場次。":r.margin===0?"剛好接上，但沒有緩衝。":"還有 "+r.margin+" 分鐘緩衝。");
+ });
 }());
 </script>
 </body>
