@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li><a href="#activity-crate-checkdigit-demo">箱號兩個數字寫反，能在交接前發現嗎？</a></li>
           <li><a href="#activity-print-scale-demo">活動標籤印出來，校正線還是 100 毫米嗎？</a></li>
           <li><a href="#activity-setup-order-demo">場佈延誤，活動還能準時開場嗎？</a></li>
           <li><a href="#activity-topic-vote-demo">活動主題票數最高，就已經過半了嗎？</a></li>
@@ -1550,6 +1551,16 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-crate-checkdigit-demo" aria-labelledby="activity-crate-checkdigit-demo-title">
+        <h2 id="activity-crate-checkdigit-demo-title">箱號兩個數字寫反，能在交接前發現嗎？</h2>
+        <p>場務抄寫器材箱號時容易對調數字。試用四位箱號加上一個核對碼當第一道檢查；即使核對碼正確也要比對原標籤。只用虛構箱號，不是身分驗證，不查庫存。</p>
+        <label for="activity-crate-checkdigit-demo-mode">選擇虛構抄寫樣本</label>
+        <select class="field-input" id="activity-crate-checkdigit-demo-mode"><option value="right">原樣抄寫</option><option value="swapped">中間兩位抄反</option><option value="short">開頭的零漏寫</option><option value="other">另一張有效箱號</option></select>
+        <button type="button" id="activity-crate-checkdigit-demo-run">檢查箱號與核對碼</button>
+        <p id="activity-crate-checkdigit-demo-sample">尚未選樣本檢查。</p>
+        <p id="activity-crate-checkdigit-demo-result" role="status">尚未核對。</p>
       </section>
 
       <section class="card section-block" id="activity-print-scale-demo" aria-labelledby="activity-print-scale-title">
@@ -7598,6 +7609,33 @@ function advance(previous,event){
     if(!p){out.textContent="沒有尺量結果，不能判斷；先印一張再量。";return;}
     const note=p.delta===0?"與原稿相同。":(p.delta<0?"比原稿短 ":"比原稿長 ")+Math.abs(p.delta)+" 毫米。";
     out.textContent="尺量相當於 "+p.mm+" 毫米。"+note+(p.pass?"符合這次演練的尺寸範圍。":"超出尺寸範圍，先別大量列印；可用實際大小重新打樣，再用尺複測。");
+  });
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  const get=x=>document.getElementById("activity-crate-checkdigit-demo-"+x);
+  const mode=get("mode"),run=get("run"),sample=get("sample"),out=get("result");
+  if(!mode||!run||!sample||!out)return;
+  const expected="0357-5", fixtures={right:expected,swapped:"0537-5",short:"357-5",other:"0350-X"};
+  function validation(code){
+    if(!/^[0-9]{4}-[0-9X]$/.test(code))return {kind:"format"};
+    const remainder=Array.from(code.slice(0,4)).reduce((sum,x,i)=>sum+Number(x)*(i+1),0)%11;
+    const want=remainder===10?"X":String(remainder);
+    return {kind:code[5]===want?(code===expected?"same":"other"):"mismatch",want};
+  }
+  function reset(){sample.textContent="尚未選樣本檢查。";out.textContent="尚未核對。";}
+  mode.addEventListener("change",reset);
+  run.addEventListener("click",()=>{
+    reset();
+    if(!Object.hasOwn(fixtures,mode.value)){out.textContent="沒有此樣本。";return;}
+    const value=fixtures[mode.value],r=validation(value);
+    sample.textContent="交接單箱號："+expected+"；抄寫為："+value+"。";
+    out.textContent=r.kind==="format"?"箱號格式不完整，前導零也要保留。":
+      r.kind==="mismatch"?"核對碼不符：這四位數應搭配 "+r.want+"。請回到原標籤重抄，不要只改核對碼。":
+      r.kind==="other"?"核對碼正確，但不是交接單上的箱號，不能確認為同一箱。":
+      "核對碼正確，並與這張虛構交接單相符。實際交接仍須比對標籤。";
   });
 })();
 </script>
