@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動 場地 排練 停用 可用時段 重疊 連續 布置"><a href="#activity-room-windows-demo">場地借用：兩段停用時間重疊，還剩哪些時段能排？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 清冊 備料 CSV 匯出 篩選 分區 隱藏列"><a href="#activity-filter-export-demo">活動清冊匯出：畫面篩完了，檔案會不會仍帶出其他區？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 地墊 幾何 鋪設 柱腳 備料 方格 餘邊"><a href="#activity-mat-grid-demo">活動地墊試排：扣掉柱子後，整片地墊放得下幾張？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 素材 插圖 SVG 檔案 中繼資料 內部備註 下載"><a href="#activity-svg-metadata-demo">活動插圖發布前：把圖裡看不見的內部備註拿掉</a></li>
@@ -1575,6 +1576,19 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-room-windows-demo" aria-labelledby="activity-room-windows-title">
+        <h2 id="activity-room-windows-title">場地借用：兩段停用時間重疊，還剩哪些時段能排？</h2>
+        <p>虛構排練室的可排時段是 13:00–14:30。場務把布置和設備測試列為不可借用；兩段重疊只扣一次，超出時間窗的部分不算。此處不建立預約。</p>
+        <div class="actions">
+          <label for="activity-room-windows-case">停用情境</label>
+          <select id="activity-room-windows-case" class="field-input"><option value="overlap">布置與測試重疊</option><option value="clipped">布置從開放前開始，測試超過收場</option><option value="full">停用覆蓋整段時間窗</option><option value="none">沒有停用</option></select>
+          <label for="activity-room-windows-length">排練至少需要多久</label>
+          <select id="activity-room-windows-length" class="field-input"><option value="20">20 分鐘</option><option value="30">30 分鐘</option><option value="45">45 分鐘</option></select>
+        </div>
+        <p id="activity-room-windows-blocked"></p>
+        <p id="activity-room-windows-status" role="status"></p>
+        <ul id="activity-room-windows-fits" aria-label="符合排練時長的可用時段"></ul>
+      </section>
       <section class="card section-block" id="activity-filter-export-demo" aria-labelledby="activity-filter-export-title">
         <h2 id="activity-filter-export-title">活動清冊匯出：畫面篩完了，檔案會不會仍帶出其他區？</h2>
         <p>把備料清冊交給分區志工時，有時只需要他負責的幾筆。練習分清畫面顯示與 CSV 匯出範圍；示範資料全為虛構品名，沒有個資，也不會寄送檔案。</p>
@@ -8892,6 +8906,29 @@ function advance(previous,event){
   }
   ['zone','scope'].forEach(k=>g(k).addEventListener('change',render));
   render();
+})();
+</script>
+<script>
+(() => {
+  const g = k => document.getElementById('activity-room-windows-' + k), start=780, end=870;
+  const cases={overlap:[[800,825],[815,840]],clipped:[[765,795],[850,890]],full:[[760,828],[828,900]],none:[]};
+  const time=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  const range=([a,b])=>time(a)+'–'+time(b)+'（'+(b-a)+' 分鐘）';
+  function render(){
+    const need=Number(g('length').value), used=[], free=[];
+    for(const [a,b] of cases[g('case').value].map(([a,b])=>[Math.max(start,a),Math.min(end,b)]).filter(([a,b])=>a<b).sort((a,b)=>a[0]-b[0])){
+      const last=used[used.length-1];
+      if(last && a<=last[1]) last[1]=Math.max(last[1],b); else used.push([a,b]);
+    }
+    let cursor=start;
+    for(const [a,b] of used){if(cursor<a) free.push([cursor,a]); cursor=b;}
+    if(cursor<end) free.push([cursor,end]);
+    const total=free.reduce((sum,[a,b])=>sum+b-a,0), fits=free.filter(([a,b])=>b-a>=need);
+    g('blocked').textContent=used.length?'合併後停用：'+used.map(range).join('、')+'。':'沒有停用時段。';
+    g('status').textContent='可用合計 '+total+' 分鐘；能連續排 '+need+' 分鐘的時段有 '+fits.length+' 段。'+(!fits.length&&total>=need?' 加起來夠，但分散在不同時段。':'');
+    g('fits').replaceChildren(...fits.map(block=>{const li=document.createElement('li');li.textContent=range(block);return li;}));
+  }
+  ['case','length'].forEach(k=>g(k).addEventListener('change',render));render();
 })();
 </script>
 </body>
