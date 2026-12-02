@@ -1118,6 +1118,9 @@
 #activity-forced-color-demo[data-preview="sim"] .activity-forced-color-shadow{box-shadow:none}
 @media(forced-colors:active){#activity-forced-color-demo .activity-forced-color-shadow{box-shadow:none;border-color:transparent}#activity-forced-color-demo .activity-forced-color-border{border-color:ButtonText}}
 </style>
+<style id="demo-home-mobile-ai-control">
+@media (max-width: 350px) { body:has(#view-marketing.active) #btn-floating-ai { display: none; } }
+</style>
 </head>
 <body>
 
@@ -1153,7 +1156,7 @@
           AI 接線情境
         </button>
         <button type="button" class="nav-tab" data-view-target="view-his-db" id="tab-btn-his">
-          FHIR 資料展示
+          院方工作區
         </button>
         <button type="button" class="nav-tab" data-view-target="view-eo-lab" id="tab-btn-eo">
           搜尋技術展示
@@ -1189,22 +1192,19 @@
         <div class="card hero-main">
           <div>
             <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-              <span class="badge badge-teal">耳鼻喉頭頸外科專科示範</span>
-              <span class="badge badge-info">支援健保快易通虛擬健保卡</span>
-              <span class="badge badge-amber">HL7 FHIR 單一電子處方箋</span>
+              <span class="badge badge-teal">耳鼻喉科與牙科流程示範</span>
             </div>
-            <h1 class="hero-headline" id="hero-h1">看看智慧診所如何運作</h1>
+            <h1 class="hero-headline" id="hero-h1">從掛號到看診，同一張憑證</h1>
             <p class="hero-lead">
-              用虛構案例體驗叫號看板、線上掛號、AI 接線情境與 FHIR 病歷介面。不提供真實掛號、醫療建議或看診。
+              病人先掛號，院方接手報到、看診交接、領藥。只用虛構資料。
             </p>
             <div class="hero-cta-row">
               <button type="button" class="btn-primary" id="hero-cta-book">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                試玩掛號流程
+                開始示範掛號
               </button>
-              <button type="button" class="btn-secondary" id="hero-cta-ai">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
-                試玩 AI 接線情境
+              <button type="button" class="btn-secondary" id="hero-cta-staff">
+                進入院方工作區
               </button>
             </div>
           </div>
@@ -4585,8 +4585,8 @@
       </section>
       <div class="section-header">
         <div>
-          <span class="badge badge-info">次世代雲端 HIS 醫療資訊系統・HL7 FHIR R4 結構化互通</span>
-          <h2 class="section-title" id="his-db-h2">診所即時叫號控台、病歷檢驗資料庫與慢箋追蹤中心</h2>
+          <span class="badge badge-info">僅使用虛構資料｜未連接真實院所系統</span>
+          <h2 class="section-title" id="his-db-h2">院方工作區：報到、看診交接與領藥示範</h2>
           <p class="section-desc">
             線上預約請先在下方清單核對診別、時段與示範憑證，再按「確認已到診」。已報到的同一張票，由護理人員確認行政資料後標記準備完成，再交給醫師。不做診斷或開藥。
           </p>
@@ -5406,8 +5406,8 @@
         switchView('view-booking');
       });
 
-      document.getElementById('hero-cta-ai').addEventListener('click', function () {
-        switchView('view-ai-desk');
+      document.getElementById('hero-cta-staff').addEventListener('click', function () {
+        switchView('view-his-db');
       });
 
       document.getElementById('btn-floating-ai').addEventListener('click', function () {
