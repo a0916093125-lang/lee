@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+            <li><a href="#activity-projection-shadow-demo">活動投影彩排：講者站哪裡會擋到畫面？</a></li>
             <li><a href="#activity-notice-expiry-demo">活動公告：報名截止後，訪客還看得到舊的報名指示嗎？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 服務桌 等候 平均 達標 百分位 P90 最久"><a href="#activity-wait-tail-demo">活動服務桌：平均同樣等 5 分鐘，哪一組常有人等太久？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 直播 彩排 鏡像 翻轉 預覽 觀眾 紙卡"><a href="#activity-video-mirror-demo">活動直播彩排：自己看是鏡像，觀眾看到的也反了嗎？</a></li>
@@ -1582,6 +1583,20 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-projection-shadow-demo" aria-labelledby="activity-projection-shadow-title">
+        <h2 id="activity-projection-shadow-title">活動投影彩排：講者站哪裡會擋到畫面？</h2>
+        <p>同一間虛構活動室，用俯視圖測三個站位。比較前投與背投，找出講者是否走進投影光路。此圖只模擬水平光路，不替代實地彩排，也不估光源高度。</p>
+        <div class="actions"><label for="activity-projection-shadow-mode">投影方式</label><select id="activity-projection-shadow-mode" class="field-input"><option value="front">前投</option><option value="rear">背投</option></select><label for="activity-projection-shadow-spot">講者站位</label><select id="activity-projection-shadow-spot" class="field-input"><option value="center">幕前中央</option><option value="edge">幕前光路邊緣</option><option value="side">幕前側邊</option></select></div>
+        <svg viewBox="0 0 430 182" width="430" height="182" style="max-width:100%;height:auto" aria-hidden="true">
+          <rect x="3" y="3" width="424" height="176" rx="10" fill="#15292f"/>
+          <polygon id="activity-projection-shadow-beam" fill="#dcaa5e" opacity=".35" />
+          <path d="M300 40v100" fill="none" stroke="#fff" stroke-width="4" />
+          <text fill="#f5f5ef" x="308" y="24" font-size="12">布幕</text>
+          <circle id="activity-projection-shadow-source" r="6" fill="#ffd881"/>
+          <circle id="activity-projection-shadow-speaker" r="12" fill="#84e0dc" stroke="#102025" stroke-width="2"/>
+        </svg>
+        <p id="activity-projection-shadow-status" role="status"></p>
+      </section>
       <section class="card section-block" id="activity-notice-expiry-demo" aria-labelledby="activity-notice-expiry-title">
         <h2 id="activity-notice-expiry-title">活動公告：報名截止後，訪客還看得到舊的報名指示嗎？</h2>
         <p>活動編輯可先看不同時間的訪客畫面。此虛構公告 09:00 開放、17:00 截止，時間採台灣時間。截止後保留活動資訊，但不再顯示報名入口。</p>
@@ -9117,6 +9132,26 @@ function advance(previous,event){
   };
   clock.addEventListener('change', show);
   show();
+})();
+</script>
+<script>
+(() => {
+  const root=document.getElementById('activity-projection-shadow-demo');
+  if(!root)return;
+  const get=name=>root.querySelector('#activity-projection-shadow-'+name);
+  const speakerX=220, screenX=300, midY=90, halfScreen=50, r=12;
+  const y={center:90,edge:130,side:161};
+  const paint=()=>{
+    const front=get('mode').value==='front', sx=front?30:390, py=y[get('spot').value];
+    if(py===undefined)return;
+    const spread=halfScreen*(speakerX-sx)/(screenX-sx);
+    const blocking=front&&Math.abs(py-midY)-r<=spread;
+    get('beam').setAttribute('points',sx+',90 300,40 300,140');
+    get('source').setAttribute('cx',String(sx));get('source').setAttribute('cy',String(midY));
+    get('speaker').setAttribute('cx',String(speakerX));get('speaker').setAttribute('cy',String(py));
+    get('status').textContent=blocking?'有遮擋：講者身體與光路重疊，畫面可能出現影子。':front?'未遮擋：講者全身在模擬光路外。':'未遮擋：光路在幕後，講者在幕前。';
+  };
+  get('mode').addEventListener('change',paint);get('spot').addEventListener('change',paint);paint();
 })();
 </script>
 </body>
