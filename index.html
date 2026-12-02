@@ -4360,6 +4360,11 @@
               </div>
             </div>
 
+            <label style="display:flex; align-items:center; gap:8px; min-height:44px; margin-bottom:8px;">
+              <input type="checkbox" id="book-demo-written-checkin" aria-describedby="book-demo-written-note">
+              <span>希望櫃檯用文字說明報到（選填）</span>
+            </label>
+            <p id="book-demo-written-note" style="margin:0 0 12px;">只在這張示範票標記，不需要填原因或聯絡資料。</p>
             <button type="submit" class="btn-primary" style="width:100%;" id="btn-submit-booking">
               執行模擬掛號（不會預約就醫）
             </button>
@@ -5805,6 +5810,7 @@
           checkinMode: payload.checkinMode || '複診＋虛擬健保卡 QR 無接觸報到',
           icdCode: payload.formJourney ? '未確認' : icdGuess,
           webArrival: payload.formJourney ? 'reserved' : '',
+          demoWrittenCheckin: payload.formJourney === true && payload.demoWrittenCheckin === true,
           slotLabel: payload.formJourney ? payload.date + ' ' + session : '',
           chiefComplaint: payload.reason + (payload.allergyNote ? '（備註：' + payload.allergyNote + '）' : ''),
           examSummary: '線上預約已完成建檔，待報到後由主治醫師執行專科診察',
@@ -5921,7 +5927,8 @@
         document.getElementById('ticket-verify-hash').textContent = 'VERIFY: ' + ticket.verifyHash;
         document.getElementById('ticket-title-heading').textContent = ticket.patientName + ' 您好，已完成 ' + (room === 1 ? '一診' : '二診') + ' 預約掛號';
         document.getElementById('ticket-detail-lines').textContent =
-          '日期時段：' + ticket.date + ' ' + ticket.session + '｜項目：' + ticket.reason;
+          '日期時段：' + ticket.date + ' ' + ticket.session + '｜項目：' + ticket.reason +
+          (canNavigateDemoTicket(ticket,state.records,state.cancelledNumbers)?.demoWrittenCheckin === true ? '｜已標記希望櫃檯用文字說明（示範）' : '');
         document.getElementById('ticket-assigned-no').textContent = '#' + ticket.ticketNo + ' 號';
         document.getElementById('ticket-eta-summary').textContent =
           visit && visit.webArrival ? (visit.webArrival === 'reserved'
@@ -6286,6 +6293,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
           checkinMode: document.getElementById('book-visit-type').value,
           allergyNote: document.getElementById('book-allergy-note').value.trim(),
           formJourney: true,
+          demoWrittenCheckin: document.getElementById('book-demo-written-checkin').checked,
           source: entryRoute.ai ? 'AI 推薦導流（示範）' : '官網智慧預約系統'
         });
         if (!res.ok) { showToast('一診示範晚診已暫停新取號，請選其他示範時段。'); return; }
@@ -6816,6 +6824,11 @@ function createDentalIntakeDemo(slotList=demoSlots) {
               tr.appendChild(cell);
             });
             var actions = document.createElement('td');
+            if (rec.demoWrittenCheckin === true && (rec.webArrival === 'reserved' || (rec.webArrival === 'arrived' && !rec.nurseReady))) {
+              var communication = document.createElement('p');
+              communication.textContent = '報到提醒（示範）：這張票希望用文字說明。';
+              actions.appendChild(communication);
+            }
             if (rec.webArrival === 'reserved') {
               var desk = document.createElement('button');
               desk.type = 'button';
