@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-guest-return-demo">遠端講者直播音路預覽</a></li>
         <li><a href="#activity-signage-cycle-demo">活動輪播看板最久等候</a></li>
         <li><a href="#activity-caption-cover-demo">活動字幕位置遮擋預覽</a></li>
         <li><a href="#activity-poster-bleed-demo">滿版海報裁切前底色校稿</a></li>
@@ -1624,6 +1625,21 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-guest-return-demo" aria-labelledby="activity-guest-return-title">
+        <h2 id="activity-guest-return-title">活動直播：遠端講者為什麼會再聽到自己？</h2>
+        <p>音控要讓觀眾聽見主持人和遠端講者，但送回講者的聲音不能再包含講者本人。只用虛構聲源名稱，不播放聲音、不開麥克風。</p>
+        <fieldset><legend>送回遠端講者的聲音</legend>
+          <label><input type="checkbox" id="activity-guest-return-host" checked>現場主持人</label>
+          <label><input type="checkbox" id="activity-guest-return-guest" checked>遠端講者本人</label>
+          <label><input type="checkbox" id="activity-guest-return-music">活動提示音（選用）</label>
+        </fieldset>
+        <p>直播觀眾固定聽到：現場主持人、遠端講者、活動提示音。本演練只改講者收到的聲音。</p>
+        <p id="activity-guest-return-summary"></p>
+        <p id="activity-guest-return-status" role="status"></p>
+        <button type="button" id="activity-guest-return-reset">重設直播聲音</button>
+        <p><a href="https://help.rode.com/hc/en-us/articles/10900637538447-Setting-Up-Mix-Minus-on-the-R%C3%98DECaster-Video" rel="noopener">RØDE：送回來賓的混音排除本人聲音</a></p>
       </section>
 
       <section class="card section-block" id="activity-signage-cycle-demo" aria-labelledby="activity-signage-cycle-title">
@@ -10372,6 +10388,25 @@ const match=(source,venue,code)=>{
   }
   pick.addEventListener("change",draw);
   get("reset").addEventListener("click",()=>{pick.value="once";draw();});
+  draw();
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+  const get=x=>document.getElementById("activity-guest-return-"+x);
+  const host=get("host"),guest=get("guest"),music=get("music");
+  function draw(){
+    const heard=[[host,"現場主持人"],[guest,"講者自己的聲音"],[music,"活動提示音"]].filter(x=>x[0].checked).map(x=>x[1]);
+    get("summary").textContent="講者聽到："+(heard.length?heard.join("、"):"沒有聲音")+"。";
+    const findings=[];
+    if(guest.checked)findings.push("講者自己的聲音被送回，可能造成回音。");
+    if(!host.checked)findings.push("講者聽不到主持人。");
+    get("status").textContent=findings.join("")||"音路符合樣本：講者聽到主持人，沒有把自己的聲音送回。";
+  }
+  [host,guest,music].forEach(x=>x.addEventListener("change",draw));
+  get("reset").addEventListener("click",()=>{host.checked=true;guest.checked=true;music.checked=false;draw();});
   draw();
 })();
 </script>
