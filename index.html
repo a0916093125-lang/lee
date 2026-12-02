@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-route-scale-demo">場圖比例尺與繞牆距離</a><small>不要把穿牆直線當走路距離</small></li>
         <li><a href="#activity-cue-key-repeat-demo">活動解說卡防止按鍵連發</a><small>長按一次，只前進一張</small></li>
         <li><a href="#activity-audible-cues-demo">活動字幕的必要聲音</a><small>靜音仍能看懂何時行動</small></li>
         <li><a href="#activity-venue-crosswalk-demo">跨場館清冊對表</a><small>同一代號可屬於不同場館</small></li>
@@ -1614,6 +1615,33 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-route-scale-demo" aria-labelledby="activity-route-scale-title">
+        <h2 id="activity-route-scale-title">活動場圖上兩點很近，繞牆實際要走多少？</h2>
+        <p>場務需要估算入口到服務桌的走路距離。有標比例尺的虛構樣本中，每 40 圖面單位等於 8 公尺；穿牆的直線不是動線。</p>
+        <div class="actions">
+          <label for="activity-route-scale-pick">場圖與路線樣本</label>
+          <select class="field-input" id="activity-route-scale-pick">
+            <option value="direct">直線（穿過隔間）</option>
+            <option value="south">走南側通道</option>
+            <option value="north">走北側通道</option>
+            <option value="closed">南側臨時封閉</option>
+            <option value="noscale">只收到沒比例尺的場圖</option>
+          </select>
+        </div>
+        <svg viewBox="0 0 200 180" role="img" aria-labelledby="activity-route-scale-map-title activity-route-scale-map-desc" style="display:block;max-width:380px;width:100%;background:#fff;color:#111">
+          <title id="activity-route-scale-map-title">入口與服務桌之間隔著牆</title>
+          <desc id="activity-route-scale-map-desc">入口在左，服務桌在右；可比較繞過中央隔間的兩條路。</desc>
+          <rect x="65" y="55" width="70" height="80" fill="#e2e8f0" stroke="#334155" />
+          <text x="100" y="94" text-anchor="middle" font-size="11" fill="#111">隔間</text>
+          <polyline id="activity-route-scale-path" points="" fill="none" stroke="#0751a0" stroke-width="3" stroke-linecap="round" />
+          <circle cx="20" cy="100" r="4" fill="#111"/>
+          <circle cx="180" cy="100" r="4" fill="#111"/>
+          <text x="20" y="91" text-anchor="middle" font-size="10" fill="#111">入口</text>
+          <text x="180" y="91" text-anchor="middle" font-size="10" fill="#111">服務桌</text>
+        </svg>
+        <p id="activity-route-scale-status" role="status" aria-atomic="true"></p>
+        <p>這是圖上中心線估算，不含樓梯坡度、人潮和障礙，也不是無障礙或疏散動線查驗。</p>
+      </section>
       <section class="card section-block" id="activity-cue-key-repeat-demo" aria-labelledby="activity-cue-key-repeat-title">
         <h2 id="activity-cue-key-repeat-title">活動解說卡：按住 Enter，會不會一次跳過好幾張？</h2>
         <p>主持人用鍵盤前進，長按只應前進一次；放開再按則可以繼續。用下面的虛構流程試按，或比較三組按鍵樣本。</p>
@@ -9911,6 +9939,25 @@ const match=(source,venue,code)=>{
  reset.addEventListener("click",()=>{index=0;draw();});
  sample.addEventListener("change",compare);
  draw();compare();
+})();
+</script>
+<script>
+(()=>{
+ const el=k=>document.getElementById("activity-route-scale-"+k);
+ const pick=el("pick"),path=el("path"),out=el("status");
+ if(!pick||!path||!out)return;
+ const a=[20,100],b=[180,100],south=[a,[20,150],[180,150],b],north=[a,[20,40],[180,40],b];
+ const examples=new Map([["direct",{p:[a,b],blocked:true,msg:"直線 32 公尺穿過隔間，不可當動線。"}],["south",{p:south,dir:"南側"}],["north",{p:north,dir:"北側"}],["closed",{p:north,dir:"北側",prefix:"南側封閉，不列入。"}],["noscale",{p:south,scaleMissing:true}]]);
+ const length=points=>points.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p[0]-points[i][0],p[1]-points[i][1]),0);
+ function draw(){
+  const s=examples.get(pick.value);path.setAttribute("points",s?s.p.map(p=>p.join(",")).join(" "):"");
+  if(s?.blocked)path.setAttribute("stroke-dasharray","5 4");else path.removeAttribute("stroke-dasharray");
+  if(!s)out.textContent="沒有這個場圖樣本。";
+  else if(s.scaleMissing)out.textContent="缺比例尺：可以比較圖上的走法，但不能換算成公尺。";
+  else if(s.blocked)out.textContent=s.msg;
+  else out.textContent=(s.prefix||"")+s.dir+"估計 "+(length(s.p)*8/40)+" 公尺，依三段可走折線相加。";
+ }
+ pick.addEventListener("change",draw);draw();
 })();
 </script>
 </body>
