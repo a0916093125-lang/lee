@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-cut-frame-demo">活動影片剪輯點與影格率</a><small>時間碼最後兩位是影格，不是百分秒</small></li>
         <li><a href="#activity-break-relief-demo">活動服務桌替班空檔</a><small>休息接手與窗口連續有人</small></li>
           <li><a href="#activity-tally-correction-demo">活動點數按錯：更正總數，也保留原本那一筆</a></li>
           <li><a href="#activity-handbook-pages-demo">活動手冊校稿：印刷第 2 頁是 PDF 的哪一頁？</a></li>
@@ -1600,6 +1601,13 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-cut-frame-demo" aria-labelledby="activity-cut-frame-title">
+        <h2 id="activity-cut-frame-title">活動影片交接：00:12:15 是哪一格？</h2>
+        <p>剪輯助理拿到備註 00:12:15，要先對上專案每秒影格數，才知道真正的剪點。固定格式為「分:秒:影格」，從第 0 格起算；只示範整數影格率，不處理 29.97 或丟格時間碼，不讀影片。</p>
+        <div class="actions"><label for="activity-cut-frame-mark">虛構剪輯備註</label><select class="field-input" id="activity-cut-frame-mark"><option value="00:12:15">00:12:15 · 切到講者</option><option value="00:12:27">00:12:27 · 切到圖卡</option><option value="01:00:00">01:00:00 · 片尾開始</option></select>
+        <label for="activity-cut-frame-rate">剪輯專案影格率</label><select class="field-input" id="activity-cut-frame-rate"><option value="">未註明</option><option value="24">24 fps</option><option value="25">25 fps</option><option value="30">30 fps</option></select></div>
+        <p id="activity-cut-frame-status" role="status" aria-atomic="true"></p>
+      </section>
       <section class="card section-block" id="activity-break-relief-demo" aria-labelledby="activity-break-relief-title">
         <h2 id="activity-break-relief-title">活動服務桌排休：兩人休息若重疊，哪幾分鐘沒人接手？</h2>
         <p>虛構活動服務桌 14:00–15:00 開放，至少須有一位場務留守。甲固定 14:20–14:35 休息；試排乙的休息，再查有沒有窗口空白。交接在同一分鐘開始與結束算連續。</p>
@@ -9470,6 +9478,22 @@ function advance(previous,event){
  }
  selector.addEventListener("change",render);
  render();
+})();
+</script>
+<script>
+(()=>{
+ const get=k=>document.getElementById("activity-cut-frame-"+k), note=get("mark"), rate=get("rate"), status=get("status");
+ function update(){
+   const fps=Number(rate.value);
+   if(![24,25,30].includes(fps)){status.textContent="先確認剪輯專案影格率：同一時間碼不一定是同一剪點。";return;}
+   const match=/^(\d{2}):([0-5]\d):(\d{2})$/.exec(note.value);
+   if(!match){status.textContent="時間碼格式錯誤，先核對交接備註。";return;}
+   const [minute,second,frame]=match.slice(1).map(Number);
+   if(frame>=fps){status.textContent=fps+" fps 的影格欄只能填 00–"+(fps-1)+"；這筆影格 "+frame+" 不成立。請核對備註，不自動進位。";return;}
+   const position=(minute*60+second)*fps+frame;
+   status.textContent="剪點：第 "+position+" 格（從 0 起算），距起點 "+(position/fps).toFixed(3)+" 秒（取至毫秒）。";
+ }
+ note.addEventListener("change",update);rate.addEventListener("change",update);update();
 })();
 </script>
 </body>
