@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動 錄音 試音 削波 峰值 增益 播放 音量 波形"><a href="#activity-audio-peak-demo">活動錄音試音：調小播放音量，救得回削掉的峰值嗎？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 場地 排練 停用 可用時段 重疊 連續 布置"><a href="#activity-room-windows-demo">場地借用：兩段停用時間重疊，還剩哪些時段能排？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 清冊 備料 CSV 匯出 篩選 分區 隱藏列"><a href="#activity-filter-export-demo">活動清冊匯出：畫面篩完了，檔案會不會仍帶出其他區？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 地墊 幾何 鋪設 柱腳 備料 方格 餘邊"><a href="#activity-mat-grid-demo">活動地墊試排：扣掉柱子後，整片地墊放得下幾張？</a></li>
@@ -1576,6 +1577,23 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-audio-peak-demo" aria-labelledby="activity-audio-peak-title">
+        <h2 id="activity-audio-peak-title">活動錄音試音：調小播放音量，救得回削掉的峰值嗎？</h2>
+        <p>用固定的虛構波形比較錄入增益和播放音量。這裡不開麥克風、不播放聲音，也不測你的設備。錄入時超過上限的部分會被截平，播放調小只會讓截平後的結果變小。</p>
+        <div class="actions">
+          <label for="activity-audio-peak-gain">模擬錄入增益</label>
+          <select id="activity-audio-peak-gain" class="field-input"><option value="100">100%</option><option value="125">125%</option><option value="160">160%</option></select>
+          <label for="activity-audio-peak-playback">模擬播放音量</label>
+          <select id="activity-audio-peak-playback" class="field-input"><option value="100">100%</option><option value="50">50%</option></select>
+        </div>
+        <svg viewBox="0 0 240 100" width="240" height="100" style="max-width:100%;height:auto;background:#172b45;border-radius:8px" aria-hidden="true">
+          <path d="M10 10H230 M10 50H230 M10 90H230" stroke="#b2c2d8" stroke-dasharray="4 4" fill="none"/>
+          <polyline id="activity-audio-peak-recorded" fill="none" stroke="#fbbf24" stroke-width="2"/>
+          <polyline id="activity-audio-peak-played" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-dasharray="3 3"/>
+        </svg>
+        <p>實線：錄入結果；虛線：播放大小；重疊時表示相同。</p>
+        <p id="activity-audio-peak-status" role="status"></p>
+      </section>
       <section class="card section-block" id="activity-room-windows-demo" aria-labelledby="activity-room-windows-title">
         <h2 id="activity-room-windows-title">場地借用：兩段停用時間重疊，還剩哪些時段能排？</h2>
         <p>虛構排練室的可排時段是 13:00–14:30。場務把布置和設備測試列為不可借用；兩段重疊只扣一次，超出時間窗的部分不算。此處不建立預約。</p>
@@ -8929,6 +8947,23 @@ function advance(previous,event){
     g('fits').replaceChildren(...fits.map(block=>{const li=document.createElement('li');li.textContent=range(block);return li;}));
   }
   ['case','length'].forEach(k=>g(k).addEventListener('change',render));render();
+})();
+</script>
+<script>
+(() => {
+  const g=k=>document.getElementById('activity-audio-peak-'+k);
+  const sample=[0,27,68,80,66,24,-30,-76,-80,-67,-25,0];
+  const line=values=>values.map((v,i)=>(10+i*20)+','+(50-v*.4).toFixed(2)).join(' ');
+  function display(){
+    const gain=Number(g('gain').value), vol=Number(g('playback').value);
+    const input=sample.map(v=>v*gain/100), clipped=input.filter(v=>Math.abs(v)>100).length;
+    const record=input.map(v=>Math.max(-100,Math.min(100,v))), played=record.map(v=>v*vol/100);
+    const peak=a=>Math.round(Math.max(...a.map(Math.abs)));
+    g('recorded').setAttribute('points',line(record));
+    g('played').setAttribute('points',line(played));
+    g('status').textContent='錄入峰值 '+peak(record)+'%；播放峰值 '+peak(played)+'%；削波 '+clipped+' 個取樣點。'+(clipped?' 降低播放音量無法還原，重錄時要調低錄入增益。':peak(record)===100?' 剛到上限，這組樣本沒有超過，但沒有餘量。':' 這組樣本尚有錄入餘量。');
+  }
+  ['gain','playback'].forEach(k=>g(k).addEventListener('change',display));display();
 })();
 </script>
 </body>
