@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk visit" data-exercise-tags="活動 行事曆 訂閱 匯入 改期 更新 副本"><a href="#activity-calendar-sync-demo">活動改時間：匯入過一次的行事曆會跟著更新嗎？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 指示牌 字高 視距 放大 印刷 走廊 服務台"><a href="#activity-sign-view-demo">活動指示牌：搬到走廊另一頭，字要放多大？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 錄音 試音 削波 峰值 增益 播放 音量 波形"><a href="#activity-audio-peak-demo">活動錄音試音：調小播放音量，救得回削掉的峰值嗎？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 場地 排練 停用 可用時段 重疊 連續 布置"><a href="#activity-room-windows-demo">場地借用：兩段停用時間重疊，還剩哪些時段能排？</a></li>
@@ -1578,6 +1579,23 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-calendar-sync-demo" aria-labelledby="activity-calendar-sync-title">
+        <h2 id="activity-calendar-sync-title">活動改時間：匯入過一次的行事曆會跟著更新嗎？</h2>
+        <p>同一場虛構導覽，模擬一位訪客匯入一次、另一位訪客訂閱來源。主辦改期後，兩份行事曆不一定同時變更。此處不碰真實行事曆，也不建立通知。</p>
+        <div class="actions">
+          <button type="button" id="activity-calendar-sync-move">主辦改成 15:00</button>
+          <button type="button" id="activity-calendar-sync-refresh">重新整理訂閱副本</button>
+          <button type="button" id="activity-calendar-sync-replace">手動用新版取代匯入副本</button>
+          <button type="button" id="activity-calendar-sync-reset">還原本次演練</button>
+        </div>
+        <ul>
+          <li id="activity-calendar-sync-source"></li>
+          <li id="activity-calendar-sync-import"></li>
+          <li id="activity-calendar-sync-sub"></li>
+        </ul>
+        <p id="activity-calendar-sync-status" role="status"></p>
+        <p>真實訂閱的更新頻率依行事曆軟體而定；改期時仍要核對主辦的最新時間。</p>
+      </section>
       <section class="card section-block" id="activity-sign-view-demo" aria-labelledby="activity-sign-view-title">
         <h2 id="activity-sign-view-title">活動指示牌：搬到走廊另一頭，字要放多大？</h2>
         <p>製作活動指示牌時，以現場已能看清的「4 公分字高、4 公尺距離」作為虛構基準。比較移遠後看起來的尺寸；這不是無障礙或安全規範，實際仍要在現場核對字體、光線及視角。</p>
@@ -8993,6 +9011,26 @@ function advance(previous,event){
     g('status').textContent='看起來約是基準的 '+percent+'%，'+match+'。若要維持基準大小，距離 '+distance+' 公尺時字高約需 '+distance+' 公分。';
   }
   ['height','distance'].forEach(k=>g(k).addEventListener('change',render));render();
+})();
+</script>
+<script>
+(() => {
+  const g=k=>document.getElementById('activity-calendar-sync-'+k);
+  let source=13, imported=13, sub=13;
+  function render(){
+    g('source').textContent='主辦來源：'+source+':00';
+    g('import').textContent='一次匯入：'+imported+':00'+(imported!==source?'（仍是舊版）':'（與來源一致）');
+    g('sub').textContent='訂閱副本：'+sub+':00'+(sub!==source?'（等待更新）':'（與來源一致）');
+    g('status').textContent=source===13?'三邊都是原定 13:00。':sub!==source?'主辦已改期；尚未重新整理的訂閱副本可能仍顯示原時段。':imported!==source?'訂閱已更新；一次匯入仍停在舊版。':'兩份副本都已核對，與改期後的來源相同。';
+    g('move').disabled=source===15;
+    g('refresh').disabled=sub===source;
+    g('replace').disabled=imported===source;
+  }
+  g('move').addEventListener('click',()=>{source=15;render();});
+  g('refresh').addEventListener('click',()=>{sub=source;render();});
+  g('replace').addEventListener('click',()=>{imported=source;render();});
+  g('reset').addEventListener('click',()=>{source=imported=sub=13;render();});
+  render();
 })();
 </script>
 </body>
