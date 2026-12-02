@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-box-stack-demo">活動文件盒上壓試算</a></li>
         <li><a href="#activity-flow-mix-demo">活動報到率的分組比較</a><small>先看兩天參加者組成</small></li>
         <li><a href="#activity-handbook-reading-order-demo">活動手冊雙欄讀序</a><small>先讀完條件，不交錯讀兩欄</small></li>
         <li><a href="#activity-av-drift-demo">活動錄影聲畫同步對點</a><small>兩處比較固定延遲或漂移</small></li>
@@ -1618,6 +1619,18 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-box-stack-demo" aria-labelledby="activity-box-stack-title">
+        <h2 id="activity-box-stack-title">活動文件盒：下面那盒承受的不只緊貼它的一盒</h2>
+        <p>三盒文件重量不變，改變堆放順序就可能讓中層或底層超過標示。這是虛構紙盒的靜態試算，不評估穩定性、紙盒受潮或搬運，也不能當現場堆放依據。</p>
+        <p>A：重 2 公斤，上壓上限 7 公斤。B：重 3 公斤，上壓上限 3 公斤。C：重 4 公斤，上壓上限 6 公斤。</p>
+        <label for="activity-box-stack-order">堆放順序（底層到頂層）</label>
+        <select id="activity-box-stack-order"><option>ABC</option><option>ACB</option><option>BAC</option><option>BCA</option><option>CAB</option><option>CBA</option></select>
+        <p><label><input type="checkbox" id="activity-box-stack-unknown">模擬 C 盒上壓標示缺失</label></p>
+        <ol id="activity-box-stack-layers" aria-label="由底到頂的各層上壓比較"></ol>
+        <p id="activity-box-stack-status" role="status"></p>
+        <button type="button" id="activity-box-stack-reset">重設疊盒演練</button>
       </section>
 
       <section class="card section-block" id="activity-flow-mix-demo" aria-labelledby="activity-flow-mix-title">
@@ -10145,6 +10158,37 @@ const match=(source,venue,code)=>{
   out.textContent=front+" 若新手與回訪各占一半：A "+fmt(equal(a))+"；B "+fmt(equal(b))+"。";
  }
  pick.addEventListener("change",draw);draw();
+})();
+</script>
+
+<script>
+(function () {
+  "use strict";
+  const get=(name)=>document.getElementById("activity-box-stack-"+name);
+  const order=get("order"), unknown=get("unknown"), output=get("layers"), status=get("status");
+  const boxes={A:[2,7],B:[3,3],C:[4,6]};
+  function update() {
+    const levels=Array.from(order.value);
+    let weight=0, issues=[], missing=[];
+    const rows=[];
+    for(let i=levels.length-1;i>=0;i--) {
+      const code=levels[i], [own,cap]=boxes[code], noLabel=code==="C"&&unknown.checked;
+      const row=document.createElement("li");
+      const result=noLabel ? "上限未標，不能判定" : weight>cap ? "超過 "+(weight-cap)+" 公斤" : weight===cap ? "剛好達到上限" : "未超過";
+      row.textContent=code+" 盒：上方全部共 "+weight+" 公斤；"+(noLabel?"":("上限 "+cap+" 公斤；"))+result+"。";
+      rows.unshift(row);
+      if(noLabel) missing.push(code);
+      else if(weight>cap) issues.push(code);
+      weight+=own;
+    }
+    output.replaceChildren(...rows);
+    const prefix=issues.length ? issues.join("、")+" 盒已超過上限；" : "";
+    status.textContent=prefix+(missing.length ? missing.join("、")+" 盒缺標示，整疊不能判定為通過。" : issues.length ? "這個順序不通過試算。" : "依樣本標示，各層都未超過上限。");
+  }
+  order.addEventListener("change",update);
+  unknown.addEventListener("change",update);
+  get("reset").addEventListener("click",()=>{order.value="ABC";unknown.checked=false;update();});
+  update();
 })();
 </script>
 </body>
