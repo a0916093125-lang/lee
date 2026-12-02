@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動 文件 黑條 遮字 文字 移除 副本"><a href="#event-document-mask-demo">活動文件遮字與文字移除驗收</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 攝影 照片 連拍 交件 清單 分類"><a href="#event-photo-brief-demo">活動攝影交件與指定畫面核對</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 櫃檯 日期 紀年 民國 西元 核對"><a href="#event-era-date-demo">活動紙本與行事曆紀年比對</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="活動 講義 列印 出紙 分份 逐頁"><a href="#event-collated-handouts-demo">活動講義逐份與逐頁列印</a></li>
@@ -1647,6 +1648,16 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="event-document-mask-demo" aria-labelledby="event-document-mask-demo-title">
+        <h2 id="event-document-mask-demo-title">活動文件畫了黑條，底下的字真的不見了嗎？</h2>
+        <p>活動行政人員在公開工作單前，比較「畫面上遮住」與「另外產出不含該欄位的副本」。只用虛構代號，不接收檔案，也不驗證真正的 PDF。</p>
+        <p><label for="event-document-mask-demo-case">工作單副本範例</label> <select id="event-document-mask-demo-case"><option value="overlay">只蓋黑條</option><option value="clean">新版副本不輸出該欄位</option><option value="unknown">目前只收到畫面預覽</option><option value="bare">未做任何處理</option></select></p>
+        <p>畫面預覽：<span id="event-document-mask-demo-visible"></span></p>
+        <p>這份範例包含的文字：<span id="event-document-mask-demo-text"></span></p>
+        <p id="event-document-mask-demo-status" role="status" aria-atomic="true"></p>
+        <button type="button" id="event-document-mask-demo-reset">重設遮字範例</button>
       </section>
 
       <section class="card section-block" id="event-photo-brief-demo" aria-labelledby="event-photo-brief-demo-title">
@@ -11228,6 +11239,24 @@ const match=(source,venue,code)=>{
   }
   el('case').addEventListener('change',render);
   el('reset').addEventListener('click',()=>{el('case').value='burst';render();});
+  render();
+})();
+</script>
+<script>
+(() => {
+  const el = k => document.getElementById('event-document-mask-demo-' + k);
+  const label='工作單：器材桌｜內部代號：', code='DEMO-A72';
+  const docs={overlay:{show:'■■■■■■',text:label+code},clean:{show:'已移除',text:'工作單：器材桌'},unknown:{show:'■■■■■■',text:null},bare:{show:code,text:label+code}};
+  const verdict=(doc)=>doc.text===null?'沒有副本可核對；畫面有黑條不代表文字已移除。':doc.text.includes(code)?'範例仍含虛構內部代號；不能當作已移除。':'這份範例文字不含原代號；不代表真正檔案已完成檢查。';
+  function render(){
+    const doc=docs[el('case').value];
+    if(!doc)return;
+    el('visible').textContent=label+doc.show;
+    el('text').textContent=doc.text??'未知（未收到副本）';
+    el('status').textContent=verdict(doc);
+  }
+  el('case').addEventListener('change',render);
+  el('reset').addEventListener('click',()=>{el('case').value='overlay';render();});
   render();
 })();
 </script>
