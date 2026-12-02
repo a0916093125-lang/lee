@@ -4766,6 +4766,13 @@
             <input type="search" id="his-search-input" class="field-input" style="width:240px; min-height:42px;" placeholder="搜尋姓名、ICD-10、主訴或末四碼...">
             <select id="his-status-filter" class="field-input" style="width:180px; min-height:42px;" aria-label="篩選看診狀態">
               <option value="all">全部狀態</option>
+              <optgroup label="現在可處理的示範待辦">
+                <option value="task:desk">櫃檯：待核對報到</option>
+                <option value="task:nurse">護理：待準備</option>
+                <option value="task:doctor">醫師：待接手、結案或再次確認</option>
+                <option value="task:pharmacy">藥師：待核對或領取</option>
+                <option value="task:followup">後續：有未讀回報</option>
+              </optgroup>
               <option value="已預約・待報到">已預約・待報到</option>
               <option value="候診中">候診中</option>
               <option value="已報到・過號">已報到・過號</option>
@@ -6747,14 +6754,31 @@ function createDentalIntakeDemo(slotList=demoSlots) {
         };
       }
 
+      function clinicNextRole(rec, cancelled, canStart) {
+ if(!rec||cancelled||(rec.room!==1&&rec.room!==2)||!rec.id)return null;
+ if(rec.webArrival==="reserved")return "desk";
+ if(rec.webArrival!=="arrived")return null;
+ if(!rec.nurseReady)return "nurse";
+ if(rec.demoVisit==="in-room"||(!rec.demoVisit&&canStart===true))return "doctor";
+ if(rec.demoVisit!=="finished")return null;
+ if(!rec.demoRx&&!rec.closedWithoutDemoRx)return "doctor";
+ if(rec.demoRx?.stage==="pharmacy-held")return "doctor";
+ if(["physician-confirmed","pharmacist-verified"].includes(rec.demoRx?.stage))return "pharmacy";
+ if((rec.closedWithoutDemoRx||rec.demoRx?.stage==="dispensed")&&rec.demoFollowup?.status==="new")return "followup";
+ return null;
+}
       function renderHisTable() {
         var tbody = document.getElementById('his-records-tbody');
         if (!tbody) return;
         var q = (document.getElementById('his-search-input').value || '').trim().toLowerCase();
-        var st = document.getElementById('his-status-filter').value;
+        var filter = document.getElementById('his-status-filter'), st = filter.value;
+        var role = st.startsWith('task:') ? st.slice(5) : null;
+        var restoreId = role && tbody.contains(document.activeElement)
+          ? document.activeElement.closest('tr')?.id : '';
 
         var filtered = state.records.filter(function (r) {
-          var matchSt = st === 'all' || r.status === st;
+          var matchSt = role ? clinicNextRole(r, (r.room===1||r.room===2)&&state.cancelledNumbers[r.room].has(r.seqNo),
+            role==='doctor'&&doctorCanStartAppointment(r))===role : st === 'all' || r.status === st;
           var matchQ = !q ||
             r.patientName.toLowerCase().indexOf(q) !== -1 ||
             r.icdCode.toLowerCase().indexOf(q) !== -1 ||
@@ -6764,6 +6788,15 @@ function createDentalIntakeDemo(slotList=demoSlots) {
         });
 
         tbody.innerHTML = '';
+        if(role&&!filtered.length){
+          var emptyRow = tbody.insertRow();
+          var emptyCell = emptyRow.insertCell();
+          emptyCell.colSpan = 7;
+          emptyCell.textContent = '這個篩選目前沒有可處理的示範待辦。';
+        }
+        if(restoreId&&!filtered.some(function(r){return 'demo-staff-ticket-'+r.id===restoreId;})) {
+          requestAnimationFrame(function(){if(document.activeElement===document.body)filter.focus();});
+        }
         filtered.forEach(function (rec) {
           var tr = document.createElement('tr');
           if (rec.webArrival) {
