@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+            <li><a href="#activity-bidi-label-demo">活動雙語指引：右到左的名稱，驚嘆號跑錯邊了嗎？</a></li>
             <li><a href="#activity-ordered-funnel-demo">活動流程報表：完成領取的四人，都照順序體驗了嗎？</a></li>
             <li><a href="#activity-projection-shadow-demo">活動投影彩排：講者站哪裡會擋到畫面？</a></li>
             <li><a href="#activity-notice-expiry-demo">活動公告：報名截止後，訪客還看得到舊的報名指示嗎？</a></li>
@@ -1584,6 +1585,13 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-bidi-label-demo" aria-labelledby="activity-bidi-label-title">
+        <h2 id="activity-bidi-label-title">活動雙語指引：右到左的名稱，驚嘆號跑錯邊了嗎？</h2><p>活動編輯把阿拉伯文名稱放進由左向右排的場地指引。這兩列文字內容相同，但第二列把阿拉伯文和它自己的驚嘆號包在獨立方向區塊；這不是翻譯或朗讀示範。</p>
+        <div class="actions"><label for="activity-bidi-label-sample">虛構指引</label><select id="activity-bidi-label-sample" class="field-input"><option value="stage">北側舞台</option><option value="paint">繪畫工作坊</option></select></div>
+        <p>一般混排</p><p dir="ltr" id="activity-bidi-label-flat" style="padding:.6rem;border:1px solid #8298a4;border-radius:8px"></p>
+        <p>隔離名稱方向</p><p dir="ltr" id="activity-bidi-label-isolated" style="padding:.6rem;border:1px solid #8298a4;border-radius:8px"></p>
+        <p id="activity-bidi-label-status" role="status"></p>
+      </section>
       <section class="card section-block" id="activity-ordered-funnel-demo" aria-labelledby="activity-ordered-funnel-title">
         <h2 id="activity-ordered-funnel-title">活動流程報表：完成領取的四人，都照順序體驗了嗎？</h2><p>活動企劃用六個虛構代號比較兩個口徑：各站有多少不同人，以及同一人確實依序經過「瞭解、試玩、領取」的有多少。不是實際訪客追蹤。</p>
         <div class="actions"><label for="activity-ordered-funnel-mode">計算方式</label><select id="activity-ordered-funnel-mode" class="field-input"><option value="raw">各站分開計</option><option value="ordered">同一人依序計</option></select></div>
@@ -9181,6 +9189,25 @@ function advance(previous,event){
     get('status').textContent=ordered?'完整依序 '+totals[2]+' 人。乙站序顛倒，丁跳過試玩，兩人都不算完整；戊重複也只算一次。':'到過領取站 '+totals[2]+' 人。此口徑不查前兩站或先後順序，不能當成完整人數。';
   };
   mode.addEventListener('change',draw);draw();
+})();
+</script>
+<script>
+(() => {
+  const root=document.getElementById('activity-bidi-label-demo');
+  if(!root)return;
+  const get=n=>root.querySelector('#activity-bidi-label-'+n), sample=get('sample');
+  const cases={stage:['المسرح الشمالي','A12','北側舞台'],paint:['ورشة الرسم','B03','繪畫工作坊']};
+  const draw=()=>{
+    const [ar,code,zh]=cases[sample.value]||cases.stage;
+    for(const style of ['flat','isolated']){
+      const row=get(style), chunk=document.createElement(style==='isolated'?'bdi':'span'), text=document.createElement('span'), mark=document.createElement('span');
+      chunk.lang='ar';if(style==='isolated')chunk.dir='rtl';
+      text.dataset.role='name';mark.dataset.role='punctuation';text.textContent=ar;mark.textContent='!';chunk.append(text,mark);
+      row.replaceChildren('導引： ',chunk,' · 入口 '+code);
+    }
+    get('status').textContent=zh+'（入口 '+code+'）：驚嘆號屬於阿拉伯文名稱，照右至左的閱讀方向，應落在名稱左側；入口代碼仍照原樣讀。';
+  };
+  sample.addEventListener('change',draw);draw();
 })();
 </script>
 </body>
