@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-kit-second-check-demo">活動器材借出清單雙人複核</a><small>核對的人和清單版本都要對</small></li>
         <li><a href="#activity-template-proof-demo">活動公告樣板漏填檢查</a><small>送稿前找出還在正文的預留欄與錯字</small></li>
         <li><a href="#activity-cut-frame-demo">活動影片剪輯點與影格率</a><small>時間碼最後兩位是影格，不是百分秒</small></li>
         <li><a href="#activity-break-relief-demo">活動服務桌替班空檔</a><small>休息接手與窗口連續有人</small></li>
@@ -1602,6 +1603,13 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-kit-second-check-demo" aria-labelledby="activity-kit-second-check-title">
+        <h2 id="activity-kit-second-check-title">活動器材交接：清單改了，原本的複核還算嗎？</h2>
+        <p>場務甲準備了借出的器材，場務乙要核對當前清單。修訂版把桌牌從 6 張改成 8 張，舊版查完不代表新數量已查。這是虛構交接，不借出實物或操作帳號。</p>
+        <div class="actions"><label for="activity-kit-second-check-version">目前的清單</label><select class="field-input" id="activity-kit-second-check-version"><option value="1">初版 · 桌牌 6 張</option><option value="2">修訂版 · 桌牌 8 張</option></select>
+        <label for="activity-kit-second-check-proof">目前持有的複核紀錄</label><select class="field-input" id="activity-kit-second-check-proof"><option value="none">沒有紀錄</option><option value="self">場務甲核對修訂版</option><option value="old">場務乙核對初版</option><option value="new">場務乙核對修訂版</option></select></div>
+        <ul id="activity-kit-second-check-findings" aria-label="交接條件核對"></ul><p id="activity-kit-second-check-status" role="status" aria-atomic="true"></p>
+      </section>
       <section class="card section-block" id="activity-template-proof-demo" aria-labelledby="activity-template-proof-title">
         <h2 id="activity-template-proof-title">活動公告送稿：標題和正文還有沒填的欄位嗎？</h2>
         <p>活動小編套用舊樣板時，漏填資料與打錯欄名是兩種問題。預覽會保留出錯位置，重複出現的欄位會一起檢查。只用虛構稿，沒有發文或傳送。</p>
@@ -9535,6 +9543,20 @@ function advance(previous,event){
    status.textContent=missing.size||unknown.size?["先不要送稿",missing.size?"尚未填值："+describe(missing):"",unknown.size?"不存在的欄名："+describe(unknown):""].filter(Boolean).join("；")+"。":"沒有未填欄位。資料內容仍要人工校對。";
  }
  pick.addEventListener("change",render);render();
+})();
+</script>
+<script>
+(()=>{
+ const get=k=>document.getElementById("activity-kit-second-check-"+k), version=get("version"), proof=get("proof"), list=get("findings"), stat=get("status");
+ const fixtures=new Map([["self",["甲","2"]],["old",["乙","1"]],["new",["乙","2"]]]);
+ function render(){
+   const checked=fixtures.get(proof.value), v=version.value, valid=v==="1"||v==="2";
+   const independent=checked?.[0]==="乙", matched=valid&&checked?.[1]===v, ready=independent&&matched;
+   const rows=[checked?(independent?"人員符合：乙不是準備清單的甲。":"人員不符：甲不能複核自己準備的清單。"):"尚無複核紀錄，無法確認人員。",!valid?"無法辨識目前版號。":!checked?"尚無複核紀錄，無法確認版號。":matched?"版號符合：複核對應目前清單。":"版號不符：原複核針對另一版。"];
+   list.replaceChildren(...rows.map(text=>{const li=document.createElement("li");li.textContent=text;return li;}));
+   stat.textContent=ready?"兩項條件都符合，可以交接這一版（演練）。":"先不要交接；請另一位場務核對目前這一版。";
+ }
+ version.addEventListener("change",render);proof.addEventListener("change",render);render();
 })();
 </script>
 </body>
