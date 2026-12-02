@@ -4396,6 +4396,19 @@
               </div>
             </div>
             <style>#demo-care-reminder[hidden],#demo-care-reminder-play[hidden]{display:none!important}</style>
+            <style>#demo-followup[hidden],#demo-followup-controls[hidden]{display:none!important}</style>
+            <section id="demo-followup" hidden aria-labelledby="demo-followup-title" style="margin-top:14px;">
+              <h4 id="demo-followup-title" style="margin:0 0 6px;">就診後近況（僅示範）</h4>
+              <p style="font-size:13px;">只使用預設情境，不收集病況，也不會聯絡診所。</p>
+              <div id="demo-followup-controls">
+                <label for="demo-followup-choice">選擇示範情境</label>
+                <select class="field-input" id="demo-followup-choice" style="min-height:44px;max-width:100%;">
+                  <option value="">請選擇</option><option value="update">近況回報範例</option><option value="contact">希望診所聯繫（範例）</option>
+                </select>
+                <button type="button" class="btn-secondary" style="min-height:44px;" id="demo-followup-send" disabled>送出示範回報</button>
+              </div>
+              <p id="demo-followup-status" role="status" tabindex="-1"></p>
+            </section>
             <section id="demo-care-reminder" hidden aria-labelledby="demo-care-reminder-title" style="margin-top:14px;">
               <h4 id="demo-care-reminder-title" style="margin:0 0 6px;">照護提醒（僅示範）</h4>
               <p style="font-size:13px;">只在本分頁預覽。沒有手機通知，也不會提供用藥時段。</p>
@@ -5798,6 +5811,38 @@
         document.getElementById('demo-care-reminder-result').textContent = rec && rec.careReminderOptIn
           ? '【畫面模擬，沒有傳送】' + rec.demoRx.reminderCopy : '';
       });
+      var demoFollowupLabels = new Map([['update','近況回報範例'],['contact','希望診所聯繫（範例）']]);
+      function updateDemoFollowup(rec, action, data) {
+        if (!rec || state.records.indexOf(rec) < 0 || (rec.room !== 1 && rec.room !== 2) ||
+            state.cancelledNumbers[rec.room].has(rec.seqNo) || !rec.demoRx || rec.demoRx.visitId !== rec.id ||
+            rec.demoRx.stage !== 'dispensed') return false;
+        if (action === 'submit' && !rec.demoFollowup && demoFollowupLabels.has(data)) {
+          rec.demoFollowup = Object.freeze({ visitId:rec.id, choice:data, status:'new' }); return true;
+        }
+        if (action === 'seen' && data === rec.id && rec.demoFollowup && rec.demoFollowup.visitId === rec.id && rec.demoFollowup.status === 'new') {
+          rec.demoFollowup = Object.freeze(Object.assign({},rec.demoFollowup,{status:'seen'})); return true;
+        }
+        return false;
+      }
+      function renderDemoFollowup(ticket) {
+        var rec = careReminderRecord(ticket), sent = rec && rec.demoFollowup;
+        document.getElementById('demo-followup').hidden = !rec;
+        document.getElementById('demo-followup-controls').hidden = !rec || !!sent;
+        document.getElementById('demo-followup-choice').value = '';
+        document.getElementById('demo-followup-send').disabled = true;
+        document.getElementById('demo-followup-status').textContent = sent ?
+          demoFollowupLabels.get(sent.choice) + '｜' + (sent.status === 'seen' ? '示範人員已查看，尚無回覆' : '已記在本分頁，待示範人員查看') : '';
+      }
+      document.getElementById('demo-followup-choice').addEventListener('change',function(event) {
+        document.getElementById('demo-followup-send').disabled = !demoFollowupLabels.has(event.currentTarget.value);
+      });
+      document.getElementById('demo-followup-send').addEventListener('click',function () {
+        var rec = careReminderRecord(state.lastTicket);
+        if (!updateDemoFollowup(rec,'submit',document.getElementById('demo-followup-choice').value)) return;
+        renderDemoFollowup(state.lastTicket);
+        renderHisTable();
+        document.getElementById('demo-followup-status').focus();
+      });
       function renderBookingReceipt(ticket) {
         var room = ticket.room;
         var currentNo = room === 1 ? state.room1Current : state.room2Current;
@@ -5819,6 +5864,7 @@
             : (visit.seqNo <= currentNo ? '櫃檯已確認報到，請看診間通知。' : '櫃檯已確認報到，已列入候診。'))
           : '目前診間看到 #' + currentNo + ' 號（尚差 ' + waitCount + ' 位，預估約 ' + (waitCount * 5) + ' 分鐘後看診），憑證方式：' + ticket.checkinMode;
         renderCareReminder(ticket);
+        renderDemoFollowup(ticket);
       }
 
       // Deduplicate successful submissions from either entrance to this form.
@@ -5926,6 +5972,7 @@
             if (state.lastTicket.room === removed.room && state.lastTicket.ticketNo === removed.seqNo) {
               document.getElementById('ticket-status-pill').textContent = '這張模擬號碼已取消';
               renderCareReminder(state.lastTicket);
+              renderDemoFollowup(state.lastTicket);
             }
             syncQueueReadouts();
             renderLookupResults(document.getElementById('lookup-query-input').value);
@@ -6462,6 +6509,30 @@
                   showToast(expectedRx + '：' + demoPharmacyStatus(rec) + '。');
                 });
                 actions.appendChild(pharmacy);
+              }
+              if (rec.demoFollowup) {
+                var label = document.createElement('p');
+                label.style.margin = '8px 0 0';
+                label.id = 'demo-followup-staff-' + rec.id;
+                label.tabIndex = -1;
+                label.textContent = demoFollowupLabels.get(rec.demoFollowup.choice) + '｜' + (rec.demoFollowup.status === 'seen' ? '示範已查看' : '有一則未讀示範回報');
+                actions.appendChild(label);
+                if (rec.demoFollowup.status === 'new') {
+                  var seen = document.createElement('button');
+                  seen.type = 'button';
+                  seen.className = 'btn-secondary';
+                  seen.style.minHeight = '44px';
+                  seen.textContent = '人員確認已查看示範回報';
+                  seen.setAttribute('aria-label',seen.textContent + '：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
+                  seen.addEventListener('click',function () {
+                    if (!updateDemoFollowup(rec,'seen',rec.id)) return;
+                    if (state.lastTicket.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderDemoFollowup(state.lastTicket);
+                    renderHisTable();
+                    var next = document.getElementById('demo-followup-staff-' + rec.id);
+                    if (next) next.focus();
+                  });
+                  actions.appendChild(seen);
+                }
               }
             }
             tr.appendChild(actions);
