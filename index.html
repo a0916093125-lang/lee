@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動影片 交件 片尾 署名 素材 圖卡"><a href="#activity-credit-preview-demo">活動影片片尾署名核對</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 座位 配位 櫃檯 報到 重複 衝突"><a href="#activity-seat-conflict-demo">兩桌同時配位衝突演練</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動印刷 手冊 小冊子 對摺 拼版 頁碼 封底"><a href="#activity-booklet-fold-demo">活動小冊子對摺拼版</a></li>
         <li data-exercise-roles="visit" data-exercise-tags="看診前 提問卡 就醫準備 初診 回診 帶報告 AI 提示詞"><a href="#visit-prep-questions-demo">看診前的提問卡</a></li>
@@ -1633,6 +1634,20 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-credit-preview-demo" aria-labelledby="activity-credit-preview-demo-title">
+        <h2 id="activity-credit-preview-demo-title">活動影片交件：片尾漏寫了哪一筆素材？</h2>
+        <p>剪輯交件前，按每項素材的書面約定核對片尾與影片說明。這份虛構清單只檢查署名的名稱和位置，不判斷有無使用權。</p>
+        <p><label for="activity-credit-preview-demo-cut">交件版本</label>
+          <select id="activity-credit-preview-demo-cut">
+            <option value="missing">初稿｜片尾有音樂，沒有圖卡署名</option>
+            <option value="wrong">第二版｜補了圖卡，但放到片尾</option>
+            <option value="name">第三版｜位置正確，名稱少一字</option>
+            <option value="pass">定稿｜名稱和位置皆相符</option>
+          </select></p>
+        <p id="activity-credit-preview-demo-status" role="status"></p>
+        <ul id="activity-credit-preview-demo-list" aria-label="每份素材的署名核對結果"></ul>
+        <p>僅供演練。沒有上傳、公開影片或確認授權；真實交件仍須另核使用範圍。</p>
+      </section>
       <section class="card section-block" id="activity-seat-conflict-demo" aria-labelledby="activity-seat-conflict-demo-title">
         <h2 id="activity-seat-conflict-demo-title">兩個報到桌都看到空位，能把同一位子分給兩人嗎？</h2>
         <p>南桌、北桌同時讀到活動座位 A03 還沒分配。依序試按兩桌的確認，看看畫面尚未更新時，系統仍如何避免重複配位。</p>
@@ -10647,6 +10662,34 @@ const match=(source,venue,code)=>{
   get("refresh").addEventListener("click",function(){desk.north=desk.south=live;draw();status.textContent="兩桌已重新查詢，沒有更改分配。";});
   get("reset").addEventListener("click",function(){live=null;desk.north=desk.south=null;draw();status.textContent="等候操作。";});
   draw();
+}());
+</script>
+<script>
+(function(){
+  "use strict";
+  var get=function(k){return document.getElementById("activity-credit-preview-demo-"+k);};
+  var sel=get("cut"), status=get("status"), list=get("list");
+  var expected=[["配樂","遠島弦樂","片尾"],["圖卡","方舟圖像社","影片說明"]];
+  var cuts={missing:null,wrong:["方舟圖像社","片尾"],name:["方舟圖像","影片說明"],pass:["方舟圖像社","影片說明"]};
+  function render(){
+    list.replaceChildren();
+    if(!Object.prototype.hasOwnProperty.call(cuts,sel.value)){status.textContent="請選擇交件版本。";return;}
+    var actual=[["遠島弦樂","片尾"],cuts[sel.value]], failures=0;
+    expected.forEach(function(spec,i){
+      var got=actual[i], findings=[];
+      if(!got)findings.push("未署名");
+      else{
+        if(got[0]!==spec[1])findings.push("名稱不符，稿件是「"+got[0]+"」");
+        if(got[1]!==spec[2])findings.push("位置不符，稿件在"+got[1]);
+      }
+      if(findings.length)failures++;
+      var li=document.createElement("li");
+      li.textContent=spec[0]+"：應在"+spec[2]+"寫「"+spec[1]+"」。"+(findings.length?findings.join("；")+"。":"符合約定。");
+      list.appendChild(li);
+    });
+    status.textContent=failures?"有 "+failures+" 筆署名待修正。":"兩筆署名皆符合這份虛構約定。";
+  }
+  sel.addEventListener("change",render);render();
 }());
 </script>
 </body>
