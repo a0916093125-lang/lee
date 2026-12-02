@@ -5685,6 +5685,7 @@
       function demoPharmacyStatus(rec) {
         if (!rec || !rec.demoRx) return '';
         if (rec.demoRx.stage === 'dispensed') return '示範已領取，不涉及實際給藥';
+        if (rec.demoRx.stage === 'pharmacy-held') return '示範領取暫停，等醫師再確認';
         if (rec.demoRx.stage === 'pharmacist-verified') return '藥師已核對，待示範領取';
         return '醫師已確認，待藥師核對；尚未發藥';
       }
@@ -5693,9 +5694,12 @@
             !rec.nurseReady || (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo) ||
             !rec.demoRx || rec.demoRx.id !== rxId || rec.demoRx.visitId !== rec.id || rec.demoRx.stage !== expectedStage) return false;
         var next = action === 'verify' && expectedStage === 'physician-confirmed' ? 'pharmacist-verified' :
-                   action === 'handover' && expectedStage === 'pharmacist-verified' ? 'dispensed' : '';
+                   action === 'handover' && expectedStage === 'pharmacist-verified' ? 'dispensed' :
+                   action === 'hold' && (expectedStage === 'physician-confirmed' || expectedStage === 'pharmacist-verified') ? 'pharmacy-held' :
+                   action === 'reconfirm' && expectedStage === 'pharmacy-held' ? 'physician-confirmed' : '';
         if (!next) return false;
-        rec.demoRx = Object.freeze(Object.assign({}, rec.demoRx, {stage:next}));
+        rec.demoRx = Object.freeze(Object.assign({}, rec.demoRx, {stage:next,
+          reviewCount:(rec.demoRx.reviewCount || 0) + Number(action === 'reconfirm')}));
         return true;
       }
       function roomWaiting(room, through) {
@@ -6543,6 +6547,25 @@
                   showToast(expectedRx + '：' + demoPharmacyStatus(rec) + '。');
                 });
                 actions.appendChild(pharmacy);
+              }
+              if (rec.demoRx && rec.demoRx.stage !== 'dispensed') {
+                var exceptionId = rec.demoRx.id, exceptionStage = rec.demoRx.stage;
+                var held = exceptionStage === 'pharmacy-held';
+                var exceptionBtn = document.createElement('button');
+                exceptionBtn.type = 'button';
+                exceptionBtn.className = 'btn-secondary';
+                exceptionBtn.style.cssText = 'min-height:44px; display:block; margin-top:6px;';
+                exceptionBtn.textContent = held ? '醫師再確認示範憑證' : '藥師暫停領取，請醫師確認';
+                exceptionBtn.setAttribute('aria-label',exceptionBtn.textContent + '：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
+                exceptionBtn.addEventListener('click',function () {
+                  if (!pharmacyStepDemoRx(rec,exceptionId,exceptionStage,held ? 'reconfirm' : 'hold')) return;
+                  if (state.lastTicket.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
+                  renderLookupResults(document.getElementById('lookup-query-input').value);
+                  renderHisTable();
+                  var status = document.getElementById('demo-nurse-ready-' + rec.id);
+                  if (status) status.focus();
+                });
+                actions.appendChild(exceptionBtn);
               }
               if (rec.demoFollowup) {
                 var label = document.createElement('p');
