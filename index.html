@@ -1346,7 +1346,8 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
-        <li data-exercise-roles="desk" data-exercise-tags="活動 場務 名牌 CSV 匯入 中文 亂碼 編碼"><a href="#event-csv-encoding-demo">活動資料中文編碼預覽</a></li>
+        <li data-exercise-roles="desk visit" data-exercise-tags="活動 座位 無障礙 狀態訊息 讀屏 鍵盤"><a href="#event-status-announce-demo">活動篩選結果的狀態訊息</a></li>
+          <li data-exercise-roles="desk" data-exercise-tags="活動 場務 名牌 CSV 匯入 中文 亂碼 編碼"><a href="#event-csv-encoding-demo">活動資料中文編碼預覽</a></li>
           <li data-exercise-roles="desk visit" data-exercise-tags="活動 場務 通道 抵達 捷徑 開門"><a href="#event-gate-wait-demo">活動通道開門與最早抵達</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="活動 名牌 印刷 等距 抽樣 抽查"><a href="#activity-sample-offset-demo">活動名牌等距抽查盲點</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 看板 版面 換行 門牌 窄版"><a href="#activity-sign-break-demo">活動看板門牌換行預覽</a></li>
@@ -1639,6 +1640,17 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="event-status-announce-demo" aria-labelledby="event-status-announce-demo-title">
+        <h2 id="event-status-announce-demo-title">篩選後的筆數更新，不必把鍵盤焦點拉走</h2>
+        <p>訪客在活動區篩選可借用的座位。兩個版本都會更新筆數，也都保留按鈕上的焦點，但只有第二個版本提供可讓輔助技術取得的狀態訊息。以下是虛構的筆數，不是真的座位預約。</p>
+        <p><button type="button" id="event-status-announce-demo-plain-btn">操作只換文字版</button></p>
+        <p id="event-status-announce-demo-plain-msg">共有 5 筆座位資訊。</p>
+        <p><button type="button" id="event-status-announce-demo-live-btn">操作有狀態訊息版</button></p>
+        <p id="event-status-announce-demo-live-msg" role="status" aria-atomic="true">共有 5 筆座位資訊。</p>
+        <p><button type="button" id="event-status-announce-demo-reset">重設兩個示範</button></p>
+        <p><small>先用鍵盤 Tab 到按鈕，再按 Enter；按鈕不會被替換。使用讀屏軟體可自行聽比較。本頁不模擬讀屏音訊，也不把有標記等同於已通過所有讀屏實測。<a href="https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html">W3C 狀態訊息說明</a></small></p>
       </section>
 
       <section class="card section-block" id="event-csv-encoding-demo" aria-labelledby="event-csv-encoding-demo-title">
@@ -10943,6 +10955,22 @@ const match=(source,venue,code)=>{
   el('encoding').addEventListener('change',render);
   el('reset').addEventListener('click',() => {el('file').value='big5';el('encoding').value='utf-8';render();});
   render();
+})();
+</script>
+<script>
+(() => {
+  const el = suffix => document.getElementById('event-status-announce-demo-' + suffix);
+  const initial = '共有 5 筆座位資訊。';
+  const updated = '篩選完成，找到 2 筆可用座位。';
+  for(const mode of ['plain','live']) {
+    let filtered = false;
+    const button = el(mode+'-btn'), message = el(mode+'-msg');
+    button.addEventListener('click', () => {
+      filtered = !filtered;
+      message.textContent = filtered ? updated : '已取消篩選，共有 5 筆座位資訊。';
+    });
+    el('reset').addEventListener('click', () => {filtered = false; message.textContent = initial;});
+  }
 })();
 </script>
 </body>
