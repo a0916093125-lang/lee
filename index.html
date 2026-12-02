@@ -1346,7 +1346,8 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
-        <li data-exercise-roles="desk visit" data-exercise-tags="活動 座位 無障礙 狀態訊息 讀屏 鍵盤"><a href="#event-status-announce-demo">活動篩選結果的狀態訊息</a></li>
+        <li data-exercise-roles="desk" data-exercise-tags="活動 海報 印刷 QR 留白 掃描"><a href="#event-qr-border-demo">活動海報 QR 碼四邊留白</a></li>
+          <li data-exercise-roles="desk visit" data-exercise-tags="活動 座位 無障礙 狀態訊息 讀屏 鍵盤"><a href="#event-status-announce-demo">活動篩選結果的狀態訊息</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="活動 場務 名牌 CSV 匯入 中文 亂碼 編碼"><a href="#event-csv-encoding-demo">活動資料中文編碼預覽</a></li>
           <li data-exercise-roles="desk visit" data-exercise-tags="活動 場務 通道 抵達 捷徑 開門"><a href="#event-gate-wait-demo">活動通道開門與最早抵達</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="活動 名牌 印刷 等距 抽樣 抽查"><a href="#activity-sample-offset-demo">活動名牌等距抽查盲點</a></li>
@@ -1640,6 +1641,18 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="event-qr-border-demo" aria-labelledby="event-qr-border-demo-title">
+        <h2 id="event-qr-border-demo-title">海報上的 QR 碼，四邊有沒有留白？</h2>
+        <p>活動印務要看標準 QR 碼周圍有沒有被底圖、文字或裁邊吃掉。這個虛構稿每小格寬 0.3 毫米，四邊各要留至少 4 格，也就是各 1.2 毫米。留白符合不代表已測過掃描。</p>
+        <p><label for="event-qr-border-demo-sample">待印稿樣本</label> <select id="event-qr-border-demo-sample">
+          <option value="fit">四邊各留 4 格</option><option value="left">左側標題太靠近</option><option value="down">下方裁切線太近</option><option value="unknown">上方資料沒量</option><option value="offset">四邊寬度不一，但都夠</option>
+        </select></p>
+        <ul id="event-qr-border-demo-edges" aria-label="四邊實際留白"></ul>
+        <p role="status" id="event-qr-border-demo-status"></p>
+        <button type="button" id="event-qr-border-demo-reset">重設 QR 留白練習</button>
+        <p><small><a href="https://www.qrcode.com/en/howto/code.html">DENSO WAVE：標準 QR 碼留白</a>。不是 Micro QR 或其他碼制；實際就印樣與預期距離測掃描，本練習不產生或掃描任何碼。</small></p>
       </section>
 
       <section class="card section-block" id="event-status-announce-demo" aria-labelledby="event-status-announce-demo-title">
@@ -10971,6 +10984,34 @@ const match=(source,venue,code)=>{
     });
     el('reset').addEventListener('click', () => {filtered = false; message.textContent = initial;});
   }
+})();
+</script>
+<script>
+(() => {
+  const el = suffix => document.getElementById('event-qr-border-demo-' + suffix);
+  const samples={"fit":[12,12,12,12],"left":[12,12,12,9],"down":[12,12,3,12],"unknown":[null,12,12,12],"offset":[15,18,12,12]};
+  function assess(vals) {
+    const sides=['上','右','下','左'];
+    const invalid=vals.flatMap((v,i)=>Number.isInteger(v)&&v>=0?[]:[sides[i]]);
+    const short=vals.flatMap((v,i)=>Number.isInteger(v)&&v>=0&&v<12?[sides[i]]:[]);
+    return {invalid,short,ok:!invalid.length&&!short.length};
+  }
+  const mm=v=>(v/10).toFixed(1);
+  function render(){
+    const vals=samples[el('sample').value];
+    const r=assess(vals);
+    el('edges').replaceChildren(...vals.map((v,i)=>{
+      const li=document.createElement('li');
+      li.textContent=['上','右','下','左'][i]+'側：'+(v===null?'未量':mm(v)+' 毫米');
+      return li;
+    }));
+    el('status').textContent = r.ok ? '四邊都達到 1.2 毫米；還要用實際印樣試掃。' :
+      [r.short.length ? r.short.join('、')+'側不足 1.2 毫米，先調整版面。' : '',
+       r.invalid.length ? r.invalid.join('、')+'側未確認，不能判定四邊合格。' : ''].filter(Boolean).join(' ');
+  }
+  el('sample').addEventListener('change',render);
+  el('reset').addEventListener('click',()=>{el('sample').value='fit';render();});
+  render();
 })();
 </script>
 </body>
