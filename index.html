@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-pack-unit-demo">桌牌點交包裝單位換算</a></li>
         <li><a href="#activity-box-stack-demo">活動文件盒上壓試算</a></li>
         <li><a href="#activity-flow-mix-demo">活動報到率的分組比較</a><small>先看兩天參加者組成</small></li>
         <li><a href="#activity-handbook-reading-order-demo">活動手冊雙欄讀序</a><small>先讀完條件，不交錯讀兩欄</small></li>
@@ -1619,6 +1620,16 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-pack-unit-demo" aria-labelledby="activity-pack-unit-title">
+        <h2 id="activity-pack-unit-title">桌牌點交差一包？先核對這批一包有幾張</h2>
+        <p>出庫單以「張」登記，現場以「整包＋散張」點交。用虛構桌牌測試：舊批每包 12 張，新批每包 10 張，即使同一種桌牌也不能混用包裝規格。</p>
+        <label for="activity-pack-unit-case">點交樣本</label>
+        <select id="activity-pack-unit-case"><option value="mixed">新舊批混裝</option><option value="short">少一張散張</option><option value="unknown">有一包缺批號</option><option value="over">多一張散張</option></select>
+        <ul id="activity-pack-unit-rows" aria-label="各批換算依據"></ul>
+        <p id="activity-pack-unit-status" role="status"></p>
+        <button type="button" id="activity-pack-unit-reset">重設點交演練</button>
       </section>
 
       <section class="card section-block" id="activity-box-stack-demo" aria-labelledby="activity-box-stack-title">
@@ -10189,6 +10200,31 @@ const match=(source,venue,code)=>{
   unknown.addEventListener("change",update);
   get("reset").addEventListener("click",()=>{order.value="ABC";unknown.checked=false;update();});
   update();
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+  const get=(part)=>document.getElementById("activity-pack-unit-"+part);
+  const pick=get("case"), rows=get("rows"), status=get("status");
+  const records={
+    mixed:[2,3,3,0],short:[2,3,2,0],unknown:[2,2,3,1],over:[2,3,4,0]
+  };
+  const target=57;
+  function draw(){
+    const [old,recent,loose,unknown]=records[pick.value];
+    const known=12*old+10*recent+loose;
+    const lines=["舊批："+old+" 包 × 12 張 = "+12*old+" 張。","新批："+recent+" 包 × 10 張 = "+10*recent+" 張。","散張："+loose+" 張。"];
+    if(unknown) lines.push("批號不明："+unknown+" 包。先查標籤或開包點數，不沿用其他批的入數。");
+    rows.replaceChildren(...lines.map(text=>{const row=document.createElement("li");row.textContent=text;return row;}));
+    const sum="單據 "+target+" 張；已確認 "+known+" 張。";
+    const diff=known-target;
+    status.textContent=sum+(unknown?"尚有未確認的整包，不能判定短少或多出。":diff===0?"按張核對相符。":diff<0?"比單據少 "+(-diff)+" 張。":"比單據多 "+diff+" 張。");
+  }
+  pick.addEventListener("change",draw);
+  get("reset").addEventListener("click",()=>{pick.value="mixed";draw();});
+  draw();
 })();
 </script>
 </body>
