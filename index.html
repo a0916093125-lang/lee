@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-speaking-clock-demo">活動講者倒數與暫停</a><small>區分牆上時間和登台發言時間</small></li>
         <li><a href="#activity-kit-second-check-demo">活動器材借出清單雙人複核</a><small>核對的人和清單版本都要對</small></li>
         <li><a href="#activity-template-proof-demo">活動公告樣板漏填檢查</a><small>送稿前找出還在正文的預留欄與錯字</small></li>
         <li><a href="#activity-cut-frame-demo">活動影片剪輯點與影格率</a><small>時間碼最後兩位是影格，不是百分秒</small></li>
@@ -1603,6 +1604,11 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-speaking-clock-demo" aria-labelledby="activity-speaking-clock-title">
+        <h2 id="activity-speaking-clock-title">講者計時：投影故障的時間要扣嗎？</h2><p>主持人給講者 30 秒。用「推進 10 秒」演練；投影故障時先暫停，牆上時間仍走、發言剩餘時間不扣。歸零與超時分開標示，不使用真正的時鐘。</p>
+        <div class="actions"><button type="button" id="activity-speaking-clock-toggle">開始發言</button><button type="button" id="activity-speaking-clock-advance">推進 10 秒</button><button type="button" id="activity-speaking-clock-reset">重來一輪</button></div>
+        <p id="activity-speaking-clock-status" role="status" aria-atomic="true"></p>
+      </section>
       <section class="card section-block" id="activity-kit-second-check-demo" aria-labelledby="activity-kit-second-check-title">
         <h2 id="activity-kit-second-check-title">活動器材交接：清單改了，原本的複核還算嗎？</h2>
         <p>場務甲準備了借出的器材，場務乙要核對當前清單。修訂版把桌牌從 6 張改成 8 張，舊版查完不代表新數量已查。這是虛構交接，不借出實物或操作帳號。</p>
@@ -9557,6 +9563,23 @@ function advance(previous,event){
    stat.textContent=ready?"兩項條件都符合，可以交接這一版（演練）。":"先不要交接；請另一位場務核對目前這一版。";
  }
  version.addEventListener("change",render);proof.addEventListener("change",render);render();
+})();
+</script>
+<script>
+(()=>{
+ const get=k=>document.getElementById("activity-speaking-clock-"+k), toggle=get("toggle"), advance=get("advance"), reset=get("reset"), status=get("status");
+ let wall=0, talk=0, mode="waiting";
+ const budget=30;
+ function render(){
+   toggle.textContent=mode==="waiting"?"開始發言":mode==="speaking"?"暫停發言":"繼續發言";
+   advance.disabled=mode==="waiting";
+   const left=budget-talk, prefix=mode==="waiting"?"尚未開始":mode==="speaking"?"發言計時中":"發言暫停中";
+   status.textContent=prefix+"｜牆上 "+wall+" 秒｜發言 "+talk+" 秒｜"+(left>0?"剩餘 "+left+" 秒":left===0?"發言時間剛好用完":"超時 "+(-left)+" 秒");
+ }
+ toggle.addEventListener("click",()=>{mode=mode==="speaking"?"paused":"speaking";render();});
+ advance.addEventListener("click",()=>{if(mode==="waiting")return;wall+=10;if(mode==="speaking")talk+=10;render();});
+ reset.addEventListener("click",()=>{wall=0;talk=0;mode="waiting";render();});
+ render();
 })();
 </script>
 </body>
