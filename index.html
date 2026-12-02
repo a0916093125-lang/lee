@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動 攝影 照片 連拍 交件 清單 分類"><a href="#event-photo-brief-demo">活動攝影交件與指定畫面核對</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 櫃檯 日期 紀年 民國 西元 核對"><a href="#event-era-date-demo">活動紙本與行事曆紀年比對</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="活動 講義 列印 出紙 分份 逐頁"><a href="#event-collated-handouts-demo">活動講義逐份與逐頁列印</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="活動 彩排 空檔 時段 共同 值班 場務"><a href="#event-joint-rehearsal-demo">活動彩排的共同空檔</a></li>
@@ -1646,6 +1647,15 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="event-photo-brief-demo" aria-labelledby="event-photo-brief-demo-title">
+        <h2 id="event-photo-brief-demo-title">活動照片交件：照片很多，指定畫面都有嗎？</h2>
+        <p>按開場、展區與閉幕的交付清單核對。以下只用虛構的照片索引，不上傳照片。同一組連拍不會補上缺少的指定畫面，尚未分類的照片只列待核對。</p>
+        <p><label for="event-photo-brief-demo-case">攝影交件範例</label> <select id="event-photo-brief-demo-case"><option value="burst">開場連拍很多，沒有閉幕</option><option value="full">三個指定畫面都找到</option><option value="pending">閉幕沒有確認，另有照片待分類</option><option value="none">尚未收到任何照片索引</option></select></p>
+        <p id="event-photo-brief-demo-status" role="status" aria-atomic="true"></p>
+        <ul id="event-photo-brief-demo-rows"></ul>
+        <button type="button" id="event-photo-brief-demo-reset">重設攝影交件</button>
       </section>
 
       <section class="card section-block" id="event-era-date-demo" aria-labelledby="event-era-date-demo-title">
@@ -11195,6 +11205,29 @@ const match=(source,venue,code)=>{
   }
   el('case').addEventListener('change',render);
   el('reset').addEventListener('click',()=>{el('case').value='same';render();});
+  render();
+})();
+</script>
+<script>
+(() => {
+  const el = k => document.getElementById('event-photo-brief-demo-' + k);
+  const brief = [['open','開場全景'],['booth','展區示範'],['close','閉幕合影']];
+  const samples = {burst:[...Array(8).fill('open'),'booth'],full:['open','booth','close'],pending:['open','booth',null,null],none:[]};
+  function render(){
+    const photos = samples[el('case').value];
+    if (!photos) return;
+    const received = new Set(photos.filter(key=>brief.some(([id])=>id===key)));
+    const unclassified = photos.filter(key=>key===null).length;
+    const rows = brief.map(([id,label])=>{
+      const li = document.createElement('li');
+      li.textContent = label + '：' + (received.has(id) ? '已核對' : unclassified ? '未確認，先核對待分類照片' : '本批未找到');
+      return li;
+    });
+    el('rows').replaceChildren(...rows);
+    el('status').textContent = photos.length ? '共 ' + photos.length + ' 筆照片索引，已核對 ' + received.size + ' / ' + brief.length + ' 項指定畫面。' + (unclassified ? '另有 ' + unclassified + ' 筆待分類。' : '') : '尚未收到照片索引；請勿當成交件完成。';
+  }
+  el('case').addEventListener('change',render);
+  el('reset').addEventListener('click',()=>{el('case').value='burst';render();});
   render();
 })();
 </script>
