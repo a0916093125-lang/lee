@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li><a href="#activity-stage-cue-demo">活動投影控台：先看下一張，不讓觀眾提前看到</a></li>
           <li><a href="#activity-survey-branch-demo">活動問卷跳題：改成沒參加，會不會送出上一個答案？</a></li>
           <li><a href="#activity-package-deps-demo">活動簡報交件：檔案打包了，離線還播得出來嗎？</a></li>
           <li><a href="#activity-mono-mix-demo">活動播音：左右聲道各有聲，合成單聲道後怎麼不見了？</a></li>
@@ -1596,6 +1597,14 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-stage-cue-demo" aria-labelledby="activity-stage-cue-title">
+        <h2 id="activity-stage-cue-title">活動投影控台：先看下一張，不讓觀眾提前看到</h2><p>場控需要挑下一張投影片，但不能在主持人開口以前顯示給觀眾。選擇只改左邊預覽，按「送上投影」才改右邊。臨時遮黑時可以選片，但不能送上；解除時恢復最後播出的內容。這裡不連真實投影設備。</p>
+        <div class="actions"><label for="activity-stage-cue-pick">後台選片</label><select class="field-input" id="activity-stage-cue-pick"><option value="welcome">歡迎入場</option><option value="map">場地導覽</option><option value="thanks">謝謝參加</option></select><button type="button" id="activity-stage-cue-send" disabled>送上投影</button><button type="button" id="activity-stage-cue-mask" aria-pressed="false">暫時遮黑</button></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.75rem">
+          <section style="border:1px solid #6a8292;padding:.7rem;border-radius:.55rem"><h3>場控預覽</h3><p id="activity-stage-cue-preview">歡迎入場</p></section>
+          <section style="background:#081c29;color:#fff;padding:.7rem;border-radius:.55rem"><h3 style="color:inherit">觀眾畫面</h3><p id="activity-stage-cue-public" style="color:inherit">歡迎入場</p></section>
+        </div><p id="activity-stage-cue-status" role="status" aria-atomic="true"></p>
+      </section>
       <section class="card section-block" id="activity-survey-branch-demo" aria-labelledby="activity-survey-branch-title">
         <h2 id="activity-survey-branch-title">活動問卷跳題：改成沒參加，會不會送出上一個答案？</h2>
         <p>活動企劃發現：訪客先答「有參加」並給分，同一份問卷改成「沒參加」時，畫面藏起評分還不夠，送出摘要也不應帶上舊分數。使用固定虛構選項，這裡只產生本頁預覽，不傳送或保存。</p>
@@ -9351,6 +9360,27 @@ function advance(previous,event){
     if(main.value==='no'){out.textContent='示範送出內容：有參加導覽？沒有。僅 1 個答案。';return;}
     if(main.value==='yes'&&choices.has(rate.value))out.textContent='示範送出內容：有參加導覽？有。說明是否清楚？'+choices.get(rate.value)+'。共 2 個答案。';
   });
+  update();
+})();
+</script>
+<script>
+(function(){
+  const g=s=>document.getElementById('activity-stage-cue-'+s);
+  const [p,send,mask,pv,pub,status]=['pick','send','mask','preview','public','status'].map(g);
+  if([p,send,mask,pv,pub,status].some(x=>!x))return;
+  const titles=new Map([['welcome','歡迎入場'],['map','場地導覽'],['thanks','謝謝參加']]);
+  let onStage='welcome', dark=false;
+  function update(note){
+    pv.textContent=titles.get(p.value)||'尚未選片';
+    pub.textContent=dark?'已遮黑（模擬）':titles.get(onStage);
+    send.disabled=dark||!titles.has(p.value)||p.value===onStage;
+    mask.setAttribute('aria-pressed',String(dark));
+    mask.textContent=dark?'解除遮黑':'暫時遮黑';
+    status.textContent=note||(dark?'目前遮黑，只能在後台選片。':p.value===onStage?'預覽與播出相同。':'預覽已切換，觀眾仍看到「'+titles.get(onStage)+'」。');
+  }
+  p.addEventListener('change',()=>update());
+  send.addEventListener('click',()=>{if(dark||!titles.has(p.value)||p.value===onStage)return;onStage=p.value;update('已送上「'+titles.get(onStage)+'」。');});
+  mask.addEventListener('click',()=>{dark=!dark;update(dark?'目前遮黑，只能在後台選片。':'解除遮黑，恢復播出「'+titles.get(onStage)+'」。');});
   update();
 })();
 </script>
