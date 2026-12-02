@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk visit" data-exercise-tags="活動 單向 回程 場務 路線 動線 側廊"><a href="#event-oneway-return-demo">活動單向步道的回程路線檢查</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 信封 透明窗 郵寄 分送 對位 偏移"><a href="#event-envelope-window-demo">活動寄件信封的透明窗對位</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 紙本 回條 撕線 留存 印務 集合"><a href="#event-tearoff-info-demo">活動紙本回條撕下後的資訊檢查</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 場務 指示牌 反光 閱讀 入口 時段"><a href="#event-sign-glare-demo">活動指示牌的時段反光複查</a></li>
@@ -1654,6 +1655,15 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="event-oneway-return-demo" aria-labelledby="event-oneway-return-demo-title">
+        <h2 id="event-oneway-return-demo-title">順著單向步道到了展區，能照原路回服務台嗎？</h2>
+        <p>場務排志工指引時，分開查去程與回程。單向通道不能逆走，未確認開放的通道不畫成可走。本演練只用虛構路線，不做現場導航或疏散指示。</p>
+        <p><label for="event-oneway-return-demo-case">回程路線情境</label> <select id="event-oneway-return-demo-case"><option value="detour">回程要繞經側廊</option><option value="direct">兩邊都可走同一通道</option><option value="none">側廊暫停通行</option><option value="unknown">側廊開放狀態待確認</option></select></p>
+        <p id="event-oneway-return-demo-forward"></p>
+        <p id="event-oneway-return-demo-status" role="status" aria-atomic="true"></p>
+        <button type="button" id="event-oneway-return-demo-reset">重設去回程演練</button>
       </section>
 
       <section class="card section-block" id="event-envelope-window-demo" aria-labelledby="event-envelope-window-demo-title">
@@ -11435,6 +11445,35 @@ const match=(source,venue,code)=>{
   }
   el('case').addEventListener('change',render);
   el('reset').addEventListener('click',()=>{el('case').value='ok';render();});
+  render();
+})();
+</script>
+<script>
+(() => {
+  const el=k=>document.getElementById('event-oneway-return-demo-'+k);
+  const names={desk:'服務台',exhibit:'展區',side:'側廊'};
+  const basic=[['desk','exhibit','open']];
+  const cases={detour:[['exhibit','side','open'],['side','desk','open']],direct:[['exhibit','desk','open']],none:[['exhibit','side','closed'],['side','desk','open']],unknown:[['exhibit','side','unknown'],['side','desk','open']]};
+  function route(edges,start,end,allowUnknown=false){
+    const queue=[[start]],seen=new Set([start]);
+    for(let i=0;i<queue.length;i++){
+      const path=queue[i],last=path[path.length-1];
+      if(last===end)return path;
+      for(const [from,to,state] of edges)if(from===last&&!seen.has(to)&&(state==='open'||allowUnknown&&state==='unknown')){
+        seen.add(to);queue.push([...path,to]);
+      }
+    }
+    return null;
+  }
+  function render(){
+    const add=cases[el('case').value];if(!add)return;
+    const graph=[...basic,...add], label=path=>path.map(k=>names[k]).join(' → ');
+    const a=route(graph,'desk','exhibit'),b=route(graph,'exhibit','desk');
+    el('forward').textContent=a?'去程：'+label(a)+'。':'未找到去程。';
+    el('status').textContent=b?'已確認回程：'+label(b)+'。':route(graph,'exhibit','desk',true)?'沒有已確認的回程；先核側廊狀態，不指示訪客逆走。':'現有可用通道沒有回程；請場務確認替代路線，不指示訪客逆走。';
+  }
+  el('case').addEventListener('change',render);
+  el('reset').addEventListener('click',()=>{el('case').value='detour';render();});
   render();
 })();
 </script>
