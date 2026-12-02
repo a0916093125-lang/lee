@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-prep-working-days-demo">交件日往回算工作日</a><small>停工日略過，未知日不猜</small></li>
         <li><a href="#activity-map-legend-demo">黑白地圖圖例辨識</a><small>不用顏色也能分辨入口與服務桌</small></li>
         <li><a href="#activity-print-density-demo">海報印刷像素密度</a><small>同一張圖放大後，先核對每英吋像素與比例</small></li>
         <li><a href="#activity-score-ties-demo">活動榜單同分排序</a><small>沒約定同分規則，不用登錄先後打破平手</small></li>
@@ -1609,6 +1610,15 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-prep-working-days-demo" aria-labelledby="activity-prep-working-days-title">
+        <h2 id="activity-prep-working-days-title">活動物料交件：往回留兩個工作日，最後哪天能交？</h2>
+        <p>活動承辦要交桌牌給製作組。虛構內規：活動當日不計，往前數兩個有開工的日期；週末和公休日略過。這只是製作排程示範，不是報名或法定截止日。</p>
+        <div class="actions"><label for="activity-prep-working-days-pick">虛構製作組行事曆</label><select class="field-input" id="activity-prep-working-days-pick">
+          <option value="plain">週一辦活動，週末停工</option><option value="closed">週一辦活動，週五也停工</option><option value="open">週一辦活動，週六有加開</option><option value="unknown">只知道週末停工，週五沒資料</option>
+        </select></div>
+        <p id="activity-prep-working-days-status" role="status" aria-atomic="true"></p>
+        <ul id="activity-prep-working-days-rows" aria-label="往回逐日核對"></ul>
+      </section>
       <section class="card section-block" id="activity-map-legend-demo" aria-labelledby="activity-map-legend-title">
         <h2 id="activity-map-legend-title">活動地圖圖例：印成黑白後，還能分辨入口和服務桌嗎？</h2>
         <p>場務把同一份虛構場館圖交給彩色螢幕和黑白印表機。兩個位置原先都用圓點，只靠顏色區分。模擬兩色印成同一灰階，試試加入形狀和短標籤能否保留資訊。不是實際印表機色彩測試。</p>
@@ -9747,6 +9757,32 @@ const view=(gray,redundant)=>({
    at("status").textContent=v.status;
  };
  gray.addEventListener("change",refresh);redundant.addEventListener("change",refresh);refresh();
+})();
+</script>
+<script>
+(()=>{
+const earlier=(start,needed,calendar)=>{
+ const day=new Date(start+"T00:00:00Z");
+ if(!Number.isFinite(day.getTime())||day.toISOString().slice(0,10)!==start||!Number.isInteger(needed)||needed<1)return {due:null,steps:[]};
+ const steps=[];
+ for(let i=0;needed>0&&i<30;i++){
+   day.setUTCDate(day.getUTCDate()-1);
+   const date=day.toISOString().slice(0,10),open=calendar[date];
+   if(typeof open!=="boolean"){steps.push([date,"未確認，先停下"]);return {due:null,steps};}
+   steps.push([date,open?"開工，算一天":"停工，不計"]);
+   if(open&&--needed===0)return {due:date,steps};
+ }
+ return {due:null,steps};
+};
+ const get=k=>document.getElementById("activity-prep-working-days-"+k),pick=get("pick"),status=get("status"),list=get("rows");
+ const standard={"2031-01-05":false,"2031-01-04":false,"2031-01-03":true,"2031-01-02":true,"2031-01-01":true};
+ const maps={plain:standard,closed:{...standard,"2031-01-03":false},open:{...standard,"2031-01-04":true},unknown:{...standard,"2031-01-03":null}};
+ const update=()=>{
+   const r=earlier("2031-01-06",2,maps[pick.value]||{});
+   status.textContent=r.due?"最晚於 "+r.due+" 交桌牌。當日與停工日未列入。":"無法判定：有一天未確認是否開工，先問製作組，不假定可交件。";
+   list.replaceChildren(...r.steps.map(([day,state])=>{const li=document.createElement("li");li.textContent=day+"｜"+state;return li;}));
+ };
+ pick.addEventListener("change",update);update();
 })();
 </script>
 </body>
