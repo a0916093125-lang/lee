@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-notice-text-demo">活動公告圖片與文字搜尋</a></li>
         <li><a href="#activity-row-sort-demo">活動清冊單欄錯排序</a></li>
         <li><a href="#activity-handbook-footnote-demo">活動手冊註腳返回原段落</a></li>
         <li><a href="#activity-guest-return-demo">遠端講者直播音路預覽</a></li>
@@ -1627,6 +1628,21 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-notice-text-demo" aria-labelledby="activity-notice-text-title">
+        <h2 id="activity-notice-text-title">活動公告做成一張圖，還找得到「東門」嗎？</h2>
+        <p>同一張虛構活動公告，比較圖片和真正的網頁文字。下方只搜尋這則公告的文字，不對圖片辨識，也不掃描整個網站。</p>
+        <label for="activity-notice-text-format">公告版型</label>
+        <select id="activity-notice-text-format"><option value="image">只放圖片</option><option value="text">保留可選取的文字</option></select>
+        <div style="margin-block:1rem">
+          <img id="activity-notice-text-image" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20360%2090%22%3E%3Crect%20width%3D%22360%22%20height%3D%2290%22%20rx%3D%228%22%20fill%3D%22%23e5f6fb%22%2F%3E%3Ctext%20fill%3D%22%23142733%22%20x%3D%2216%22%20y%3D%2236%22%20font-family%3D%22sans-serif%22%20font-size%3D%2226%22%3E%E6%9C%8D%E5%8B%99%E6%A1%8C%E5%9C%A8%E6%9D%B1%E9%96%80%3C%2Ftext%3E%3Ctext%20fill%3D%22%23142733%22%20x%3D%2216%22%20y%3D%2265%22%20font-family%3D%22sans-serif%22%20font-size%3D%2218%22%3E14%3A20%20%E9%96%8B%E5%A7%8B%E7%99%BC%E6%94%BE%3C%2Ftext%3E%3C%2Fsvg%3E" width="360" height="90" style="max-width:100%;height:auto" alt="虛構活動公告的圖片版反例">
+          <div id="activity-notice-text-text" hidden><p>服務桌在東門</p><p>14:20 開始發放</p></div>
+        </div>
+        <label for="activity-notice-text-query">要找的字</label>
+        <input type="search" id="activity-notice-text-query" value="東門" maxlength="32">
+        <button id="activity-notice-text-search" type="button">搜尋這則公告</button>
+        <p id="activity-notice-text-status" role="status"></p>
       </section>
 
       <section class="card section-block" id="activity-row-sort-demo" aria-labelledby="activity-row-sort-title">
@@ -10493,6 +10509,26 @@ const match=(source,venue,code)=>{
   get("whole").addEventListener("click",()=>draw("whole"));
   get("reset").addEventListener("click",()=>draw("original"));
   draw("original");
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+  const get=x=>document.getElementById("activity-notice-text-"+x);
+  const format=get("format"), query=get("query"), text=get("text"), img=get("image"), status=get("status");
+  function draw(){
+    const word=query.value.trim();
+    text.hidden=format.value!=="text";img.hidden=!text.hidden;
+    if(!word){status.textContent="輸入一個字或詞再搜尋。";return;}
+    if(text.hidden){status.textContent="圖片看得到文字，但這個版型沒有可搜尋的公告文字。改用文字版再試。";return;}
+    const row=Array.from(text.children).find(p=>p.textContent.includes(word));
+    status.textContent=row?"找到：「"+row.textContent+"」。":"文字版沒有這個詞。";
+  }
+  format.addEventListener("change",draw);
+  get("search").addEventListener("click",draw);
+  query.addEventListener("keydown",e=>{if(e.key==="Enter")draw();});
+  draw();
 })();
 </script>
 </body>
