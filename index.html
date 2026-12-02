@@ -1346,7 +1346,8 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
-        <li data-exercise-roles="desk" data-exercise-tags="活動 展品 接手 代理 場務 值班"><a href="#event-issue-owner-demo">活動展務接手窗口演練</a></li>
+        <li data-exercise-roles="desk" data-exercise-tags="活動 彩排 空檔 時段 共同 值班 場務"><a href="#event-joint-rehearsal-demo">活動彩排的共同空檔</a></li>
+          <li data-exercise-roles="desk" data-exercise-tags="活動 展品 接手 代理 場務 值班"><a href="#event-issue-owner-demo">活動展務接手窗口演練</a></li>
           <li data-exercise-roles="desk visit" data-exercise-tags="活動 寄物 指引 手機 觸控 滑鼠 鍵盤"><a href="#event-touch-info-demo">活動指引的手機展開方式</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="活動 海報 印刷 QR 留白 掃描"><a href="#event-qr-border-demo">活動海報 QR 碼四邊留白</a></li>
           <li data-exercise-roles="desk visit" data-exercise-tags="活動 座位 無障礙 狀態訊息 讀屏 鍵盤"><a href="#event-status-announce-demo">活動篩選結果的狀態訊息</a></li>
@@ -1643,6 +1644,18 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="event-joint-rehearsal-demo" aria-labelledby="event-joint-rehearsal-demo-title">
+        <h2 id="event-joint-rehearsal-demo-title">彩排要 20 分鐘，三組人有同一段空檔嗎？</h2>
+        <p>講者、音控、引導員都要全程在場。選一組虛構的回覆，逐一看四個候選開始時間。不是只看開始那一分鐘有人，也不把未回覆當作有空。</p>
+        <p><label for="event-joint-rehearsal-demo-sample">彩排回覆情境</label> <select id="event-joint-rehearsal-demo-sample">
+          <option value="confirmed">三組已回覆，有一段共同空檔</option><option value="split">個別有空，但時間錯開</option><option value="pending">引導員還沒回覆</option><option value="blocked">未回覆，但其他人已排不進去</option><option value="multiple">三組已回覆，有多個選項</option>
+        </select></p>
+        <ul id="event-joint-rehearsal-demo-slots" aria-label="四個彩排候選時間"></ul>
+        <p id="event-joint-rehearsal-demo-status" role="status"></p>
+        <button type="button" id="event-joint-rehearsal-demo-reset">重設彩排空檔</button>
+        <p><small>只比較虛構時間，不寄邀請、不建立預約。</small></p>
       </section>
 
       <section class="card section-block" id="event-issue-owner-demo" aria-labelledby="event-issue-owner-demo-title">
@@ -11080,6 +11093,35 @@ const match=(source,venue,code)=>{
   }
   el('case').addEventListener('change',render);
   el('reset').addEventListener('click',()=>{el('case').value='normal';render();});
+  render();
+})();
+</script>
+<script>
+(() => {
+  const el=k=>document.getElementById('event-joint-rehearsal-demo-'+k);
+  const samples={"confirmed":[[[840,910]],[[870,900]],[[850,890]]],"split":[[[840,855],[885,910]],[[850,880]],[[840,910]]],"pending":[[[840,910]],[[870,910]],null],"blocked":[[[840,850]],[[870,910]],null],"multiple":[[[840,910]],[[850,910]],[[855,910]]]}, slots=[840,855,870,885], duration=20;
+  function judge(slots, duration, roles) {
+    return slots.map(start=>{
+      const states=roles.map(w=>w===null?'unknown':w.some(([a,b])=>a<=start&&start+duration<=b)?'yes':'no');
+      return {start,states,status:states.includes('no')?'no':states.includes('unknown')?'pending':'yes'};
+    });
+  }
+  const clock=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+  function render(){
+    const rows=judge(slots,duration,samples[el('sample').value]);
+    const role=['講者','音控','引導員'];
+    el('slots').replaceChildren(...rows.map(({start,states,status})=>{
+      const li=document.createElement('li');
+      const problems=states.map((s,i)=>s==='yes'?'':role[i]+(s==='unknown'?'未回覆':'無法全程在場')).filter(Boolean);
+      li.textContent=clock(start)+'–'+clock(start+duration)+'：'+({yes:'三組都可以',pending:'待確認',no:'排不進去'}[status])+(problems.length?'（'+problems.join('、')+'）':'');
+      return li;
+    }));
+    const yes=rows.filter(r=>r.status==='yes'),pending=rows.filter(r=>r.status==='pending');
+    el('status').textContent=yes.length?'已確認 '+yes.length+' 個選項：'+yes.map(r=>clock(r.start)).join('、')+' 開始。':
+      pending.length?'還沒有可定案的時間；有 '+pending.length+' 個選項要等回覆。':'這四個時間都排不進去，請另找時段。';
+  }
+  el('sample').addEventListener('change',render);
+  el('reset').addEventListener('click',()=>{el('sample').value='confirmed';render();});
   render();
 })();
 </script>
