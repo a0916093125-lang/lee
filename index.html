@@ -4771,7 +4771,7 @@
                 <option value="task:nurse">護理：待準備</option>
                 <option value="task:doctor">醫師：待接手、結案或再次確認</option>
                 <option value="task:pharmacy">藥師：待核對或領取</option>
-                <option value="task:followup">後續：有未讀回報</option>
+                <option value="task:followup">後續：未讀回報或待受理</option>
               </optgroup>
               <option value="已預約・待報到">已預約・待報到</option>
               <option value="候診中">候診中</option>
@@ -5876,6 +5876,9 @@
         var rec = canNavigateDemoTicket(ticket,state.records,state.cancelledNumbers);
         return eligibleDemoFollowup(rec) ? rec : null;
       }
+      function contactAwaitingAcknowledgement(rec) {
+        return rec.demoFollowup?.visitId === rec.id && rec.demoFollowup.choice === 'contact' && rec.demoFollowup.status === 'seen';
+      }
       function updateDemoFollowup(rec, action, data) {
         if (!eligibleDemoFollowup(rec)) return false;
         if (action === 'submit' && !rec.demoFollowup && demoFollowupLabels.has(data)) {
@@ -5883,6 +5886,9 @@
         }
         if (action === 'seen' && data === rec.id && rec.demoFollowup && rec.demoFollowup.visitId === rec.id && rec.demoFollowup.status === 'new') {
           rec.demoFollowup = Object.freeze(Object.assign({},rec.demoFollowup,{status:'seen'})); return true;
+        }
+        if (action === 'acknowledge' && data === rec.id && contactAwaitingAcknowledgement(rec)) {
+          rec.demoFollowup = Object.freeze(Object.assign({},rec.demoFollowup,{status:'acknowledged'})); return true;
         }
         return false;
       }
@@ -5893,7 +5899,7 @@
         document.getElementById('demo-followup-choice').value = '';
         document.getElementById('demo-followup-send').disabled = true;
         document.getElementById('demo-followup-status').textContent = sent ?
-          demoFollowupLabels.get(sent.choice) + '｜' + (sent.status === 'seen' ? '示範人員已查看，尚無回覆' : '已記在本分頁，待示範人員查看') : '';
+          demoFollowupLabels.get(sent.choice) + '｜' + (sent.status === 'acknowledged' ? '示範櫃檯已受理，不會實際聯繫' : sent.status === 'seen' ? (sent.choice === 'contact' ? '示範已查看，待櫃檯受理' : '示範人員已查看，尚無回覆') : '已記在本分頁，待示範人員查看') : '';
       }
       document.getElementById('demo-followup-choice').addEventListener('change',function(event) {
         document.getElementById('demo-followup-send').disabled = !demoFollowupLabels.has(event.currentTarget.value);
@@ -6764,7 +6770,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
  if(!rec.demoRx&&!rec.closedWithoutDemoRx)return "doctor";
  if(rec.demoRx?.stage==="pharmacy-held")return "doctor";
  if(["physician-confirmed","pharmacist-verified"].includes(rec.demoRx?.stage))return "pharmacy";
- if((rec.closedWithoutDemoRx||rec.demoRx?.stage==="dispensed")&&rec.demoFollowup?.status==="new")return "followup";
+ if((rec.closedWithoutDemoRx||rec.demoRx?.stage==="dispensed")&&(rec.demoFollowup?.status==="new"||contactAwaitingAcknowledgement(rec)))return "followup";
  return null;
 }
       function renderHisTable() {
@@ -6954,7 +6960,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
                 label.style.margin = '8px 0 0';
                 label.id = 'demo-followup-staff-' + rec.id;
                 label.tabIndex = -1;
-                label.textContent = demoFollowupLabels.get(rec.demoFollowup.choice) + '｜' + (rec.demoFollowup.status === 'seen' ? '示範已查看' : '有一則未讀示範回報');
+                label.textContent = demoFollowupLabels.get(rec.demoFollowup.choice) + '｜' + (rec.demoFollowup.status === 'acknowledged' ? '示範已受理，未傳訊息' : contactAwaitingAcknowledgement(rec) ? '已查看，待受理' : rec.demoFollowup.status === 'seen' ? '示範已查看' : '有一則未讀示範回報');
                 actions.appendChild(label);
                 if (rec.demoFollowup.status === 'new') {
                   var seen = document.createElement('button');
@@ -6971,6 +6977,21 @@ function createDentalIntakeDemo(slotList=demoSlots) {
                     if (next) next.focus();
                   });
                   actions.appendChild(seen);
+                } else if (contactAwaitingAcknowledgement(rec)) {
+                  var ack = document.createElement('button');
+                  ack.type = 'button';
+                  ack.className = 'btn-secondary';
+                  ack.style.minHeight = '44px';
+                  ack.textContent = '櫃檯受理示範聯繫需求';
+                  ack.setAttribute('aria-label',ack.textContent + '：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
+                  ack.addEventListener('click',function () {
+                    if (!updateDemoFollowup(rec,'acknowledge',rec.id)) return;
+                    if (state.lastTicket && state.lastTicket.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderDemoFollowup(state.lastTicket);
+                    renderHisTable();
+                    var target = document.getElementById('demo-followup-staff-' + rec.id);
+                    if (target) target.focus();
+                  });
+                  actions.appendChild(ack);
                 }
               }
             }
