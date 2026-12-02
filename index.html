@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-welcome-kit-demo">迎賓袋物料瓶頸</a><small>按每袋所需數量，找出最早用完的材料</small></li>
         <li><a href="#activity-prep-working-days-demo">交件日往回算工作日</a><small>停工日略過，未知日不猜</small></li>
         <li><a href="#activity-map-legend-demo">黑白地圖圖例辨識</a><small>不用顏色也能分辨入口與服務桌</small></li>
         <li><a href="#activity-print-density-demo">海報印刷像素密度</a><small>同一張圖放大後，先核對每英吋像素與比例</small></li>
@@ -1610,6 +1611,15 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-welcome-kit-demo" aria-labelledby="activity-welcome-kit-title">
+        <h2 id="activity-welcome-kit-title">活動迎賓袋：零件加起來很多，能裝成幾整袋？</h2>
+        <p>場務要準備 20 袋，每袋 1 個紙袋、2 張卡、1 枚貼紙。先扣已保留給別區的數量，再找出最先用完的品項。不把多餘的貼紙當成短缺的卡。全是虛構資料，不扣庫存。</p>
+        <div class="actions"><label for="activity-welcome-kit-pick">備料清點情境</label><select class="field-input" id="activity-welcome-kit-pick">
+          <option value="units">卡片有 38 張，每袋用 2 張</option><option value="reserved">看似有 24 個紙袋，已保留 6 個</option><option value="equal">兩種物料同時限制</option><option value="ok">數量齊全</option>
+        </select></div>
+        <p id="activity-welcome-kit-status" role="status" aria-atomic="true"></p>
+        <ul id="activity-welcome-kit-rows" aria-label="逐項可用材料及缺額"></ul>
+      </section>
       <section class="card section-block" id="activity-prep-working-days-demo" aria-labelledby="activity-prep-working-days-title">
         <h2 id="activity-prep-working-days-title">活動物料交件：往回留兩個工作日，最後哪天能交？</h2>
         <p>活動承辦要交桌牌給製作組。虛構內規：活動當日不計，往前數兩個有開工的日期；週末和公休日略過。這只是製作排程示範，不是報名或法定截止日。</p>
@@ -9781,6 +9791,23 @@ const earlier=(start,needed,calendar)=>{
    const r=earlier("2031-01-06",2,maps[pick.value]||{});
    status.textContent=r.due?"最晚於 "+r.due+" 交桌牌。當日與停工日未列入。":"無法判定：有一天未確認是否開工，先問製作組，不假定可交件。";
    list.replaceChildren(...r.steps.map(([day,state])=>{const li=document.createElement("li");li.textContent=day+"｜"+state;return li;}));
+ };
+ pick.addEventListener("change",update);update();
+})();
+</script>
+<script>
+(()=>{
+const countKits=(parts,goal)=>{
+ const rows=parts.map(({name,stock,reserved,per})=>{const ready=stock-reserved;return {name,ready,bags:Math.floor(ready/per),missing:Math.max(0,goal*per-ready)};});
+ const max=Math.min(...rows.map(r=>r.bags));
+ return {max,waiting:Math.max(0,goal-max),bottleneck:rows.filter(x=>x.bags===max).map(x=>x.name),rows};
+};
+ const get=k=>document.getElementById("activity-welcome-kit-"+k),pick=get("pick"),out=get("status"),list=get("rows");
+ const sample={units:[24,0,38,28],reserved:[24,6,46,28],equal:[19,0,38,28],ok:[20,0,40,20]};
+ const update=()=>{const [stock,reserved,cards,stickers]=sample[pick.value]||sample.units;
+   const data=countKits([{name:"紙袋",stock,reserved,per:1},{name:"卡片",stock:cards,reserved:0,per:2},{name:"貼紙",stock:stickers,reserved:0,per:1}],20);
+   out.textContent="可裝 "+data.max+" 整袋。"+(data.waiting?"距目標還差 "+data.waiting+" 袋；先補："+data.bottleneck.join("、")+"。":"已達 20 袋目標。");
+   list.replaceChildren(...data.rows.map(row=>{const li=document.createElement("li");li.textContent=row.name+"：扣保留後可用 "+row.ready+"，單項最多 "+row.bags+" 袋"+(row.missing?"；要做 20 袋還需 "+row.missing+"。":"。");return li}));
  };
  pick.addEventListener("change",update);update();
 })();
