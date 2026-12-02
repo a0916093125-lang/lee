@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-badge-glyph-demo">活動桌牌缺字與字型嵌入</a><small>畫面正常不代表送印已保留原字</small></li>
         <li><a href="#activity-survey-reverse-demo">活動問卷反向題計分</a><small>先統一分數方向再平均</small></li>
         <li><a href="#activity-route-scale-demo">場圖比例尺與繞牆距離</a><small>不要把穿牆直線當走路距離</small></li>
         <li><a href="#activity-cue-key-repeat-demo">活動解說卡防止按鍵連發</a><small>長按一次，只前進一張</small></li>
@@ -1616,6 +1617,22 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-badge-glyph-demo" aria-labelledby="activity-badge-glyph-title">
+        <h2 id="activity-badge-glyph-title">活動桌牌明明看得到，送印還會缺字嗎？</h2>
+        <p>瀏覽器可能用替代字型畫出原字。送印前應檢查輸出字型是否含所需字形，不能只看自己的螢幕，也不能擅自把「𠮷」改成「吉」。</p>
+        <div class="actions">
+          <label for="activity-badge-glyph-sample">桌牌送印樣本</label>
+          <select class="field-input" id="activity-badge-glyph-sample">
+            <option value="main">晴光展台：主字型已涵蓋</option>
+            <option value="missing">𠮷光展台：主字型缺原字</option>
+            <option value="local">𠮷光展台：電腦顯示正常，未確認備用字型嵌入</option>
+            <option value="embedded">𠮷光展台：已核對備用字型的字形及嵌入</option>
+          </select>
+        </div>
+        <p><strong>原稿：</strong> <span id="activity-badge-glyph-copy"></span></p>
+        <p id="activity-badge-glyph-status" role="status" aria-atomic="true"></p>
+        <p>資料是虛構的字形與嵌入清單，並非檢查你電腦的字型或 PDF。正式交印仍應檢查輸出檔及樣張。<a href="https://helpx.adobe.com/acrobat/desktop/create-documents/explore-advanced-conversion-settings/font-handling-distiller.html">Adobe 字型嵌入說明</a></p>
+      </section>
       <section class="card section-block" id="activity-survey-reverse-demo" aria-labelledby="activity-survey-reverse-title">
         <h2 id="activity-survey-reverse-title">活動問卷：「很清楚」和「很難找」能直接平均嗎？</h2>
         <p>活動承辦比較兩道題：「入口指引很清楚」與「服務桌很難找」。兩題原答都是 1（不同意）到 5（同意），但方向相反。先把第二題轉成「越高越容易找」，再算範例平均。</p>
@@ -9991,6 +10008,26 @@ const match=(source,venue,code)=>{
   if(!pair.every(valid)){out.textContent="分數超出 1–5，先核對原答，不計分。";return;}
   const ease=6-difficulty;
   out.textContent="難找原分 "+difficulty+" → 容易找 "+ease+"。直接平均 "+((clarity+difficulty)/2).toFixed(1)+"；統一方向後 "+((clarity+ease)/2).toFixed(1)+"。";
+ }
+ pick.addEventListener("change",draw);draw();
+})();
+</script>
+<script>
+(()=>{
+ const el=k=>document.getElementById("activity-badge-glyph-"+k),pick=el("sample"),copy=el("copy"),out=el("status");
+ if(!pick||!copy||!out)return;
+ const primary=new Set("晴光展台"),fallback=new Set("𠮷");
+ const samples=new Map([["main",{label:"晴光展台",proof:null}],["missing",{label:"𠮷光展台",proof:null}],["local",{label:"𠮷光展台",proof:false}],["embedded",{label:"𠮷光展台",proof:true}]]);
+ const label=c=>c+"（U+"+c.codePointAt(0).toString(16).toUpperCase().padStart(4,"0")+"）";
+ function draw(){
+  const entry=samples.get(pick.value);copy.textContent=entry?.label||"沒有樣本";
+  if(!entry){out.textContent="請選擇一張桌牌。";return;}
+  const missing=[...new Set([...entry.label].filter(c=>!primary.has(c)))];
+  if(missing.length===0){out.textContent="主字型的虛構清單包含全部原字；送印仍要核對 PDF 和樣張。";return;}
+  const names=missing.map(label).join("、");
+  if(entry.proof===true&&missing.every(c=>fallback.has(c)))out.textContent="本例已核對備用字型包含 "+names+" 且已嵌入；保留原字。";
+  else if(entry.proof===false)out.textContent="畫面雖能顯示 "+names+"，但嵌入未確認，不當作可交印。";
+  else out.textContent="主字型缺 "+names+"。先找含原字且允許嵌入的字型，不替換原字。";
  }
  pick.addEventListener("change",draw);draw();
 })();
