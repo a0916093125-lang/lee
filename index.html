@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-audible-cues-demo">活動字幕的必要聲音</a><small>靜音仍能看懂何時行動</small></li>
         <li><a href="#activity-venue-crosswalk-demo">跨場館清冊對表</a><small>同一代號可屬於不同場館</small></li>
         <li><a href="#activity-welcome-kit-demo">迎賓袋物料瓶頸</a><small>按每袋所需數量，找出最早用完的材料</small></li>
         <li><a href="#activity-prep-working-days-demo">交件日往回算工作日</a><small>停工日略過，未知日不猜</small></li>
@@ -1612,6 +1613,23 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-audible-cues-demo" aria-labelledby="activity-audible-cues-title">
+        <h2 id="activity-audible-cues-title">活動短片關掉聲音後，還知道什麼時候翻卡嗎？</h2>
+        <p>虛構教學短片的旁白說「聽到兩聲鈴再翻卡」，畫面沒有其他開始提示。試比較含有不同音效說明的字幕稿。若缺必要線索，就算旁白逐字正確，也不夠用。</p>
+        <div class="actions">
+          <label for="activity-audible-cues-pick">字幕稿樣本</label>
+          <select class="field-input" id="activity-audible-cues-pick">
+            <option value="speech">只有旁白</option>
+            <option value="generic">有「音效」，但不說是什麼</option>
+            <option value="wrong">把兩聲鈴寫成一聲</option>
+            <option value="late">把鈴聲標在動作之後</option>
+            <option value="full">配合畫面標出兩聲鈴</option>
+          </select>
+        </div>
+        <p><strong>靜音字幕預覽：</strong> <span id="activity-audible-cues-caption"></span></p>
+        <p id="activity-audible-cues-status" role="status" aria-atomic="true"></p>
+        <p>背景音樂在本例不傳達動作訊息，字幕可省略。這只是固定活動樣本，不是通用影片驗證器。<a href="https://www.w3.org/WAI/media/av/captions/">參考 W3C 字幕說明</a></p>
+      </section>
       <section class="card section-block" id="activity-venue-crosswalk-demo" aria-labelledby="activity-venue-crosswalk-title">
         <h2 id="activity-venue-crosswalk-title">活動清冊對表：兩個場館都有 A01，哪一筆才對？</h2>
         <p>場務把虛構活動清冊的時段代號對上場館安排。A01 在東館和西館都合法；不能只用代號把其他館的房間帶進來。比對前確認場館，完整條件出現兩筆也不能任選。</p>
@@ -9833,6 +9851,24 @@ const match=(source,venue,code)=>{
  const rows=[{venue:"東館",code:"A01",room:"東館 101"},{venue:"西館",code:"A01",room:"西館 202"},{venue:"東館",code:"A02",room:"東館 102"},{venue:"東館",code:"A02",room:"東館 103"},{venue:"東館",code:"A03",room:"東館 104"}];
  const cases={east:["東館","A01"],west:["西館","A01"],missing:["","A01"],dup:["東館","A02"],absent:["西館","A03"]};
  const refresh=()=>{const r=match(rows,...(cases[pick.value]||["",""]));status.textContent=r.state==="ok"?"唯一相符："+r.room+"。":r.state==="duplicate"?"同場館、同代號有兩筆：先修正對照表，不指定房間。":r.state==="missing"?"缺場館或代號：請先補齊，不能只用 A01 猜。":"該館沒有符合時段，不借用別館的同代號。";};
+ pick.addEventListener("change",refresh);refresh();
+})();
+</script>
+<script>
+(()=>{
+ const pick=document.getElementById("activity-audible-cues-pick"),caption=document.getElementById("activity-audible-cues-caption"),status=document.getElementById("activity-audible-cues-status");
+ if(!pick||!caption||!status)return;
+ const drafts=new Map([["speech",null],["generic",{label:"音效",at:5}],["wrong",{label:"一聲鈴",at:5}],["late",{label:"兩聲鈴",at:8}],["full",{label:"兩聲鈴",at:5}]]);
+ function refresh(){
+  if(!drafts.has(pick.value)){caption.textContent="沒有這份字幕稿。";status.textContent="請選擇一份範例再核對。";return;}
+  const cue=drafts.get(pick.value),when=5;
+  caption.textContent="00:02「聽到兩聲鈴再翻卡。」"+(cue?" ／ 00:"+String(cue.at).padStart(2,"0")+"［"+cue.label+"］":"");
+  if(!cue)status.textContent="漏了必要時間提示：00:05 有兩聲鈴，字幕沒有標。";
+  else if(cue.label==="音效")status.textContent="「音效」太籠統：看不出是要求等待的兩聲鈴。";
+  else if(cue.label!=="兩聲鈴")status.textContent="標錯聲音：影片出現兩聲鈴，不是一聲。";
+  else if(cue.at!==when)status.textContent="標得太晚：鈴在 00:05 響、00:06 翻卡；字幕到 00:08 才出現。";
+  else status.textContent="通過本例：00:05 的兩聲鈴和畫面同步標出，靜音也知道何時翻卡。";
+ }
  pick.addEventListener("change",refresh);refresh();
 })();
 </script>
