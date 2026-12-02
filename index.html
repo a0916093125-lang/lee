@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動 耗材 貼紙 到期日 領用 庫存"><a href="#activity-stock-expiry-demo">活動貼紙按到期日領用</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動影片 交件 片尾 署名 素材 圖卡"><a href="#activity-credit-preview-demo">活動影片片尾署名核對</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 座位 配位 櫃檯 報到 重複 衝突"><a href="#activity-seat-conflict-demo">兩桌同時配位衝突演練</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動印刷 手冊 小冊子 對摺 拼版 頁碼 封底"><a href="#activity-booklet-fold-demo">活動小冊子對摺拼版</a></li>
@@ -1634,6 +1635,16 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-stock-expiry-demo" aria-labelledby="activity-stock-expiry-demo-title">
+        <h2 id="activity-stock-expiry-demo-title">活動貼紙要領哪一批？先用到期日近的</h2>
+        <p>虛構倉庫要替週末活動領標籤貼紙。採用本活動的規則：未到期且有日期的先領，依到期日算，不依到貨先後；日期不明先留待確認。</p>
+        <p>活動日：2031/05/10。可用的兩批各有 4 卷、6 卷；另外有過期 8 卷與日期不明 5 卷。</p>
+        <p><label for="activity-stock-expiry-demo-qty">要領幾卷</label>
+          <select id="activity-stock-expiry-demo-qty"><option value="3">3 卷</option><option value="7">7 卷</option><option value="12">12 卷</option></select></p>
+        <p role="status" id="activity-stock-expiry-demo-status"></p>
+        <ul id="activity-stock-expiry-demo-list" aria-label="貼紙領用明細"></ul>
+        <p>只試算虛構貼紙，不扣庫存，也不適用於食品、藥品或醫療物資。</p>
+      </section>
       <section class="card section-block" id="activity-credit-preview-demo" aria-labelledby="activity-credit-preview-demo-title">
         <h2 id="activity-credit-preview-demo-title">活動影片交件：片尾漏寫了哪一筆素材？</h2>
         <p>剪輯交件前，按每項素材的書面約定核對片尾與影片說明。這份虛構清單只檢查署名的名稱和位置，不判斷有無使用權。</p>
@@ -10690,6 +10701,27 @@ const match=(source,venue,code)=>{
     status.textContent=failures?"有 "+failures+" 筆署名待修正。":"兩筆署名皆符合這份虛構約定。";
   }
   sel.addEventListener("change",render);render();
+}());
+</script>
+<script>
+(function(){
+ "use strict";
+ var get=function(k){return document.getElementById("activity-stock-expiry-demo-"+k);};
+ var qty=get("qty"), status=get("status"), list=get("list"), day="2031-05-10";
+ var stock=[["甲批","2031-07-20",6],["乙批","2031-05-16",4],["丙批","2031-05-01",8],["丁批",null,5]];
+ function render(){
+  list.replaceChildren();
+  var ask=Number(qty.value);
+  if([3,7,12].indexOf(ask)<0){status.textContent="請選擇領用卷數。";return;}
+  var need=ask;
+  function line(s){var li=document.createElement("li");li.textContent=s;list.appendChild(li);}
+  stock.filter(function(r){return r[1]&&r[1]>day;}).sort(function(a,b){return a[1].localeCompare(b[1]);}).forEach(function(r){
+   var n=Math.min(need,r[2]);if(n){line(r[0]+"：領 "+n+" 卷（到期 "+r[1]+"）。");need-=n;}
+  });
+  line("丙批已過期；丁批到期日不明，兩批皆不領。");
+  status.textContent=need?"可領 "+(ask-need)+" 卷，還缺 "+need+" 卷。":"可領足 "+ask+" 卷。";
+ }
+ qty.addEventListener("change",render);render();
 }());
 </script>
 </body>
