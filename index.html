@@ -1111,6 +1111,13 @@
 #motion-cue-arrow.is-moving{animation:demoMotionPointer 1.2s ease-in-out 2 alternate}
 @media (prefers-reduced-motion:reduce){#motion-cue-arrow.is-moving{animation:none}}
 </style>
+<style>
+#activity-forced-color-demo .activity-forced-color-shadow,#activity-forced-color-demo .activity-forced-color-border{background:transparent;color:inherit;border:2px solid transparent;border-radius:.35rem;padding:.65rem .9rem;min-height:44px}
+#activity-forced-color-demo .activity-forced-color-shadow{box-shadow:0 0 0 2px currentColor}
+#activity-forced-color-demo .activity-forced-color-border{border-color:currentColor}
+#activity-forced-color-demo[data-preview="sim"] .activity-forced-color-shadow{box-shadow:none}
+@media(forced-colors:active){#activity-forced-color-demo .activity-forced-color-shadow{box-shadow:none;border-color:transparent}#activity-forced-color-demo .activity-forced-color-border{border-color:ButtonText}}
+</style>
 </head>
 <body>
 
@@ -1339,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+            <li><a href="#activity-forced-color-demo">活動選單切到高對比時，按鈕邊界還看得到嗎？</a></li>
             <li><a href="#activity-bidi-label-demo">活動雙語指引：右到左的名稱，驚嘆號跑錯邊了嗎？</a></li>
             <li><a href="#activity-ordered-funnel-demo">活動流程報表：完成領取的四人，都照順序體驗了嗎？</a></li>
             <li><a href="#activity-projection-shadow-demo">活動投影彩排：講者站哪裡會擋到畫面？</a></li>
@@ -1585,6 +1593,15 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-forced-color-demo" aria-labelledby="activity-forced-color-title">
+        <h2 id="activity-forced-color-title">活動選單切到高對比時，按鈕邊界還看得到嗎？</h2>
+        <p>活動網頁編輯要讓訪客看得出哪塊可以按。兩個示範按鈕文字相同，甲用陰影畫邊界，乙用實線邊框。切換模擬模式看看陰影被拿掉時，哪些提示會留著。只影響此區，不改作業系統設定；按鈕不會發送資料。</p>
+        <div class="actions"><label for="activity-forced-color-mode">預覽模式</label><select id="activity-forced-color-mode" class="field-input"><option value="normal">一般畫面</option><option value="sim">模擬強制配色</option></select></div>
+        <div class="actions">
+          <div><p>甲：陰影畫邊界</p><button type="button" class="activity-forced-color-shadow">活動資訊</button></div>
+          <div><p>乙：實線畫邊界</p><button type="button" class="activity-forced-color-border">活動資訊</button></div>
+        </div><p id="activity-forced-color-status" role="status"></p>
+      </section>
       <section class="card section-block" id="activity-bidi-label-demo" aria-labelledby="activity-bidi-label-title">
         <h2 id="activity-bidi-label-title">活動雙語指引：右到左的名稱，驚嘆號跑錯邊了嗎？</h2><p>活動編輯把阿拉伯文名稱放進由左向右排的場地指引。這兩列文字內容相同，但第二列把阿拉伯文和它自己的驚嘆號包在獨立方向區塊；這不是翻譯或朗讀示範。</p>
         <div class="actions"><label for="activity-bidi-label-sample">虛構指引</label><select id="activity-bidi-label-sample" class="field-input"><option value="stage">北側舞台</option><option value="paint">繪畫工作坊</option></select></div>
@@ -9208,6 +9225,19 @@ function advance(previous,event){
     get('status').textContent=zh+'（入口 '+code+'）：驚嘆號屬於阿拉伯文名稱，照右至左的閱讀方向，應落在名稱左側；入口代碼仍照原樣讀。';
   };
   sample.addEventListener('change',draw);draw();
+})();
+</script>
+<script>
+(() => {
+  const root=document.getElementById('activity-forced-color-demo');
+  if(!root)return;
+  const get=n=>root.querySelector('#activity-forced-color-'+n), mode=get('mode'), status=get('status');
+  const fc=typeof matchMedia==='function'?matchMedia('(forced-colors: active)'):null;
+  const draw=()=>{
+    root.dataset.preview=mode.value==='sim'?'sim':'normal';
+    status.textContent=fc&&fc.matches?'系統目前使用強制配色。請看乙的實線邊框。':root.dataset.preview==='sim'?'模擬結果：甲的陰影邊界消失，乙保留實線邊框。':'一般畫面：甲與乙都看得到邊界，但用的不是同一種做法。';
+  };
+  mode.addEventListener('change',draw);if(fc&&fc.addEventListener)fc.addEventListener('change',draw);draw();
 })();
 </script>
 </body>
