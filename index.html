@@ -4420,6 +4420,8 @@
               <button type="button" class="btn-secondary" style="flex:1; min-height:42px; font-size:14px;" id="btn-print-ticket">列印預約憑證</button>
               <button type="button" class="btn-secondary" style="flex:1; min-height:42px; font-size:14px;" id="btn-copy-ticket">複製掛號資訊</button>
             </div>
+            <style>#demo-jump-to-staff[hidden]{display:none!important}</style>
+            <button type="button" id="demo-jump-to-staff" class="btn-secondary" style="min-height:44px;margin-top:10px;" hidden>在工作區查看同一張示範票</button>
           </div>
 
           <!-- Appointment Query & Cancel Module -->
@@ -5865,10 +5867,40 @@
           : '目前診間看到 #' + currentNo + ' 號（尚差 ' + waitCount + ' 位，預估約 ' + (waitCount * 5) + ' 分鐘後看診），憑證方式：' + ticket.checkinMode;
         renderCareReminder(ticket);
         renderDemoFollowup(ticket);
+        renderJourneyJump(ticket);
       }
 
       // Deduplicate successful submissions from either entrance to this form.
       var activeFormBookings = new Map();
+      function canNavigateDemoTicket(ticket, records, cancelled) {
+        if (!ticket || (ticket.room !== 1 && ticket.room !== 2) || cancelled[ticket.room].has(ticket.ticketNo)) return null;
+        return records.find(function (r) { return r.webArrival && r.room === ticket.room && r.seqNo === ticket.ticketNo && r.eRxHash === ticket.verifyHash; }) || null;
+      }
+      function getDemoTicketSnapshot(rec, bookings, records, cancelled) {
+        if (!rec || records.indexOf(rec) < 0 || !rec.webArrival) return null;
+        for (var booking of bookings.values()) if (booking.id === rec.id && canNavigateDemoTicket(booking.ticket, records, cancelled) === rec) return booking.ticket;
+        return null;
+      }
+      function renderJourneyJump(ticket) {
+        document.getElementById('demo-jump-to-staff').hidden = !canNavigateDemoTicket(ticket,state.records,state.cancelledNumbers);
+      }
+      function focusJourneyTarget(target) {
+        if (!target) return;
+        target.tabIndex = -1;
+        target.focus({preventScroll:true});
+        target.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+      }
+      document.getElementById('demo-jump-to-staff').addEventListener('click',function () {
+        var rec = canNavigateDemoTicket(state.lastTicket,state.records,state.cancelledNumbers);
+        if (!rec) return;
+        document.getElementById('his-search-input').value = '';
+        document.getElementById('his-status-filter').value = 'all';
+        switchView('view-his-db');
+        requestAnimationFrame(function () {
+          var row = document.getElementById('demo-staff-ticket-' + rec.id);
+          focusJourneyTarget(row && row.firstElementChild);
+        });
+      });
       function existingFormBooking(bookings, records, key) {
         var saved = bookings.get(key);
         return saved && records.some(function (rec) { return rec.id === saved.id; }) ? saved : null;
@@ -5973,6 +6005,7 @@
               document.getElementById('ticket-status-pill').textContent = '這張模擬號碼已取消';
               renderCareReminder(state.lastTicket);
               renderDemoFollowup(state.lastTicket);
+              renderJourneyJump(state.lastTicket);
             }
             syncQueueReadouts();
             renderLookupResults(document.getElementById('lookup-query-input').value);
@@ -6397,6 +6430,7 @@
         filtered.forEach(function (rec) {
           var tr = document.createElement('tr');
           if (rec.webArrival) {
+            tr.id = 'demo-staff-ticket-' + rec.id;
             [ (rec.room === 1 ? '一診' : '二診') + ' #' + rec.seqNo, rec.patientName + '（末四碼 ' + rec.idLast4 + '）',
               rec.source + '｜' + rec.slotLabel, '未確認', rec.examSummary + ' 過敏：' + rec.allergy,
               rec.status + (rec.nurseReady ? '｜護理交接完成' : '') + '｜' + rec.eRxHash + (rec.demoRx ? '｜' + demoPharmacyStatus(rec) : '')
@@ -6535,6 +6569,21 @@
                 }
               }
             }
+            var back = document.createElement('button');
+            back.type = 'button';
+            back.className = 'btn-secondary';
+            back.style.cssText = 'min-height:44px;margin-top:8px;';
+            back.textContent = '查看病人的示範憑證';
+            back.setAttribute('aria-label',back.textContent + '：' + (rec.room===1?'一診':'二診') + ' ' + rec.seqNo + ' 號');
+            back.addEventListener('click',function () {
+              var ticket = getDemoTicketSnapshot(rec,activeFormBookings,state.records,state.cancelledNumbers);
+              if (!ticket) return;
+              state.lastTicket = Object.assign({},ticket);
+              renderBookingReceipt(state.lastTicket);
+              switchView('view-booking');
+              requestAnimationFrame(function () { focusJourneyTarget(document.getElementById('ticket-title-heading')); });
+            });
+            actions.appendChild(back);
             tr.appendChild(actions);
             tbody.appendChild(tr);
             return;
