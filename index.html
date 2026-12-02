@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動 直播 彩排 鏡像 翻轉 預覽 觀眾 紙卡"><a href="#activity-video-mirror-demo">活動直播彩排：自己看是鏡像，觀眾看到的也反了嗎？</a></li>
         <li data-exercise-roles="desk visit" data-exercise-tags="活動 行事曆 訂閱 匯入 改期 更新 副本"><a href="#activity-calendar-sync-demo">活動改時間：匯入過一次的行事曆會跟著更新嗎？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 指示牌 字高 視距 放大 印刷 走廊 服務台"><a href="#activity-sign-view-demo">活動指示牌：搬到走廊另一頭，字要放多大？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 錄音 試音 削波 峰值 增益 播放 音量 波形"><a href="#activity-audio-peak-demo">活動錄音試音：調小播放音量，救得回削掉的峰值嗎？</a></li>
@@ -1579,6 +1580,19 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-video-mirror-demo" aria-labelledby="activity-video-mirror-title">
+        <h2 id="activity-video-mirror-title">活動直播彩排：自己看是鏡像，觀眾看到的也反了嗎？</h2>
+        <p>講者用紙卡顯示集合資訊。左右翻轉可能只套在自己看到的預覽，也可能套在送給觀眾的畫面。用這張虛構紙卡分開核對，不開相機、不錄影，也不開直播。</p>
+        <div class="actions">
+          <label><input id="activity-video-mirror-selfset" type="checkbox" checked> 將自己的預覽左右翻轉</label>
+          <label><input id="activity-video-mirror-outset" type="checkbox"> 將送出的畫面左右翻轉</label>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap" aria-hidden="true">
+          <div style="padding:10px;border:1px solid #8497aa;border-radius:8px"><small>自己預覽</small><div id="activity-video-mirror-self" style="font-weight:bold">集合 A3 →</div></div>
+          <div style="padding:10px;border:1px solid #8497aa;border-radius:8px"><small>觀眾畫面</small><div id="activity-video-mirror-out" style="font-weight:bold">集合 A3 →</div></div>
+        </div>
+        <p id="activity-video-mirror-status" role="status"></p>
+      </section>
       <section class="card section-block" id="activity-calendar-sync-demo" aria-labelledby="activity-calendar-sync-title">
         <h2 id="activity-calendar-sync-title">活動改時間：匯入過一次的行事曆會跟著更新嗎？</h2>
         <p>同一場虛構導覽，模擬一位訪客匯入一次、另一位訪客訂閱來源。主辦改期後，兩份行事曆不一定同時變更。此處不碰真實行事曆，也不建立通知。</p>
@@ -9031,6 +9045,18 @@ function advance(previous,event){
   g('replace').addEventListener('click',()=>{imported=source;render();});
   g('reset').addEventListener('click',()=>{source=imported=sub=13;render();});
   render();
+})();
+</script>
+<script>
+(() => {
+  const g=k=>document.getElementById('activity-video-mirror-'+k);
+  function render(){
+    const self=g('selfset').checked, out=g('outset').checked;
+    g('self').style.transform=self?'scaleX(-1)':'none';
+    g('out').style.transform=out?'scaleX(-1)':'none';
+    g('status').textContent='自己預覽：'+(self?'鏡像':'正常')+'；觀眾畫面：'+(out?'鏡像':'正常')+'。'+(out?'觀眾的紙卡文字與箭頭會反向；請關閉輸出翻轉，不必改自己的預覽。':'觀眾能正向看到「集合 A3 →」。');
+  }
+  ['selfset','outset'].forEach(k=>g(k).addEventListener('change',render));render();
 })();
 </script>
 </body>
