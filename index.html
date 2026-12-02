@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-cue-key-repeat-demo">活動解說卡防止按鍵連發</a><small>長按一次，只前進一張</small></li>
         <li><a href="#activity-audible-cues-demo">活動字幕的必要聲音</a><small>靜音仍能看懂何時行動</small></li>
         <li><a href="#activity-venue-crosswalk-demo">跨場館清冊對表</a><small>同一代號可屬於不同場館</small></li>
         <li><a href="#activity-welcome-kit-demo">迎賓袋物料瓶頸</a><small>按每袋所需數量，找出最早用完的材料</small></li>
@@ -1613,6 +1614,23 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-cue-key-repeat-demo" aria-labelledby="activity-cue-key-repeat-title">
+        <h2 id="activity-cue-key-repeat-title">活動解說卡：按住 Enter，會不會一次跳過好幾張？</h2>
+        <p>主持人用鍵盤前進，長按只應前進一次；放開再按則可以繼續。用下面的虛構流程試按，或比較三組按鍵樣本。</p>
+        <div class="actions">
+          <button type="button" id="activity-cue-key-repeat-next">下一張提示卡</button>
+          <button type="button" id="activity-cue-key-repeat-reset">回第一張</button>
+        </div>
+        <p id="activity-cue-key-repeat-live" role="status" aria-atomic="true"></p>
+        <label for="activity-cue-key-repeat-sample">按鍵事件樣本</label>
+        <select class="field-input" id="activity-cue-key-repeat-sample">
+          <option value="hold">長按一次：後續兩個事件是連發</option>
+          <option value="twice">放開再按：兩次都是獨立按鍵</option>
+          <option value="mixed">第一次有連發，之後放開再按</option>
+        </select>
+        <p id="activity-cue-key-repeat-report" role="status" aria-atomic="true"></p>
+        <p>只阻擋這顆按鈕的 Enter 連發；不接管整頁鍵盤，不更改實際投影或活動進度。</p>
+      </section>
       <section class="card section-block" id="activity-audible-cues-demo" aria-labelledby="activity-audible-cues-title">
         <h2 id="activity-audible-cues-title">活動短片關掉聲音後，還知道什麼時候翻卡嗎？</h2>
         <p>虛構教學短片的旁白說「聽到兩聲鈴再翻卡」，畫面沒有其他開始提示。試比較含有不同音效說明的字幕稿。若缺必要線索，就算旁白逐字正確，也不夠用。</p>
@@ -9870,6 +9888,29 @@ const match=(source,venue,code)=>{
   else status.textContent="通過本例：00:05 的兩聲鈴和畫面同步標出，靜音也知道何時翻卡。";
  }
  pick.addEventListener("change",refresh);refresh();
+})();
+</script>
+<script>
+(()=>{
+ const el=k=>document.getElementById("activity-cue-key-repeat-"+k);
+ const next=el("next"),reset=el("reset"),live=el("live"),sample=el("sample"),report=el("report");
+ if(!next||!reset||!live||!sample||!report)return;
+ const cards=["準備紙卡","找出有標記的一面","跟著主持人翻卡","核對圖案","結束示範"];
+ const repeats=e=>e.key==="Enter"&&e.repeat===true;
+ const traces=new Map([["hold",[false,true,true]],["twice",[false,false]],["mixed",[false,true,false]]]);
+ let index=0;
+ function draw(ended=false){live.textContent=(ended?"已到最後一張。":"")+"第 "+(index+1)+"／"+cards.length+" 張："+cards[index]+"。";}
+ function compare(){
+  const trace=traces.get(sample.value);
+  if(!trace){report.textContent="沒有這組樣本。";return;}
+  const kept=trace.filter(repeat=>!repeats({key:"Enter",repeat})).length;
+  report.textContent="從第 1 張開始：未防護到第 "+(trace.length+1)+" 張；跳過 "+(trace.length-kept)+" 個連發事件後到第 "+(kept+1)+" 張。";
+ }
+ next.addEventListener("keydown",e=>{if(repeats(e))e.preventDefault();});
+ next.addEventListener("click",()=>{if(index===cards.length-1){draw(true);return;}index+=1;draw();});
+ reset.addEventListener("click",()=>{index=0;draw();});
+ sample.addEventListener("change",compare);
+ draw();compare();
 })();
 </script>
 </body>
