@@ -1061,19 +1061,15 @@
     }
 
     @media print {
-      body * {
-        visibility: hidden;
-      }
-      #print-slip-area, #print-slip-area * {
-        visibility: visible;
+      body > :not(#print-slip-area) {
+        display: none !important;
       }
       #print-slip-area {
         display: block !important;
-        position: absolute;
-        left: 0;
-        top: 0;
+        position: static;
+        box-sizing: border-box;
         width: 100%;
-        padding: 18mm;
+        padding: 12mm;
         background: #FFFFFF;
         color: #0F172A;
         font-size: 12pt;
@@ -4079,7 +4075,7 @@
               </p>
             </div>
             <button type="button" class="btn-secondary" id="btn-print-fee-sheet">
-              列印 A4 門診收費與預約單
+              列印示範費用試算
             </button>
           </div>
 
@@ -4444,7 +4440,7 @@
               <p id="demo-care-reminder-result" role="status" aria-live="polite"></p>
             </section>
             <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:14px;">
-              <button type="button" class="btn-secondary" style="flex:1; min-height:42px; font-size:14px;" id="btn-print-ticket">列印預約憑證</button>
+              <button type="button" class="btn-secondary" style="flex:1; min-height:42px; font-size:14px;" id="btn-print-ticket">列印示範報到小卡</button>
               <button type="button" class="btn-secondary" style="flex:1; min-height:42px; font-size:14px;" id="btn-copy-ticket">複製掛號資訊</button>
             </div>
             <style>#demo-jump-to-staff[hidden]{display:none!important}</style>
@@ -5029,16 +5025,12 @@
 
   <!-- Printable Single-Page A4 Slip -->
   <section id="print-slip-area" aria-hidden="true">
-    <h1 style="margin:0 0 6px; font-size:20pt;">李家耳鼻喉科診所（系統展示憑證）</h1>
-    <p style="margin:0 0 14px; font-size:10pt; color:#475569;">
-      示範院址：臺北市士林區中正路示範醫療大樓 1–2 樓（捷運士林站 1 號出口步行 3 分鐘）｜列印時間：<span id="print-timestamp"></span>
-    </p>
+    <h1 style="margin:0 0 6px; font-size:20pt;">診所流程示範（非真實憑證）</h1>
+    <p style="margin:0 0 14px; font-size:10pt; color:#475569;">列印時間：<span id="print-timestamp"></span></p>
     <hr style="border:none; border-top:2px solid #0F766E; margin:12px 0;">
     <div id="print-dynamic-body" style="line-height:1.75;"></div>
     <hr style="border:none; border-top:1px solid #CBD5E1; margin:16px 0;">
-    <p style="font-size:9.5pt; color:#475569;">
-      醫療法規與就醫提醒：本單據為智慧診所展示系統產製之預約與健保部分負擔試算憑證。實際診療處置、藥品部分負擔與自費檢測項目悉依衛生福利部中央健康保險署當期規定及專科醫師親自診察評估結果為準。如遇呼吸困難、急性鎖喉喘鳴或意識改變等危急症狀，請立即撥打 119 或前往最近急救責任醫院急診室。
-    </p>
+    <p id="print-slip-note" style="font-size:9.5pt; color:#475569;">只供展示。</p>
   </section>
 
   <!-- Site Footer -->
@@ -5589,27 +5581,48 @@
       document.getElementById('calc-drug-tier').addEventListener('change', updateNhiCalculator);
       document.getElementById('calc-selfpay-item').addEventListener('change', updateNhiCalculator);
 
-      function triggerPrintSlip() {
+      function demoPrintContent(kind) {
+        if (kind === 'fee') return {
+          title:'費用試算（示範）',
+          rows:[['試算金額',document.getElementById('calc-total-amount').textContent],
+            ['試算說明',document.getElementById('calc-breakdown-note').textContent]],
+          note:'虛構費用試算，非帳單、非收費通知。'
+        };
+        if (kind !== 'ticket') return null;
         var t = state.lastTicket;
+        var rec = canNavigateDemoTicket(t,state.records,state.cancelledNumbers);
+        if (!rec) return null;
+        return {
+          title:'報到小卡（示範）',
+          rows:[['示範號碼',(t.room === 1 ? '一診' : '二診') + ' #' + t.ticketNo],
+            ['時段',t.date + ' ' + t.session],['示範檢核碼',t.verifyHash]],
+          note:'僅供本頁流程演練，不是真實預約、醫療或付費憑證。'
+        };
+      }
+      function triggerPrintSlip(kind) {
+        var output = demoPrintContent(kind);
+        if (!output) { showToast('沒有有效的示範預約可列印。'); return; }
+        var body = document.getElementById('print-dynamic-body');
+        var title = document.createElement('h2');
+        title.textContent = output.title;
+        body.replaceChildren(title);
+        for (var row of output.rows) {
+          var p = document.createElement('p'), label = document.createElement('strong');
+          label.textContent = row[0] + '：';
+          p.append(label,document.createTextNode(row[1]));
+          body.appendChild(p);
+        }
+        document.getElementById('print-slip-note').textContent = output.note;
         document.getElementById('print-timestamp').textContent = new Date().toLocaleString('zh-TW');
-        var feeText = document.getElementById('calc-total-amount').textContent;
-        var feeNote = document.getElementById('calc-breakdown-note').textContent;
-
-        document.getElementById('print-dynamic-body').innerHTML =
-          '<h2 style="font-size:15pt; margin:0 0 8px;">一、門診預約掛號憑證</h2>' +
-          '<p style="margin:4px 0;"><strong>掛號序號：</strong>第 ' + t.ticketNo + ' 號（' + (t.room === 1 ? '耳鼻喉一診' : '耳鼻喉二診') + '）｜<strong>防偽檢核碼：</strong>' + t.verifyHash + '</p>' +
-          '<p style="margin:4px 0;"><strong>就診人：</strong>' + t.patientName + '（身分證末四碼：' + t.idLast4 + '）｜<strong>聯絡電話：</strong>' + t.phone + '</p>' +
-          '<p style="margin:4px 0;"><strong>預約日期與時段：</strong>' + (t.date || '當日門診') + ' ' + t.session + '</p>' +
-          '<p style="margin:4px 0;"><strong>主訴專科項目：</strong>' + t.reason + '</p>' +
-          '<p style="margin:4px 0 16px;"><strong>報到方式：</strong>' + t.checkinMode + '</p>' +
-          '<h2 style="font-size:15pt; margin:0 0 8px;">二、2026 健保部分負擔與自費試算參考</h2>' +
-          '<p style="margin:4px 0;"><strong>預估櫃檯應付金額：</strong>' + feeText + '</p>' +
-          '<p style="margin:4px 0;">' + feeNote + '</p>';
         window.print();
       }
-
-      document.getElementById('btn-print-fee-sheet').addEventListener('click', triggerPrintSlip);
-      document.getElementById('btn-print-ticket').addEventListener('click', triggerPrintSlip);
+      window.addEventListener('afterprint',function () {
+        document.getElementById('print-dynamic-body').replaceChildren();
+        document.getElementById('print-slip-note').textContent = '請透過頁面上的列印按鈕產生示範資料。';
+        document.getElementById('print-timestamp').textContent = '';
+      });
+      document.getElementById('btn-print-fee-sheet').addEventListener('click', function () { triggerPrintSlip('fee'); });
+      document.getElementById('btn-print-ticket').addEventListener('click', function () { triggerPrintSlip('ticket'); });
 
       // =========================================================================
       // 7. SMART BOOKING SYSTEM, SUNDAY GUARDRAIL & APPOINTMENT LOOKUP/CANCEL
