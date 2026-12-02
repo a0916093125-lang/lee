@@ -5682,9 +5682,18 @@
         } else return false;
         return true;
       }
+      function closeDemoVisitWithoutRx(rec) {
+        if (!rec || (rec.room !== 1 && rec.room !== 2) || state.records.indexOf(rec) < 0 ||
+            state.cancelledNumbers[rec.room].has(rec.seqNo) || rec.webArrival !== 'arrived' ||
+            !rec.nurseReady || rec.demoVisit !== 'finished' || rec.demoRx || rec.closedWithoutDemoRx) return false;
+        rec.closedWithoutDemoRx = true;
+        rec.status = '示範結案・無處方';
+        rec.examSummary = '示範結案，未開立處方。不進入藥房流程。';
+        return true;
+      }
       function doctorConfirmDemoRx(rec, acknowledged) {
         if (acknowledged !== true || !rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'arrived' ||
-            !rec.nurseReady || rec.demoVisit !== 'finished' || rec.demoRx ||
+            !rec.nurseReady || rec.demoVisit !== 'finished' || rec.demoRx || rec.closedWithoutDemoRx ||
             (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo)) return false;
         rec.demoRx = Object.freeze({ id: 'SAMPLE-RX-' + rec.room + '-' + rec.seqNo, visitId: rec.id,
           stage: 'physician-confirmed', instruction: '虛構展示項目 A；沒有真實藥名、劑量或服用指示。',
@@ -5827,10 +5836,18 @@
           ? '【畫面模擬，沒有傳送】' + rec.demoRx.reminderCopy : '';
       });
       var demoFollowupLabels = new Map([['update','近況回報範例'],['contact','希望診所聯繫（範例）']]);
+      function eligibleDemoFollowup(rec) {
+        if (!rec || (rec.room !== 1 && rec.room !== 2) || state.records.indexOf(rec) < 0 ||
+            state.cancelledNumbers[rec.room].has(rec.seqNo) || rec.webArrival !== 'arrived' ||
+            !rec.nurseReady || rec.demoVisit !== 'finished') return false;
+        return rec.demoRx ? rec.demoRx.visitId === rec.id && rec.demoRx.stage === 'dispensed' : rec.closedWithoutDemoRx === true;
+      }
+      function demoFollowupRecord(ticket) {
+        var rec = canNavigateDemoTicket(ticket,state.records,state.cancelledNumbers);
+        return eligibleDemoFollowup(rec) ? rec : null;
+      }
       function updateDemoFollowup(rec, action, data) {
-        if (!rec || state.records.indexOf(rec) < 0 || (rec.room !== 1 && rec.room !== 2) ||
-            state.cancelledNumbers[rec.room].has(rec.seqNo) || !rec.demoRx || rec.demoRx.visitId !== rec.id ||
-            rec.demoRx.stage !== 'dispensed') return false;
+        if (!eligibleDemoFollowup(rec)) return false;
         if (action === 'submit' && !rec.demoFollowup && demoFollowupLabels.has(data)) {
           rec.demoFollowup = Object.freeze({ visitId:rec.id, choice:data, status:'new' }); return true;
         }
@@ -5840,7 +5857,7 @@
         return false;
       }
       function renderDemoFollowup(ticket) {
-        var rec = careReminderRecord(ticket), sent = rec && rec.demoFollowup;
+        var rec = demoFollowupRecord(ticket), sent = rec && rec.demoFollowup;
         document.getElementById('demo-followup').hidden = !rec;
         document.getElementById('demo-followup-controls').hidden = !rec || !!sent;
         document.getElementById('demo-followup-choice').value = '';
@@ -5852,7 +5869,7 @@
         document.getElementById('demo-followup-send').disabled = !demoFollowupLabels.has(event.currentTarget.value);
       });
       document.getElementById('demo-followup-send').addEventListener('click',function () {
-        var rec = careReminderRecord(state.lastTicket);
+        var rec = demoFollowupRecord(state.lastTicket);
         if (!updateDemoFollowup(rec,'submit',document.getElementById('demo-followup-choice').value)) return;
         renderDemoFollowup(state.lastTicket);
         renderHisTable();
@@ -5875,7 +5892,8 @@
             ? '抵達後由櫃檯核對這張憑證，才會進入候診。'
             : visit.demoVisit === 'in-room' ? '醫師已接手這張示範票。'
             : visit.demoRx ? demoPharmacyStatus(visit) + '。'
-            : visit.demoVisit === 'finished' ? '示範看診已結束，尚無示範處方。'
+            : visit.closedWithoutDemoRx ? '示範已結案，沒有處方，不需到藥房。'
+            : visit.demoVisit === 'finished' ? '示範看診已結束，待醫師確認是否開立示範處方。'
             : (visit.seqNo <= currentNo ? '櫃檯已確認報到，請看診間通知。' : '櫃檯已確認報到，已列入候診。'))
           : '目前診間看到 #' + currentNo + ' 號（尚差 ' + waitCount + ' 位，預估約 ' + (waitCount * 5) + ' 分鐘後看診），憑證方式：' + ticket.checkinMode;
         renderCareReminder(ticket);
@@ -6541,7 +6559,7 @@
               var done = document.createElement('span');
               done.id = 'demo-nurse-ready-' + rec.id;
               done.tabIndex = -1;
-              done.textContent = rec.demoRx ? demoPharmacyStatus(rec) + '｜' + rec.demoRx.id : rec.demoVisit === 'finished' ? '示範看診已結束・尚無示範處方' :
+              done.textContent = rec.demoRx ? demoPharmacyStatus(rec) + '｜' + rec.demoRx.id : rec.closedWithoutDemoRx ? '無處方結案，不進藥房流程' : rec.demoVisit === 'finished' ? '已結束看診，待醫師確認有無示範處方' :
                 rec.demoVisit === 'in-room' ? '醫師已接手' : '已交接給醫師，尚未看診';
               actions.appendChild(done);
               var nextVisit = rec.demoVisit === 'in-room' ? 'finish' : doctorCanStartAppointment(rec) ? 'start' : '';
@@ -6563,7 +6581,23 @@
                 });
                 actions.appendChild(physician);
               }
-              if (rec.demoVisit === 'finished' && !rec.demoRx) {
+              if (rec.demoVisit === 'finished' && !rec.demoRx && !rec.closedWithoutDemoRx) {
+                var closeNoRx = document.createElement('button');
+                closeNoRx.type = 'button';
+                closeNoRx.className = 'btn-secondary';
+                closeNoRx.style.cssText = 'min-height:44px; margin-top:8px;';
+                closeNoRx.textContent = '醫師結案（無示範處方）';
+                closeNoRx.setAttribute('aria-label',closeNoRx.textContent + '：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
+                closeNoRx.addEventListener('click', function () {
+                  if (!closeDemoVisitWithoutRx(rec)) return;
+                  if (canNavigateDemoTicket(state.lastTicket,state.records,state.cancelledNumbers) === rec) renderBookingReceipt(state.lastTicket);
+                  renderLookupResults(document.getElementById('lookup-query-input').value);
+                  renderHisTable();
+                  var next = document.getElementById('demo-nurse-ready-' + rec.id);
+                  if (next) next.focus();
+                  showToast('示範已結案，無處方；同一張憑證可作示範近況回報。');
+                });
+                actions.appendChild(closeNoRx);
                 var rx = document.createElement('details');
                 var rxReview = document.createElement('summary');
                 rxReview.style.cssText = 'min-height:44px; padding-top:10px; cursor:pointer;';
