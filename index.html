@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-group-waitlist-demo">活動團體候補遞補</a></li>
         <li><a href="#activity-pack-unit-demo">桌牌點交包裝單位換算</a></li>
         <li><a href="#activity-box-stack-demo">活動文件盒上壓試算</a></li>
         <li><a href="#activity-flow-mix-demo">活動報到率的分組比較</a><small>先看兩天參加者組成</small></li>
@@ -1620,6 +1621,18 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-group-waitlist-demo" aria-labelledby="activity-group-waitlist-title">
+        <h2 id="activity-group-waitlist-title">活動候補只剩一席，第一組卻需要兩席</h2>
+        <p>場務拿到空位時，要照事先公告的規則遞補。虛構候補順序：甲組 2 人一起報名，乙組 1 人，丙組 1 人。不得把甲組拆成兩筆。</p>
+        <label for="activity-group-waitlist-rule">公告的遞補規則</label>
+        <select id="activity-group-waitlist-rule"><option value="strict">照候補順序，不跳組</option><option value="fit">可先補放得下的整組</option><option value="unknown">沒找到公告規則</option></select>
+        <label for="activity-group-waitlist-seats">釋出的席次</label>
+        <select id="activity-group-waitlist-seats"><option value="1">1 席</option><option value="0">0 席</option><option value="2">2 席</option><option value="3">3 席</option><option value="4">4 席</option></select>
+        <p id="activity-group-waitlist-result" role="status"></p>
+        <p id="activity-group-waitlist-pending"></p>
+        <button type="button" id="activity-group-waitlist-reset">重設候補演練</button>
       </section>
 
       <section class="card section-block" id="activity-pack-unit-demo" aria-labelledby="activity-pack-unit-title">
@@ -10224,6 +10237,34 @@ const match=(source,venue,code)=>{
   }
   pick.addEventListener("change",draw);
   get("reset").addEventListener("click",()=>{pick.value="mixed";draw();});
+  draw();
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+  const get=(x)=>document.getElementById("activity-group-waitlist-"+x);
+  const rule=get("rule"), seats=get("seats"), result=get("result"), pending=get("pending");
+  const groups=[["甲組",2],["乙組",1],["丙組",1]];
+  function draw(){
+    let remaining=Number(seats.value);
+    const selected=[];
+    if(!remaining){result.textContent="沒有空位，不遞補。";pending.textContent="候補順序：甲組、乙組、丙組。";return;}
+    if(rule.value==="unknown"){result.textContent="查不到公告規則，暫不遞補，也不拆組。";pending.textContent="候補順序：甲組、乙組、丙組。";return;}
+    for(const group of groups){
+      if(!remaining) break;
+      if(group[1]>remaining){if(rule.value==="strict") break;continue;}
+      selected.push(group[0]);
+      remaining-=group[1];
+    }
+    const kept=groups.filter(([name])=>!selected.includes(name)).map(([name])=>name);
+    result.textContent=(selected.length?"本次可遞補："+selected.join("、")+"。":"第一組所需席次多於剩餘席次，依公告先保留，不跳組。")+"未用席次："+remaining+" 席。";
+    pending.textContent=kept.length?"仍候補，保留原順序："+kept.join("、")+"。":"這三組都已排到。";
+  }
+  rule.addEventListener("change",draw);
+  seats.addEventListener("change",draw);
+  get("reset").addEventListener("click",()=>{rule.value="strict";seats.value="1";draw();});
   draw();
 })();
 </script>
