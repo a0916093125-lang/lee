@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk visit" data-exercise-tags="活動 導覽 遲到 簡介 集合 場次 名額"><a href="#event-tour-late-join-demo">活動導覽遲到後的下一場</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 文具 試算表 加總 公式 漏列 小計"><a href="#event-sheet-range-demo">活動試算表的加總範圍檢查</a></li>
         <li data-exercise-roles="desk visit" data-exercise-tags="活動 單向 回程 場務 路線 動線 側廊"><a href="#event-oneway-return-demo">活動單向步道的回程路線檢查</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 信封 透明窗 郵寄 分送 對位 偏移"><a href="#event-envelope-window-demo">活動寄件信封的透明窗對位</a></li>
@@ -1656,6 +1657,15 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="event-tour-late-join-demo" aria-labelledby="event-tour-late-join-demo-title">
+        <h2 id="event-tour-late-join-demo-title">錯過活動導覽的開場，今天還有哪場能加入？</h2>
+        <p>服務台先看是否還趕得上集合，再看當場是否有名額。示範導覽每場都由集合說明開始，開始後不安排中途加入。以下是虛構場次，不會真的保留名額。</p>
+        <p><label for="event-tour-late-join-demo-case">導覽報到情境</label> <select id="event-tour-late-join-demo-case"><option value="ontime">10:00 到（剛好集合）</option><option value="late">10:08 到（錯過第一場）</option><option value="full">10:08 到（下一場已滿）</option><option value="unknown">10:08 到（下一場名額待確認）</option><option value="closed">11:31 到（已過最後一場集合）</option></select></p>
+        <p id="event-tour-late-join-demo-sessions"></p>
+        <p id="event-tour-late-join-demo-status" role="status" aria-atomic="true"></p>
+        <button type="button" id="event-tour-late-join-demo-reset">重設導覽報到情境</button>
       </section>
 
       <section class="card section-block" id="event-sheet-range-demo" aria-labelledby="event-sheet-range-demo-title">
@@ -11512,6 +11522,39 @@ const match=(source,venue,code)=>{
   pick.addEventListener('change',draw);
   reset.addEventListener('click',()=>{pick.value='correct';draw();});
   draw();
+})();
+</script>
+<script>
+(function(){
+  const get=(id)=>document.getElementById('event-tour-late-join-demo-'+id);
+  const field=get('case'), list=get('sessions'), status=get('status'), reset=get('reset');
+  if(!field||!list||!status||!reset)return;
+  const examples=new Map([['ontime',[600,'open']],['late',[608,'open']],['full',[608,'full']],['unknown',[608,'unknown']],['closed',[691,'open']]]);
+  const label={open:'可詢問',full:'已滿',unknown:'名額待確認'};
+  const fmt=(n)=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+  function run(){
+    const sample=examples.get(field.value);
+    if(!sample){list.textContent='';status.textContent='請選一項報到情境。';return;}
+    const [arrival,middle]=sample;
+    const rows=[[600,'open'],[645,middle],[690,'open']];
+    list.textContent='到達 '+fmt(arrival)+'。集合時段：'+rows.map(([n,s])=>fmt(n)+'（'+label[s]+'）').join('、')+'。';
+    const possible=rows.filter(([n])=>n>=arrival);
+    const open=possible.find(([,s])=>s==='open');
+    const unsure=possible.find(([,s])=>s==='unknown');
+    const note=arrival>rows[0][0]?'前面已開始的場次不安排中途加入。':'';
+    if(!possible.length){status.textContent='今天的集合時段都過了。可向服務台詢問下次場次；不指示自行追隊。';return;}
+    if(unsure&&(!open||unsure[0]<open[0])){
+      status.textContent=note+'先向服務台確認 '+fmt(unsure[0])+' 的名額。'+(open?'如不能加入，可詢問 '+fmt(open[0])+'。':'');return;
+    }
+    if(open){
+      const full=possible.filter(([n,s])=>n<open[0]&&s==='full').map(([n])=>fmt(n));
+      status.textContent=note+(full.length?full.join('、')+' 已滿。':'')+'可詢問 '+fmt(open[0])+' 場次，請在集合前確認名額。';return;
+    }
+    status.textContent=note+'尚未開始的場次都已滿。可向服務台詢問下次場次。';
+  }
+  field.addEventListener('change',run);
+  reset.addEventListener('click',()=>{field.value='ontime';run();});
+  run();
 })();
 </script>
 </body>
