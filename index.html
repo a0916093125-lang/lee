@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動 場務 指示牌 反光 閱讀 入口 時段"><a href="#event-sign-glare-demo">活動指示牌的時段反光複查</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 櫃檯 跳號 叫號 未到 發券 複查"><a href="#event-queue-gap-demo">活動櫃檯跳號與叫號紀錄核對</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 主持 發音 讀音 注音 小抄 節目"><a href="#event-host-pronunciation-demo">活動主持稿的指定讀音小抄</a></li>
         <li data-exercise-roles="desk visit" data-exercise-tags="活動 回收 場館 剩食 紙類 餐盒 分流"><a href="#event-sorting-station-demo">活動回收站按現場規則分流</a></li>
@@ -1651,6 +1652,15 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="event-sign-glare-demo" aria-labelledby="event-sign-glare-demo-title">
+        <h2 id="event-sign-glare-demo-title">活動指示牌室內看得清楚，午後入口也看得清楚嗎？</h2>
+        <p>場務按同一張指示牌的入口站位與時段複查反光。不是字體配色測試；更換指示牌位置或護面後，舊觀察不能替代複查。僅使用虛構觀察。</p>
+        <p><label for="event-sign-glare-demo-case">指示牌反光觀察</label> <select id="event-sign-glare-demo-case"><option value="glare">正面可讀，下午側向看不清</option><option value="untested">正面可讀，下午側向還沒測</option><option value="revised">改霧面後，目前只重測正面</option><option value="pass">同一版本，三個站位與時段都可讀</option></select></p>
+        <p id="event-sign-glare-demo-status" role="status" aria-atomic="true"></p>
+        <ul id="event-sign-glare-demo-rows"></ul>
+        <button type="button" id="event-sign-glare-demo-reset">重設反光觀察</button>
       </section>
 
       <section class="card section-block" id="event-queue-gap-demo" aria-labelledby="event-queue-gap-demo-title">
@@ -11346,6 +11356,25 @@ const match=(source,venue,code)=>{
   }
   el('case').addEventListener('change',render);
   el('reset').addEventListener('click',()=>{el('case').value='gap';render();});
+  render();
+})();
+</script>
+<script>
+(() => {
+  const el=k=>document.getElementById('event-sign-glare-demo-'+k);
+  const spots=['上午・入口正面','下午・入口正面','下午・側向入口'];
+  const samples={glare:[1,[[1,'ok'],[1,'ok'],[1,'glare']]],untested:[1,[[1,'ok'],[1,'ok'],null]],revised:[2,[[2,'ok'],[1,'ok'],[1,'glare']]],pass:[2,[[2,'ok'],[2,'ok'],[2,'ok']]]};
+  function render(){
+    const sample=samples[el('case').value];if(!sample)return;
+    const [current,records]=sample;
+    const states=records.map(r=>!r?'missing':r[0]!==current?'old':r[1]);
+    const label={missing:'未觀察',old:'只有舊版觀察，須重測',ok:'本版可讀',glare:'本版反光遮字'};
+    el('rows').replaceChildren(...states.map((st,i)=>{const li=document.createElement('li');li.textContent=spots[i]+'：'+label[st];return li;}));
+    const pending=states.filter(x=>x==='missing'||x==='old').length;
+    el('status').textContent=states.includes('glare')?'目前版本有反光遮字，請調整後回同站位與時段複查。':pending?'目前版本還缺 '+pending+' 個觀察點，不能用其他站位或舊版取代。':'本次三個指定觀察點都可讀；不推定其他時段或位置。';
+  }
+  el('case').addEventListener('change',render);
+  el('reset').addEventListener('click',()=>{el('case').value='glare';render();});
   render();
 })();
 </script>
