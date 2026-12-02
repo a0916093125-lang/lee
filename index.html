@@ -5676,16 +5676,7 @@
           verifyHash: verifyHash
         };
 
-        // Update Ticket UI Card
-        document.getElementById('ticket-status-pill').textContent = '模擬掛號完成・非真實憑證';
-        document.getElementById('ticket-verify-hash').textContent = 'VERIFY: ' + verifyHash;
-        document.getElementById('ticket-title-heading').textContent = payload.patientName + ' 您好，已完成 ' + (room === 1 ? '一診' : '二診') + ' 預約掛號';
-        document.getElementById('ticket-detail-lines').textContent =
-          '日期時段：' + state.lastTicket.date + ' ' + state.lastTicket.session + '｜項目：' + payload.reason;
-        document.getElementById('ticket-assigned-no').textContent = '#' + assignedNo + ' 號';
-        document.getElementById('ticket-eta-summary').textContent =
-          '目前診間看到 #' + currentNo + ' 號（尚差 ' + waitCount + ' 位，預估約 ' + (waitCount * 5) + ' 分鐘後看診），憑證方式：' + newRecord.checkinMode;
-
+        renderBookingReceipt(state.lastTicket);
         syncQueueReadouts();
         renderLookupResults(payload.idLast4);
         renderHisTable();
@@ -5700,6 +5691,28 @@
         };
       }
 
+      function renderBookingReceipt(ticket) {
+        var room = ticket.room;
+        var currentNo = room === 1 ? state.room1Current : state.room2Current;
+        var waitCount = Math.max(1, roomWaiting(room, ticket.ticketNo));
+        document.getElementById('ticket-status-pill').textContent = '模擬掛號完成・非真實憑證';
+        document.getElementById('ticket-verify-hash').textContent = 'VERIFY: ' + ticket.verifyHash;
+        document.getElementById('ticket-title-heading').textContent = ticket.patientName + ' 您好，已完成 ' + (room === 1 ? '一診' : '二診') + ' 預約掛號';
+        document.getElementById('ticket-detail-lines').textContent =
+          '日期時段：' + ticket.date + ' ' + ticket.session + '｜項目：' + ticket.reason;
+        document.getElementById('ticket-assigned-no').textContent = '#' + ticket.ticketNo + ' 號';
+        document.getElementById('ticket-eta-summary').textContent =
+          '目前診間看到 #' + currentNo + ' 號（尚差 ' + waitCount + ' 位，預估約 ' + (waitCount * 5) + ' 分鐘後看診），憑證方式：' + ticket.checkinMode;
+
+      }
+
+      // Deduplicate successful submissions from either entrance to this form.
+      var activeFormBookings = new Map();
+      function existingFormBooking(bookings, records, key) {
+        var saved = bookings.get(key);
+        return saved && records.some(function (rec) { return rec.id === saved.id; }) ? saved : null;
+      }
+
       document.getElementById('smart-booking-form').addEventListener('submit', function (e) {
         e.preventDefault();
         var nameVal = document.getElementById('book-patient-name').value.trim();
@@ -5709,18 +5722,31 @@
           showToast('請填寫完整姓名、行動電話與證件末四碼');
           return;
         }
+        var dateVal = document.getElementById('book-date').value;
+        var sessionVal = document.getElementById('book-session').value;
+        // A reason or source change is not a new appointment for the same sample and slot.
+        var bookingKey = JSON.stringify([nameVal, phoneVal, last4Val, dateVal, sessionVal]);
+        var prior = existingFormBooking(activeFormBookings, state.records, bookingKey);
+        if (prior) {
+          state.lastTicket = Object.assign({}, prior.ticket);
+          renderBookingReceipt(state.lastTicket);
+          renderLookupResults(last4Val);
+          showToast('已顯示原本的預約憑證，未重複發號。');
+          return;
+        }
         var res = createClinicAppointment({
           patientName: nameVal,
           phone: phoneVal,
           idLast4: last4Val,
-          date: document.getElementById('book-date').value,
-          session: document.getElementById('book-session').value,
+          date: dateVal,
+          session: sessionVal,
           reason: document.getElementById('book-reason-input').value,
           checkinMode: document.getElementById('book-visit-type').value,
           allergyNote: document.getElementById('book-allergy-note').value.trim(),
           source: entryRoute.ai ? 'AI 推薦導流（示範）' : '官網智慧預約系統'
         });
         if (!res.ok) { showToast('一診示範晚診已暫停新取號，請選其他示範時段。'); return; }
+        activeFormBookings.set(bookingKey, {id:res.recordId, ticket:Object.assign({}, state.lastTicket)});
         showToast('掛號成功！配發' + (res.room === 1 ? '一診' : '二診') + ' #' + res.assignedNo + ' 號（本頁模擬，非真實掛號）');
       });
 
