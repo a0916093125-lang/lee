@@ -5650,6 +5650,14 @@
         } else return false;
         return true;
       }
+      function doctorConfirmDemoRx(rec, acknowledged) {
+        if (acknowledged !== true || !rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'arrived' ||
+            !rec.nurseReady || rec.demoVisit !== 'finished' || rec.demoRx ||
+            (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo)) return false;
+        rec.demoRx = Object.freeze({ id: 'SAMPLE-RX-' + rec.room + '-' + rec.seqNo, visitId: rec.id,
+          stage: 'physician-confirmed', instruction: '虛構展示項目 A；沒有真實藥名、劑量或服用指示。' });
+        return true;
+      }
       function roomWaiting(room, through) {
         var current = room === 1 ? state.room1Current : state.room2Current;
         var last = through === undefined ? (room === 1 ? state.room1Total : state.room2Total) : through;
@@ -5758,7 +5766,8 @@
           visit && visit.webArrival ? (visit.webArrival === 'reserved'
             ? '抵達後由櫃檯核對這張憑證，才會進入候診。'
             : visit.demoVisit === 'in-room' ? '醫師已接手這張示範票。'
-            : visit.demoVisit === 'finished' ? '示範看診已結束，沒有處方。'
+            : visit.demoRx ? '示範處方已由醫師確認，待藥師核對；尚未發藥。'
+            : visit.demoVisit === 'finished' ? '示範看診已結束，尚無示範處方。'
             : (visit.seqNo <= currentNo ? '櫃檯已確認報到，請看診間通知。' : '櫃檯已確認報到，已列入候診。'))
           : '目前診間看到 #' + currentNo + ' 號（尚差 ' + waitCount + ' 位，預估約 ' + (waitCount * 5) + ' 分鐘後看診），憑證方式：' + ticket.checkinMode;
 
@@ -5840,7 +5849,7 @@
           var identity = document.createElement('strong'), lookupStatus = document.createElement('div');
           identity.textContent = rec.patientName + '（末四碼 ' + rec.idLast4 + '）— ' + (rec.room === 1 ? '一診' : '二診') + ' #' + rec.seqNo + ' 號';
           lookupStatus.style.cssText = 'font-size:12px; color:var(--text-muted);';
-          lookupStatus.textContent = rec.chiefComplaint + '｜狀態：' + rec.status;
+          lookupStatus.textContent = rec.chiefComplaint + '｜狀態：' + rec.status + (rec.demoRx ? '｜示範處方待藥師核對，尚未發藥' : '');
           left.appendChild(identity);
           left.appendChild(lookupStatus);
           row.appendChild(left);
@@ -6294,7 +6303,7 @@
           if (rec.webArrival) {
             [ (rec.room === 1 ? '一診' : '二診') + ' #' + rec.seqNo, rec.patientName + '（末四碼 ' + rec.idLast4 + '）',
               rec.source + '｜' + rec.slotLabel, '未確認', rec.examSummary + ' 過敏：' + rec.allergy,
-              rec.status + (rec.nurseReady ? '｜護理交接完成' : '') + '｜' + rec.eRxHash
+              rec.status + (rec.nurseReady ? '｜護理交接完成' : '') + '｜' + rec.eRxHash + (rec.demoRx ? '｜示範處方已確認・待藥師核對' : '')
             ].forEach(function (text) {
               var cell = document.createElement('td');
               cell.textContent = text;
@@ -6336,7 +6345,7 @@
               var done = document.createElement('span');
               done.id = 'demo-nurse-ready-' + rec.id;
               done.tabIndex = -1;
-              done.textContent = rec.demoVisit === 'finished' ? '示範看診已結束・未開藥' :
+              done.textContent = rec.demoRx ? '待藥師核對｜' + rec.demoRx.id : rec.demoVisit === 'finished' ? '示範看診已結束・尚無示範處方' :
                 rec.demoVisit === 'in-room' ? '醫師已接手' : '已交接給醫師，尚未看診';
               actions.appendChild(done);
               var nextVisit = rec.demoVisit === 'in-room' ? 'finish' : doctorCanStartAppointment(rec) ? 'start' : '';
@@ -6357,6 +6366,33 @@
                   showToast(nextVisit === 'start' ? '醫師已接手示範號碼 #' + rec.seqNo : '#' + rec.seqNo + ' 示範看診結束，未開藥。');
                 });
                 actions.appendChild(physician);
+              }
+              if (rec.demoVisit === 'finished' && !rec.demoRx) {
+                var rx = document.createElement('details');
+                var rxReview = document.createElement('summary');
+                rxReview.style.cssText = 'min-height:44px; padding-top:10px; cursor:pointer;';
+                rxReview.textContent = '醫師查看示範處方';
+                rx.appendChild(rxReview);
+                var rxInfo = document.createElement('p');
+                rxInfo.textContent = '虛構展示項目 A。沒有藥名、劑量或服用指示，不可當作處方。';
+                rx.appendChild(rxInfo);
+                var approve = document.createElement('button');
+                approve.type = 'button';
+                approve.className = 'btn-secondary';
+                approve.style.minHeight = '44px';
+                approve.textContent = '確認示範處方，交藥師核對';
+                approve.setAttribute('aria-label', approve.textContent + '：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
+                approve.addEventListener('click', function () {
+                  if (!doctorConfirmDemoRx(rec, true)) return;
+                  if (state.lastTicket.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
+                  renderLookupResults(document.getElementById('lookup-query-input').value);
+                  renderHisTable();
+                  var result = document.getElementById('demo-nurse-ready-' + rec.id);
+                  if (result) result.focus();
+                  showToast('已確認虛構處方 ' + rec.demoRx.id + '，待藥師核對；尚未發藥。');
+                });
+                rx.appendChild(approve);
+                actions.appendChild(rx);
               }
             }
             tr.appendChild(actions);
