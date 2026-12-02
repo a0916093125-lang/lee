@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+            <li><a href="#activity-notice-expiry-demo">活動公告：報名截止後，訪客還看得到舊的報名指示嗎？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 服務桌 等候 平均 達標 百分位 P90 最久"><a href="#activity-wait-tail-demo">活動服務桌：平均同樣等 5 分鐘，哪一組常有人等太久？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 直播 彩排 鏡像 翻轉 預覽 觀眾 紙卡"><a href="#activity-video-mirror-demo">活動直播彩排：自己看是鏡像，觀眾看到的也反了嗎？</a></li>
         <li data-exercise-roles="desk visit" data-exercise-tags="活動 行事曆 訂閱 匯入 改期 更新 副本"><a href="#activity-calendar-sync-demo">活動改時間：匯入過一次的行事曆會跟著更新嗎？</a></li>
@@ -1581,6 +1582,18 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-notice-expiry-demo" aria-labelledby="activity-notice-expiry-title">
+        <h2 id="activity-notice-expiry-title">活動公告：報名截止後，訪客還看得到舊的報名指示嗎？</h2>
+        <p>活動編輯可先看不同時間的訪客畫面。此虛構公告 09:00 開放、17:00 截止，時間採台灣時間。截止後保留活動資訊，但不再顯示報名入口。</p>
+        <div class="actions"><label for="activity-notice-expiry-clock">模擬時間</label><select id="activity-notice-expiry-clock" class="field-input"><option value="539">08:59 開放前</option><option value="540">09:00 剛開放</option><option value="1019">16:59 截止前</option><option value="1020">17:00 剛截止</option><option value="1140">19:00 截止後</option></select></div>
+        <p id="activity-notice-expiry-status" role="status"></p>
+        <div id="activity-notice-expiry-visitor" hidden>
+          <h3>週末場館導覽</h3>
+          <p>週六 14:00 至 15:00，示範館一樓集合。</p>
+          <p id="activity-notice-expiry-cta" hidden><strong>報名開放中</strong>：此處只預覽報名指示，不會送出資料。</p>
+          <p id="activity-notice-expiry-archive" hidden><strong>報名已截止</strong>：本頁僅供查閱活動資訊。</p>
+        </div>
+      </section>
       <section class="card section-block" id="activity-wait-tail-demo" aria-labelledby="activity-wait-tail-title">
         <h2 id="activity-wait-tail-title">活動服務桌：平均同樣等 5 分鐘，哪一組常有人等太久？</h2>
         <p>比較兩批各 10 筆的虛構服務桌等待紀錄。先看平均，再看達標人數、最久等待及 P90（把 10 筆由短到長排列，取第 9 筆）。這不是實際服務時間承諾。</p>
@@ -9085,6 +9098,25 @@ function advance(previous,event){
     g('status').textContent=difference?'兩組平均相同，但乙組比甲組少 '+difference+' 筆在目標內。':'兩組在這個目標下達標筆數相同，乙組仍有人等了 17 分鐘。';
   }
   g('goal').addEventListener('change',render);render();
+})();
+</script>
+<script>
+(() => {
+  const root = document.getElementById('activity-notice-expiry-demo');
+  if (!root) return;
+  const get = id => root.querySelector('#activity-notice-expiry-' + id);
+  const clock = get('clock'), visitor = get('visitor'), cta = get('cta'), archive = get('archive'), status = get('status');
+  const show = () => {
+    const minutes = Number(clock.value);
+    const open = minutes >= 540 && minutes < 1020;
+    const ended = minutes >= 1020;
+    visitor.hidden = !(open || ended);
+    cta.hidden = !open;
+    archive.hidden = !ended;
+    status.textContent = open ? '訪客預覽：活動資訊與報名指示可見。' : ended ? '訪客預覽：保留活動資訊，已撤下報名指示。' : '訪客預覽：此公告尚未公開。';
+  };
+  clock.addEventListener('change', show);
+  show();
 })();
 </script>
 </body>
