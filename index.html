@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動印刷 手冊 小冊子 對摺 拼版 頁碼 封底"><a href="#activity-booklet-fold-demo">活動小冊子對摺拼版</a></li>
         <li data-exercise-roles="visit" data-exercise-tags="看診前 提問卡 就醫準備 初診 回診 帶報告 AI 提示詞"><a href="#visit-prep-questions-demo">看診前的提問卡</a></li>
         <li><a href="#activity-notice-text-demo">活動公告圖片與文字搜尋</a></li>
         <li><a href="#activity-row-sort-demo">活動清冊單欄錯排序</a></li>
@@ -1631,6 +1632,21 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-booklet-fold-demo" aria-labelledby="activity-booklet-fold-title">
+        <h2 id="activity-booklet-fold-title">活動小冊子對摺前，頁碼怎麼排？</h2>
+        <p>展場工作人員收到依閱讀順序編排的活動手冊。這裡只預覽左翻、雙面對摺小冊子的拼版，不會送印。</p>
+        <p><label for="activity-booklet-fold-pages">手冊樣本</label>
+          <select id="activity-booklet-fold-pages">
+            <option value="8">8 頁｜已排好封面封底</option>
+            <option value="6">6 頁｜第 6 頁是封底</option>
+            <option value="4">4 頁｜單張對摺</option>
+          </select>
+        </p>
+        <p id="activity-booklet-fold-status" role="status"></p>
+        <ol id="activity-booklet-fold-layout" aria-label="各紙張的左右頁碼"></ol>
+        <p>每面按「左｜右」顯示，最外張先列。保留原稿的閱讀順序，實際送印前再和印務確認雙面設定與空白頁的位置。</p>
+        <p><a href="https://helpx.adobe.com/indesign/desktop/print/print-booklets/booklet-types.html">參考：Adobe 小冊子拼版說明</a></p>
+      </section>
       <section class="card section-block" id="visit-prep-questions-demo" aria-labelledby="visit-prep-heading">
         <h2 id="visit-prep-heading">看診前的提問卡</h2>
         <p>進診間常忘了要問什麼？先選一個情境，把想問的事整理好，再拿去和醫師討論。</p>
@@ -10569,6 +10585,31 @@ const match=(source,venue,code)=>{
   }
   scenario.addEventListener("change",render);
   render();
+}());
+</script>
+<script>
+(function(){
+  "use strict";
+  var get=function(k){return document.getElementById("activity-booklet-fold-"+k);};
+  var select=get("pages"), status=get("status"), list=get("layout");
+  function preview(n){
+    if([4,6,8].indexOf(n)<0)return null;
+    var count=Math.ceil(n/4)*4, logical=Array.from({length:n},function(_,i){return String(i+1);}), result=[];
+    while(logical.length<count)logical.splice(logical.length-1,0,"空白");
+    for(var i=0;i<count/4;i++){
+      var lo=i*2, hi=count-1-i*2;
+      result.push("外面：第 "+logical[hi]+" 頁｜第 "+logical[lo]+" 頁；內面：第 "+logical[lo+1]+" 頁｜第 "+logical[hi-1]+" 頁");
+    }
+    return {blank:count-n, result:result.map(function(line){return line.replace(/第 空白 頁/g,"空白頁");})};
+  }
+  function render(){
+    list.replaceChildren();
+    var data=preview(Number(select.value));
+    if(!data){status.textContent="請選擇手冊樣本。";return;}
+    status.textContent="需要 "+data.result.length+" 張紙。"+(data.blank?"在封底之前補 "+data.blank+" 個空白頁，封底仍是最後一頁。":"不需補空白頁。");
+    data.result.forEach(function(line){var li=document.createElement("li");li.textContent=line;list.appendChild(li);});
+  }
+  select.addEventListener("change",render);render();
 }());
 </script>
 </body>
