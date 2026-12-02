@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-handbook-footnote-demo">活動手冊註腳返回原段落</a></li>
         <li><a href="#activity-guest-return-demo">遠端講者直播音路預覽</a></li>
         <li><a href="#activity-signage-cycle-demo">活動輪播看板最久等候</a></li>
         <li><a href="#activity-caption-cover-demo">活動字幕位置遮擋預覽</a></li>
@@ -1625,6 +1626,19 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-handbook-footnote-demo" aria-labelledby="activity-handbook-footnote-title">
+        <h2 id="activity-handbook-footnote-title" tabindex="-1">活動手冊：讀完共用註腳，回到剛才那一段</h2>
+        <p>兩個段落引用同一條動線註腳。用鍵盤或滑鼠開啟，再按返回，試試會不會回錯段落。用虛構場館資訊演練。</p>
+        <p>上午報到：先到東門服務桌。<button type="button" id="activity-handbook-footnote-morning" aria-controls="activity-handbook-footnote-note">查看上午報到的動線註腳</button></p>
+        <p>下午換場：領回寄放物後，從東門離開。<button type="button" id="activity-handbook-footnote-afternoon" aria-controls="activity-handbook-footnote-note">查看下午換場的動線註腳</button></p>
+        <div id="activity-handbook-footnote-note" hidden>
+          <h3 id="activity-handbook-footnote-note-title" tabindex="-1">共用動線註腳</h3>
+          <p>東門服務桌在入口左側的玻璃牆旁。離開時請跟著「出口」牌，不走器材通道。</p>
+          <button type="button" id="activity-handbook-footnote-back">回到剛才的段落</button>
+        </div>
+        <p id="activity-handbook-footnote-status" role="status"></p>
       </section>
 
       <section class="card section-block" id="activity-guest-return-demo" aria-labelledby="activity-guest-return-title">
@@ -10408,6 +10422,30 @@ const match=(source,venue,code)=>{
   [host,guest,music].forEach(x=>x.addEventListener("change",draw));
   get("reset").addEventListener("click",()=>{host.checked=true;guest.checked=true;music.checked=false;draw();});
   draw();
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+  const get=x=>document.getElementById("activity-handbook-footnote-"+x);
+  const note=get("note"), status=get("status"), ids={morning:"上午報到",afternoon:"下午換場"};
+  let last="";
+  for(const id of Object.keys(ids)){
+    get(id).addEventListener("click",()=>{
+      last=id;note.hidden=false;
+      status.textContent="從「"+ids[id]+"」開啟共用註腳。";
+      get("note-title").focus();
+    });
+  }
+  get("back").addEventListener("click",()=>{
+    const item=last?get(last):null;
+    const origin=item&&item.isConnected ? item : get("title");
+    origin.focus();
+    note.hidden=true;
+    status.textContent=origin===item?"已回到「"+ids[last]+"」。":"已回到手冊標題。";
+    last="";
+  });
 })();
 </script>
 </body>
