@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動 文具 試算表 加總 公式 漏列 小計"><a href="#event-sheet-range-demo">活動試算表的加總範圍檢查</a></li>
         <li data-exercise-roles="desk visit" data-exercise-tags="活動 單向 回程 場務 路線 動線 側廊"><a href="#event-oneway-return-demo">活動單向步道的回程路線檢查</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 信封 透明窗 郵寄 分送 對位 偏移"><a href="#event-envelope-window-demo">活動寄件信封的透明窗對位</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 紙本 回條 撕線 留存 印務 集合"><a href="#event-tearoff-info-demo">活動紙本回條撕下後的資訊檢查</a></li>
@@ -1655,6 +1656,15 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="event-sheet-range-demo" aria-labelledby="event-sheet-range-demo-title">
+        <h2 id="event-sheet-range-demo-title">加了一列活動用品，試算表的加總有算進去嗎？</h2>
+        <p>總務收到新增或補登的用品明細後，核對公式圈到的列。就算新列目前是 0 張，只要公式沒涵蓋，以後改數字時總計也不會跟著變。這裡只演練固定的虛構工作表，不讀取或修改真實檔案。</p>
+        <p><label for="event-sheet-range-demo-case">試算表加總情境</label> <select id="event-sheet-range-demo-case"><option value="correct">加總圈到全部明細</option><option value="missing">新增用品未納入</option><option value="zero">新列是 0，結果剛好相等</option><option value="duplicate">把小計也一起加了</option></select></p>
+        <p id="event-sheet-range-demo-sheet"></p>
+        <p id="event-sheet-range-demo-status" role="status" aria-atomic="true"></p>
+        <button type="button" id="event-sheet-range-demo-reset">重設加總範圍演練</button>
       </section>
 
       <section class="card section-block" id="event-oneway-return-demo" aria-labelledby="event-oneway-return-demo-title">
@@ -11475,6 +11485,33 @@ const match=(source,venue,code)=>{
   el('case').addEventListener('change',render);
   el('reset').addEventListener('click',()=>{el('case').value='detour';render();});
   render();
+})();
+</script>
+<script>
+(function(){
+  const base='event-sheet-range-demo-';
+  const el=(part)=>document.getElementById(base+part);
+  const pick=el('case'), sheet=el('sheet'), status=el('status'), reset=el('reset');
+  if(!pick||!sheet||!status||!reset) return;
+  const options=new Map([['correct',[4,5]],['missing',[3,5]],['zero',[3,0]],['duplicate',[5,5]]]);
+  function draw(){
+    const sample=options.get(pick.value);
+    if(!sample){sheet.textContent='';status.textContent='請選擇一項示範情境。';return;}
+    const [end,extra]=sample;
+    const rows=[[2,'桌牌',10,true],[3,'標籤',20,true],[4,'備用說明卡',extra,true],[5,'舊小計',30,false]];
+    const hits=rows.filter(row=>row[0]>=2&&row[0]<=end);
+    const covered=new Set(hits.map(row=>row[0]));
+    const total=(items)=>items.reduce((sum,row)=>sum+row[2],0);
+    const expected=rows.filter(row=>row[3]);
+    const missing=expected.filter(row=>!covered.has(row[0]));
+    const unwanted=hits.filter(row=>!row[3]);
+    const remaining=[...missing.map(row=>'漏列 B'+row[0]+'（'+row[1]+'）'),...unwanted.map(row=>'多算 B'+row[0]+'（'+row[1]+'）')];
+    sheet.textContent=rows.map(row=>'B'+row[0]+' '+row[1]+'：'+row[2]+' 張').join('；')+'。公式：=SUM(B2:B'+end+')。';
+    status.textContent='公式為 '+total(hits)+' 張，全部明細應為 '+total(expected)+' 張。'+(remaining.length?remaining.join('；')+'。請改為 =SUM(B2:B4) 再核對。':'加總範圍正確，未把舊小計重複計入。');
+  }
+  pick.addEventListener('change',draw);
+  reset.addEventListener('click',()=>{pick.value='correct';draw();});
+  draw();
 })();
 </script>
 </body>
