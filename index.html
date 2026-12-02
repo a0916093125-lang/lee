@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li><a href="#activity-package-deps-demo">活動簡報交件：檔案打包了，離線還播得出來嗎？</a></li>
           <li><a href="#activity-mono-mix-demo">活動播音：左右聲道各有聲，合成單聲道後怎麼不見了？</a></li>
             <li><a href="#activity-forced-color-demo">活動選單切到高對比時，按鈕邊界還看得到嗎？</a></li>
             <li><a href="#activity-bidi-label-demo">活動雙語指引：右到左的名稱，驚嘆號跑錯邊了嗎？</a></li>
@@ -1594,6 +1595,14 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-package-deps-demo" aria-labelledby="activity-package-deps-title">
+        <h2 id="activity-package-deps-title">活動簡報交件：檔案打包了，離線還播得出來嗎？</h2>
+        <p>展務把簡報交給離線播放的另一台電腦。主頁有帶到，不代表主頁引用的影片、字幕和尾頁圖片都在。從虛構的簡報入口逐層核對打包清單；不開檔、不接收上傳，也不檢查檔案內容能否解碼。</p>
+        <div class="actions"><label for="activity-package-deps-case">收到的虛構交件包</label><select id="activity-package-deps-case" class="field-input"><option value="complete">甲：全部檔案</option><option value="nested">乙：少了尾頁圖片</option><option value="media">丙：少了影片與字幕</option><option value="optional">丁：沒有製作備註</option><option value="root">戊：沒有簡報入口</option></select></div>
+        <p id="activity-package-deps-status" role="status" aria-atomic="true"></p>
+        <ul id="activity-package-deps-details" aria-label="必要檔案及其引用位置"></ul>
+        <p>製作備註是可選文件，不影響播放。正式交件後仍要在接收端實際打開試播。</p>
+      </section>
       <section class="card section-block" id="activity-mono-mix-demo" aria-labelledby="activity-mono-mix-title">
         <h2 id="activity-mono-mix-title">活動播音：左右聲道各有聲，合成單聲道後怎麼不見了？</h2>
         <p>場務把立體聲開場片交給單聲道播音系統前，可以先看左右聲道相加後剩多少。選一段虛構訊號，三列使用同一振幅刻度；中線表示零。此處只畫圖，不發聲、不讀取音檔或裝置。</p>
@@ -9274,6 +9283,42 @@ function advance(previous,event){
     result.textContent = '峰值（相對振幅）：左 ' + peak(base) + '、右 ' + peak(right) + '、合成 ' + peak(mono) + '。' + message;
   }
   input.addEventListener('change',render);
+  render();
+})();
+</script>
+<script>
+(function(){
+  const get=s=>document.getElementById('activity-package-deps-'+s);
+  const pick=get('case'), status=get('status'), list=get('details');
+  if(!pick||!status||!list)return;
+  const root='show.html', notes='notes.txt';
+  const graph={
+    'show.html':['media/welcome.mp4','captions/zh.vtt','end.html'],
+    'end.html':['img/map.webp']
+  };
+  const full=[root,'media/welcome.mp4','captions/zh.vtt','end.html','img/map.webp',notes];
+  const absent={complete:[],nested:['img/map.webp'],media:['media/welcome.mp4','captions/zh.vtt'],optional:[notes],root:[root]};
+  function render(){
+    if(!Object.prototype.hasOwnProperty.call(absent,pick.value))return;
+    const pack=new Set(full.filter(f=>!absent[pick.value].includes(f))), seen=new Set();
+    list.replaceChildren();
+    let missing=0;
+    function visit(file,trail){
+      if(seen.has(file))return;
+      seen.add(file);
+      const linked=[...trail,file], has=pack.has(file);
+      if(!has)missing++;
+      const item=document.createElement('li');
+      const code=document.createElement('code');code.dir='ltr';code.textContent=linked.join(' → ');
+      item.append(document.createTextNode(has?'有帶：':'缺少：'),code);
+      list.append(item);
+      for(const need of graph[file]||[])visit(need,linked);
+    }
+    visit(root,[]);
+    const count=seen.size;
+    status.textContent=missing?'缺少 '+missing+'／'+count+' 個必要檔案，這包不能直接交件。':'必要檔案 '+count+'／'+count+' 齊全。'+(pack.has(notes)?'':'沒有製作備註，不影響交件。');
+  }
+  pick.addEventListener('change',render);
   render();
 })();
 </script>
