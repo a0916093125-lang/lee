@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk visit" data-exercise-tags="活動 回收 場館 剩食 紙類 餐盒 分流"><a href="#event-sorting-station-demo">活動回收站按現場規則分流</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 文件 黑條 遮字 文字 移除 副本"><a href="#event-document-mask-demo">活動文件遮字與文字移除驗收</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 攝影 照片 連拍 交件 清單 分類"><a href="#event-photo-brief-demo">活動攝影交件與指定畫面核對</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 櫃檯 日期 紀年 民國 西元 核對"><a href="#event-era-date-demo">活動紙本與行事曆紀年比對</a></li>
@@ -1648,6 +1649,16 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="event-sorting-station-demo" aria-labelledby="event-sorting-station-demo-title">
+        <h2 id="event-sorting-station-demo-title">活動回收站：紙盒和盒內剩食要放同一桶嗎？</h2>
+        <p>練習依活動現場標示分流，不用物品名稱猜整包要去哪裡。以下是兩座虛構場館的練習規則，不是通用回收指引。</p>
+        <p><label for="event-sorting-station-demo-site">活動回收站</label> <select id="event-sorting-station-demo-site"><option value="east">東館：有分類與剩食桶</option><option value="west">西館：部分分類集中交回</option><option value="unset">現場標示還沒拍到</option></select></p>
+        <p><label for="event-sorting-station-demo-item">手上拿的東西</label> <select id="event-sorting-station-demo-item"><option value="meal">紙餐盒、剩食與餐具</option><option value="sign">乾淨紙製桌牌</option><option value="mixed">材質未確認的複合材料展示牌</option></select></p>
+        <p id="event-sorting-station-demo-status" role="status" aria-atomic="true"></p>
+        <ul id="event-sorting-station-demo-rows"></ul>
+        <button type="button" id="event-sorting-station-demo-reset">重設回收站演練</button>
       </section>
 
       <section class="card section-block" id="event-document-mask-demo" aria-labelledby="event-document-mask-demo-title">
@@ -11257,6 +11268,23 @@ const match=(source,venue,code)=>{
   }
   el('case').addEventListener('change',render);
   el('reset').addEventListener('click',()=>{el('case').value='overlay';render();});
+  render();
+})();
+</script>
+<script>
+(() => {
+  const el=k=>document.getElementById('event-sorting-station-demo-'+k);
+  const items={meal:[['剩食','food'],['去除剩食的紙餐盒','mealbox'],['餐具','utensil']],sign:[['乾淨紙製桌牌','paper']],mixed:[['複合材料展示牌','unknown']]};
+  const stations={east:{food:'東館剩食桶',mealbox:'東館餐盒回收桶',utensil:'東館餐具集中箱',paper:'東館紙類回收桶'},west:{food:'交西館餐飲台',mealbox:'交西館餐飲台',utensil:'西館餐具集中箱',paper:'西館紙類回收桶'}};
+  function render(){
+    const site=stations[el('site').value],parts=items[el('item').value];
+    if(!parts)return;
+    const rows=parts.map(([label,key])=>{const li=document.createElement('li');li.textContent=label+'：'+(site?.[key]??'待確認，不代選桶位');return li;});
+    el('rows').replaceChildren(...rows);
+    el('status').textContent=!site?'未確認這個場館的規則，先看現場標示或問服務台。':parts.some(([,key])=>!site[key])?'標示未涵蓋這項材質，先交工作人員核對。':parts.length>1?'分開處理這三項，再照本站標示投放或交回。':'可依本站標示分流。';
+  }
+  ['site','item'].forEach(k=>el(k).addEventListener('change',render));
+  el('reset').addEventListener('click',()=>{el('site').value='east';el('item').value='meal';render();});
   render();
 })();
 </script>
