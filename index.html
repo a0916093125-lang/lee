@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-venue-crosswalk-demo">跨場館清冊對表</a><small>同一代號可屬於不同場館</small></li>
         <li><a href="#activity-welcome-kit-demo">迎賓袋物料瓶頸</a><small>按每袋所需數量，找出最早用完的材料</small></li>
         <li><a href="#activity-prep-working-days-demo">交件日往回算工作日</a><small>停工日略過，未知日不猜</small></li>
         <li><a href="#activity-map-legend-demo">黑白地圖圖例辨識</a><small>不用顏色也能分辨入口與服務桌</small></li>
@@ -1611,6 +1612,15 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-venue-crosswalk-demo" aria-labelledby="activity-venue-crosswalk-title">
+        <h2 id="activity-venue-crosswalk-title">活動清冊對表：兩個場館都有 A01，哪一筆才對？</h2>
+        <p>場務把虛構活動清冊的時段代號對上場館安排。A01 在東館和西館都合法；不能只用代號把其他館的房間帶進來。比對前確認場館，完整條件出現兩筆也不能任選。</p>
+        <div class="actions"><label for="activity-venue-crosswalk-pick">清冊紀錄樣本</label><select class="field-input" id="activity-venue-crosswalk-pick">
+          <option value="east">東館 A01</option><option value="west">西館 A01</option><option value="missing">未填場館的 A01</option><option value="dup">東館 A02（對照表有兩筆）</option><option value="absent">西館 A03（沒有排定）</option>
+        </select></div>
+        <p id="activity-venue-crosswalk-status" role="status" aria-atomic="true"></p>
+        <p>這裡只顯示對表結果，不更改場地、匯入資料，也不建立實際預約。</p>
+      </section>
       <section class="card section-block" id="activity-welcome-kit-demo" aria-labelledby="activity-welcome-kit-title">
         <h2 id="activity-welcome-kit-title">活動迎賓袋：零件加起來很多，能裝成幾整袋？</h2>
         <p>場務要準備 20 袋，每袋 1 個紙袋、2 張卡、1 枚貼紙。先扣已保留給別區的數量，再找出最先用完的品項。不把多餘的貼紙當成短缺的卡。全是虛構資料，不扣庫存。</p>
@@ -9810,6 +9820,20 @@ const countKits=(parts,goal)=>{
    list.replaceChildren(...data.rows.map(row=>{const li=document.createElement("li");li.textContent=row.name+"：扣保留後可用 "+row.ready+"，單項最多 "+row.bags+" 袋"+(row.missing?"；要做 20 袋還需 "+row.missing+"。":"。");return li}));
  };
  pick.addEventListener("change",update);update();
+})();
+</script>
+<script>
+(()=>{
+const match=(source,venue,code)=>{
+ if(!venue||!code)return {state:"missing"};
+ const result=source.filter(x=>x.venue===venue&&x.code===code);
+ return result.length===1?{state:"ok",room:result[0].room}:{state:result.length?"duplicate":"absent"};
+};
+ const get=k=>document.getElementById("activity-venue-crosswalk-"+k),pick=get("pick"),status=get("status");
+ const rows=[{venue:"東館",code:"A01",room:"東館 101"},{venue:"西館",code:"A01",room:"西館 202"},{venue:"東館",code:"A02",room:"東館 102"},{venue:"東館",code:"A02",room:"東館 103"},{venue:"東館",code:"A03",room:"東館 104"}];
+ const cases={east:["東館","A01"],west:["西館","A01"],missing:["","A01"],dup:["東館","A02"],absent:["西館","A03"]};
+ const refresh=()=>{const r=match(rows,...(cases[pick.value]||["",""]));status.textContent=r.state==="ok"?"唯一相符："+r.room+"。":r.state==="duplicate"?"同場館、同代號有兩筆：先修正對照表，不指定房間。":r.state==="missing"?"缺場館或代號：請先補齊，不能只用 A01 猜。":"該館沒有符合時段，不借用別館的同代號。";};
+ pick.addEventListener("change",refresh);refresh();
 })();
 </script>
 </body>
