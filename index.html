@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動 座位 配位 櫃檯 報到 重複 衝突"><a href="#activity-seat-conflict-demo">兩桌同時配位衝突演練</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動印刷 手冊 小冊子 對摺 拼版 頁碼 封底"><a href="#activity-booklet-fold-demo">活動小冊子對摺拼版</a></li>
         <li data-exercise-roles="visit" data-exercise-tags="看診前 提問卡 就醫準備 初診 回診 帶報告 AI 提示詞"><a href="#visit-prep-questions-demo">看診前的提問卡</a></li>
         <li><a href="#activity-notice-text-demo">活動公告圖片與文字搜尋</a></li>
@@ -1632,6 +1633,21 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-seat-conflict-demo" aria-labelledby="activity-seat-conflict-demo-title">
+        <h2 id="activity-seat-conflict-demo-title">兩個報到桌都看到空位，能把同一位子分給兩人嗎？</h2>
+        <p>南桌、北桌同時讀到活動座位 A03 還沒分配。依序試按兩桌的確認，看看畫面尚未更新時，系統仍如何避免重複配位。</p>
+        <p id="activity-seat-conflict-demo-north">北桌查詢畫面：A03 可分配。</p>
+        <p id="activity-seat-conflict-demo-south">南桌查詢畫面：A03 可分配。</p>
+        <p id="activity-seat-conflict-demo-truth"><strong>中央座位簿：</strong>A03 尚未分配。</p>
+        <p aria-label="座位操作">
+          <button type="button" id="activity-seat-conflict-demo-confirm-north">北桌確認配位</button>
+          <button type="button" id="activity-seat-conflict-demo-confirm-south">南桌確認配位</button>
+          <button type="button" id="activity-seat-conflict-demo-refresh">兩桌重新查詢</button>
+          <button type="button" id="activity-seat-conflict-demo-reset">重設配位演練</button>
+        </p>
+        <p id="activity-seat-conflict-demo-status" role="status">等候操作。</p>
+        <p>僅展示一張虛構座位簿及兩桌畫面，不保留座位、不連線，也不代替正式系統的跨裝置驗證。</p>
+      </section>
       <section class="card section-block" id="activity-booklet-fold-demo" aria-labelledby="activity-booklet-fold-title">
         <h2 id="activity-booklet-fold-title">活動小冊子對摺前，頁碼怎麼排？</h2>
         <p>展場工作人員收到依閱讀順序編排的活動手冊。這裡只預覽左翻、雙面對摺小冊子的拼版，不會送印。</p>
@@ -10610,6 +10626,27 @@ const match=(source,venue,code)=>{
     data.result.forEach(function(line){var li=document.createElement("li");li.textContent=line;list.appendChild(li);});
   }
   select.addEventListener("change",render);render();
+}());
+</script>
+<script>
+(function(){
+  "use strict";
+  var get=function(k){return document.getElementById("activity-seat-conflict-demo-"+k);};
+  var live=null, desk={north:null,south:null}, names={north:"北桌",south:"南桌"}, status=get("status");
+  function draw(){
+    ["north","south"].forEach(function(k){get(k).textContent=names[k]+"查詢畫面：A03 "+(desk[k]?"已由"+names[desk[k]]+"分配。":"可分配。");});
+    get("truth").textContent="中央座位簿：A03 "+(live?"已由"+names[live]+"分配。":"尚未分配。");
+  }
+  function confirm(k){
+    if(live===null){live=k;status.textContent=names[k]+"配位成功；另一桌畫面暫未同步。";}
+    else if(live===k){status.textContent=names[k]+"已完成配位，沒有新增第二筆。";}
+    else{status.textContent=names[k]+"未能分配：A03 已由"+names[live]+"分配，請另選座位。";}
+    desk[k]=live;draw();
+  }
+  ["north","south"].forEach(function(k){get("confirm-"+k).addEventListener("click",function(){confirm(k);});});
+  get("refresh").addEventListener("click",function(){desk.north=desk.south=live;draw();status.textContent="兩桌已重新查詢，沒有更改分配。";});
+  get("reset").addEventListener("click",function(){live=null;desk.north=desk.south=null;draw();status.textContent="等候操作。";});
+  draw();
 }());
 </script>
 </body>
