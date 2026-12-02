@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+            <li><a href="#activity-ordered-funnel-demo">活動流程報表：完成領取的四人，都照順序體驗了嗎？</a></li>
             <li><a href="#activity-projection-shadow-demo">活動投影彩排：講者站哪裡會擋到畫面？</a></li>
             <li><a href="#activity-notice-expiry-demo">活動公告：報名截止後，訪客還看得到舊的報名指示嗎？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 服務桌 等候 平均 達標 百分位 P90 最久"><a href="#activity-wait-tail-demo">活動服務桌：平均同樣等 5 分鐘，哪一組常有人等太久？</a></li>
@@ -1583,6 +1584,12 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-ordered-funnel-demo" aria-labelledby="activity-ordered-funnel-title">
+        <h2 id="activity-ordered-funnel-title">活動流程報表：完成領取的四人，都照順序體驗了嗎？</h2><p>活動企劃用六個虛構代號比較兩個口徑：各站有多少不同人，以及同一人確實依序經過「瞭解、試玩、領取」的有多少。不是實際訪客追蹤。</p>
+        <div class="actions"><label for="activity-ordered-funnel-mode">計算方式</label><select id="activity-ordered-funnel-mode" class="field-input"><option value="raw">各站分開計</option><option value="ordered">同一人依序計</option></select></div>
+        <p id="activity-ordered-funnel-status" role="status"></p>
+        <dl id="activity-ordered-funnel-counts"></dl><details><summary>核對六筆虛構動線</summary><ul><li>甲：瞭解 → 試玩 → 領取</li><li>乙：試玩 → 瞭解 → 領取</li><li>丙：瞭解 → 試玩</li><li>丁：瞭解 → 領取</li><li>戊：瞭解 → 瞭解 → 試玩 → 領取 → 領取</li><li>己：試玩</li></ul></details>
+      </section>
       <section class="card section-block" id="activity-projection-shadow-demo" aria-labelledby="activity-projection-shadow-title">
         <h2 id="activity-projection-shadow-title">活動投影彩排：講者站哪裡會擋到畫面？</h2>
         <p>同一間虛構活動室，用俯視圖測三個站位。比較前投與背投，找出講者是否走進投影光路。此圖只模擬水平光路，不替代實地彩排，也不估光源高度。</p>
@@ -9152,6 +9159,28 @@ function advance(previous,event){
     get('status').textContent=blocking?'有遮擋：講者身體與光路重疊，畫面可能出現影子。':front?'未遮擋：講者全身在模擬光路外。':'未遮擋：光路在幕後，講者在幕前。';
   };
   get('mode').addEventListener('change',paint);get('spot').addEventListener('change',paint);paint();
+})();
+</script>
+<script>
+(() => {
+  const root=document.getElementById('activity-ordered-funnel-demo');
+  if(!root)return;
+  const get=n=>root.querySelector('#activity-ordered-funnel-'+n), mode=get('mode'), result=get('counts');
+  const states=['瞭解','試玩','領取'], sample=[[0,1,2],[1,0,2],[0,1],[0,2],[0,0,1,2,2],[1]];
+  const draw=()=>{
+    const ordered=mode.value==='ordered', totals=[0,0,0];
+    for(const seq of sample){
+      if(!ordered){for(const stage of new Set(seq))totals[stage]++;continue;}
+      let next=0;
+      for(const stage of seq){if(stage===next){totals[next]++;next++;}}
+    }
+    result.replaceChildren(...states.flatMap((name,i)=>{
+      const dt=document.createElement('dt'),dd=document.createElement('dd');
+      dt.textContent=name;dd.textContent=totals[i]+' 人';return [dt,dd];
+    }));
+    get('status').textContent=ordered?'完整依序 '+totals[2]+' 人。乙站序顛倒，丁跳過試玩，兩人都不算完整；戊重複也只算一次。':'到過領取站 '+totals[2]+' 人。此口徑不查前兩站或先後順序，不能當成完整人數。';
+  };
+  mode.addEventListener('change',draw);draw();
 })();
 </script>
 </body>
