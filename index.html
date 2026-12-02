@@ -4256,7 +4256,7 @@
     <section class="app-view" id="view-booking" aria-labelledby="booking-h2">
       <div class="section-header">
         <div>
-          <span class="badge badge-teal">雙向串接雲端 HIS 排班資料庫</span>
+          <span class="badge badge-teal">同分頁預約與櫃檯交接展示</span>
           <h2 class="section-title" id="booking-h2">24 小時智慧分流線上預約掛號與進度查詢</h2>
           <p class="section-desc">
             預約成功會取得示範號碼與檢核碼。抵達後由櫃檯確認報到，才加入候診；報到前可在此查詢或取消預約。
@@ -4281,6 +4281,9 @@
             <p id="calendar-demo-status" role="status">請選一個演練日期。</p>
           </details>
           <p id="demo-ai-referral" hidden>你從示範 AI 推薦連結進來。請在這裡選日期與時段並確認；推薦連結不會保留名額，也不是掛號憑證。</p>
+          <style>#demo-dental-jump[hidden]{display:none!important}</style>
+          <label class="field-label" for="demo-book-dept">示範科別</label>
+          <select id="demo-book-dept" class="field-input" style="margin-bottom:12px;"><option value="ent">耳鼻喉科</option><option value="dental">牙科</option></select>
           <p id="demo-booking-hold" role="status">一診晚診：開放示範取號。</p>
           <form id="smart-booking-form" autocomplete="off">
             <p>此表單只能使用下方預填的虛構資料，不會建立真實掛號。</p>
@@ -4361,10 +4364,20 @@
               執行模擬掛號（不會預約就醫）
             </button>
           </form>
+          <form id="demo-dental-book" hidden>
+            <p>固定虛構資料，只在這個分頁示範牙科櫃檯報到，不加入叫號。</p>
+            <label class="field-label" for="demo-dental-type">牙科就診類型</label>
+            <select id="demo-dental-type" class="field-input"><option value="return">回診（演練 20 分鐘）</option><option value="first">初診（演練 30 分鐘）</option></select>
+            <label class="field-label" for="demo-dental-slot">2031-01-02 演練時段</label>
+            <select id="demo-dental-slot" class="field-input" required><option value="">請選擇</option><option value="dental-am1">10:00–10:20</option><option value="dental-am2">10:25–10:40</option><option value="dental-pm">14:00–14:30</option></select>
+            <button type="submit" class="btn-primary" style="margin-top:12px;min-height:44px;">確認牙科示範預約</button>
+            <p id="demo-dental-status" role="status"></p>
+            <button type="button" class="btn-secondary" id="demo-dental-jump" hidden style="min-height:44px;">到牙科櫃檯查看同一張預約</button>
+          </form>
         </div>
 
         <!-- Right: Digital Confirmation Card + Existing Booking Lookup / Cancel -->
-        <div style="display:flex; flex-direction:column; gap:20px;">
+        <div id="demo-ent-booking-output" style="display:flex; flex-direction:column; gap:20px;">
           <div class="card" id="latest-booking-ticket-card" style="border-top:4px solid var(--semantic-success);">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
               <span class="badge badge-success" id="ticket-status-pill">預約憑證待命／示範預覽</span>
@@ -4735,6 +4748,15 @@
         <p id="demo-hold-status" role="status">一診晚診：開放示範取號。</p>
       </section>
 
+      <section id="demo-dental-desk" class="card" aria-labelledby="demo-dental-desk-title" style="margin-bottom:24px;" hidden>
+        <h3 id="demo-dental-desk-title">牙科櫃檯：核對示範預約</h3>
+        <p>核對預約憑證後確認報到。牙科尚未接入叫號。</p>
+        <label for="demo-dental-presented" class="field-label">病人出示的示範憑證</label>
+        <select id="demo-dental-presented" class="field-input" style="margin-bottom:10px;"><option value="">尚未核對</option></select>
+        <div id="demo-dental-rows"></div>
+        <p id="demo-dental-feedback" role="status" tabindex="-1"></p>
+        <button type="button" class="btn-secondary" id="demo-dental-return" style="min-height:44px;">返回病人的牙科預約</button>
+      </section>
       <!-- Structured Patient / Encounter / DiagnosticReport Table -->
       <div class="card" style="margin-bottom:24px;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px;">
@@ -5900,6 +5922,143 @@
         renderDemoFollowup(ticket);
         renderJourneyJump(ticket);
         renderDemoSessionEdit(ticket);
+      }
+
+// Pure design prototype; not wired to the demo. Keys, slots, and cases are fictional.
+const demoDepartments = Object.freeze({
+  ent: Object.freeze({team:'ent', first:15, return:10}),
+  dental: Object.freeze({team:'dental', first:30, return:20})
+});
+const fixtureDays = Object.freeze(['2031-01-02']);
+const demoSlots = Object.freeze([
+  Object.freeze({id:'dental-am1',team:'dental',day:'2031-01-02',from:600,to:620}),
+  Object.freeze({id:'dental-am2',team:'dental',day:'2031-01-02',from:625,to:640}),
+  Object.freeze({id:'ent-am1',team:'ent',day:'2031-01-02',from:600,to:620})
+]);
+function planDemoHandoff(selection, alreadyReserved, slotList=demoSlots) {
+  const has=(a,k)=>Object.prototype.hasOwnProperty.call(a,k);
+  if(!selection || !has(demoDepartments,selection.department) || !['first','return'].includes(selection.visit) ||
+     !fixtureDays.includes(selection.day) || typeof selection.slotId!=='string') return {ok:false,reason:'unknown'};
+  const department=demoDepartments[selection.department];
+  const matches=slotList.filter(s=>s.id===selection.slotId && s.team===department.team && s.day===selection.day);
+  if(matches.length!==1)return {ok:false,reason:'wrong-team-or-slot'};
+  const s=matches[0], minutes=department[selection.visit];
+  if(!Number.isInteger(s.from)||!Number.isInteger(s.to)||s.from<0||s.to>1440||s.to-s.from<minutes)
+    return {ok:false,reason:'too-short'};
+  const key=JSON.stringify([s.team,s.day,s.id]);
+  if(alreadyReserved.has(key))return {ok:false,reason:'occupied'};
+  return {ok:true, draft:Object.freeze({team:s.team, department:selection.department, visit:selection.visit,
+    slotId:s.id, day:s.day, start:s.from, end:s.from+minutes, key})};
+}
+// Private transaction candidate for booking and reception. No real data, persistence or calls.
+function createDentalIntakeDemo(slotList=demoSlots) {
+  const team='dental-demo', reservations=new Map();
+  let next=1;
+  const result=(ok,reason,record)=>({ok,reason,record:record||null});
+  function confirm(selection) {
+    if(selection?.department!=='dental') return result(false,'wrong-department');
+    const proposed=planDemoHandoff(selection,new Map(),slotList);
+    if(!proposed.ok)return result(false,proposed.reason);
+    const draft=proposed.draft, prior=reservations.get(draft.key);
+    if(prior)return prior.visit===draft.visit?result(true,'existing',prior):result(false,'occupied');
+    const record=Object.freeze({...draft,team,department:'dental',code:'DEMO-DENTAL-'+String(next++).padStart(3,'0'),status:'reserved'});
+    reservations.set(draft.key,record);
+    return result(true,'created',record);
+  }
+  function getVisible(viewedTeam) {
+    return viewedTeam===team ? [...reservations.values()] : [];
+  }
+  function arrive(viewedTeam,presentedCode) {
+    if(viewedTeam!==team || typeof presentedCode!=='string')return result(false,'wrong-team-or-ticket');
+    const prior=getVisible(viewedTeam).find(rec=>rec.code===presentedCode);
+    if(!prior || prior.status!=='reserved')return result(false,'wrong-team-ticket-or-stage');
+    const changed=Object.freeze({...prior,status:'arrived'});
+    reservations.set(prior.key,changed);
+    return result(true,'arrived',changed);
+  }
+  return Object.freeze({confirm,getVisible,arrive});
+}
+
+      {
+        const e=name=>document.getElementById('demo-dental-'+name);
+        const dept=document.getElementById('demo-book-dept'), form=e('book'), slot=e('slot'), type=e('type');
+        const status=e('status'), jump=e('jump'), desk=e('desk'), rows=e('rows'), feedback=e('feedback');
+        const presented=e('presented');
+        const day='2031-01-02', team='dental-demo';
+        const slots=[{id:'dental-am1',team:'dental',day,from:600,to:620},{id:'dental-am2',team:'dental',day,from:625,to:640},{id:'dental-pm',team:'dental',day,from:840,to:870}];
+        const intake=createDentalIntakeDemo(slots);
+        let receipt='';
+        const fmt=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+        const line=rec=>rec.code+'｜'+rec.day+' '+fmt(rec.start)+'–'+fmt(rec.end)+'｜'+(rec.visit==='first'?'初診':'回診')+'｜'+(rec.status==='arrived'?'櫃檯已確認報到，未取叫號號碼':'待櫃檯核對報到');
+        function renderReceipt() {
+          const rec=intake.getVisible(team).find(r=>r.code===receipt);
+          status.textContent=rec?line(rec):'';
+          jump.hidden=!rec;
+        }
+        function renderDesk() {
+          const records=intake.getVisible(team);
+          desk.hidden=!records.length;
+          rows.replaceChildren();
+          presented.replaceChildren(new Option('尚未核對',''));
+          for(const r of records)if(r.status==='reserved')presented.add(new Option(r.code,r.code));
+          records.forEach(rec=>{
+            const row=document.createElement('div'), title=document.createElement('p');
+            title.id='desk-'+rec.code;
+            title.textContent=line(rec);
+            row.append(title);
+            if(rec.status==='reserved') {
+              const button=document.createElement('button');
+              button.type='button'; button.className='btn-secondary'; button.style.minHeight='44px';
+              button.textContent='確認牙科報到：'+rec.code;
+              button.addEventListener('click',()=>{
+                if(presented.value!==rec.code){
+                  feedback.textContent='出示的憑證與這列不符，未變更報到狀態。';
+                  feedback.focus();
+                  return;
+                }
+                if(!intake.arrive(team,presented.value).ok)return;
+                renderDesk(); renderReceipt();
+                feedback.textContent='已核對 '+rec.code+'。僅完成示範櫃檯報到，不加入叫號。';
+                feedback.focus();
+              });
+              row.append(button);
+            }
+            rows.append(row);
+          });
+        }
+        function renderScope() {
+          const dental=dept.value==='dental';
+          form.hidden=!dental;
+          document.getElementById('smart-booking-form').hidden=dental;
+          document.getElementById('demo-booking-hold').hidden=dental;
+          document.getElementById('demo-ent-booking-output').style.display=dental?'none':'flex';
+          if(dental)renderReceipt();
+        }
+        dept.addEventListener('change',renderScope);
+        form.addEventListener('submit',event=>{
+          event.preventDefault();
+          const answer=intake.confirm({department:dept.value,visit:type.value,day,slotId:slot.value});
+          if(!answer.ok) {
+            status.textContent=answer.reason==='too-short'?'這段空檔不夠長，兩段不可合併。請另選時段。':answer.reason==='occupied'?'這段示範時段已有預約，請另選。':'請選擇有效的示範時段。';
+            jump.hidden=true;
+            return;
+          }
+          receipt=answer.record.code;
+          feedback.textContent='';
+          renderReceipt();renderDesk();
+        });
+        for(const field of [type,slot])field.addEventListener('change',renderReceipt);
+        jump.addEventListener('click',()=>{
+          if(!intake.getVisible(team).some(r=>r.code===receipt))return;
+          switchView('view-his-db');
+          requestAnimationFrame(()=>focusJourneyTarget(document.getElementById('desk-'+receipt)));
+        });
+        e('return').addEventListener('click',()=>{
+          dept.value='dental';renderScope();
+          switchView('view-booking');
+          requestAnimationFrame(()=>focusJourneyTarget(status));
+        });
+        renderScope();
       }
 
       // Deduplicate successful submissions from either entrance to this form.
