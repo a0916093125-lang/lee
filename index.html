@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動 清冊 備料 CSV 匯出 篩選 分區 隱藏列"><a href="#activity-filter-export-demo">活動清冊匯出：畫面篩完了，檔案會不會仍帶出其他區？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 地墊 幾何 鋪設 柱腳 備料 方格 餘邊"><a href="#activity-mat-grid-demo">活動地墊試排：扣掉柱子後，整片地墊放得下幾張？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 素材 插圖 SVG 檔案 中繼資料 內部備註 下載"><a href="#activity-svg-metadata-demo">活動插圖發布前：把圖裡看不見的內部備註拿掉</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="手冊 分享 讀取 編輯 權限"><a href="#activity-share-access-demo">活動手冊分享：訪客能看，但不應該能改</a></li>
@@ -1574,6 +1575,20 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-filter-export-demo" aria-labelledby="activity-filter-export-title">
+        <h2 id="activity-filter-export-title">活動清冊匯出：畫面篩完了，檔案會不會仍帶出其他區？</h2>
+        <p>把備料清冊交給分區志工時，有時只需要他負責的幾筆。練習分清畫面顯示與 CSV 匯出範圍；示範資料全為虛構品名，沒有個資，也不會寄送檔案。</p>
+        <div class="actions">
+          <label for="activity-filter-export-zone">畫面篩選區域</label>
+          <select id="activity-filter-export-zone" class="field-input"><option value="all">全部</option><option value="入口">入口</option><option value="展間">展間</option><option value="走廊">走廊（無資料）</option></select>
+          <label for="activity-filter-export-scope">匯出範圍</label>
+          <select id="activity-filter-export-scope" class="field-input"><option value="shown">只匯出畫面顯示的列</option><option value="all">匯出全部列</option></select>
+        </div>
+        <p id="activity-filter-export-status" role="status"></p>
+        <ul id="activity-filter-export-rows" aria-label="畫面顯示的備料"></ul>
+        <details><summary>看這次會匯出的 CSV 內容</summary><pre id="activity-filter-export-text" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
+        <a id="activity-filter-export-link" download="activity-supply-demo.csv" hidden>下載這次的示範 CSV</a>
+      </section>
       <section class="card section-block" id="activity-mat-grid-demo" aria-labelledby="activity-mat-grid-title">
         <h2 id="activity-mat-grid-title">活動地墊試排：扣掉柱子後，整片地墊放得下幾張？</h2>
         <p>虛構展區有 300 × 240 公分，地墊從左上角對齊，不能裁切。柱子和櫃腳即使只佔一角，碰到的整張也先不鋪。這是固定起點的備料試排，不是施工或通行安全判定。</p>
@@ -8855,6 +8870,28 @@ function advance(previous,event){
   }
   ['size','case'].forEach(k => g(k).addEventListener('change', show));
   show();
+})();
+</script>
+<script>
+(() => {
+  const g = name => document.getElementById('activity-filter-export-' + name);
+  const list = [['入口','方向卡',12],['展間','展示架',3],['入口','桌面貼紙',6],['展間','標牌, 小型',4]];
+  function csvCell(value) { return '"' + String(value).replace(/"/g,'""') + '"'; }
+  function render() {
+    const zone = g('zone').value, shown = list.filter(row => zone==='all' || row[0]===zone);
+    const exporting = g('scope').value==='all' ? list : shown;
+    const extra = exporting.length-shown.length, link = g('link');
+    const items = shown.map(row => {const li=document.createElement('li'); li.textContent=row[0]+'：'+row[1]+' × '+row[2]; return li;});
+    g('rows').replaceChildren(...items);
+    g('status').textContent = '畫面 '+shown.length+' 筆；匯出 '+exporting.length+' 筆。'+(extra?' 注意：另含 '+extra+' 筆畫面未顯示的資料。':exporting.length?' 匯出不含畫面外資料。':' 沒有可匯出的列。');
+    const csv = exporting.length ? [['區域','品項','數量'],...exporting].map(row=>row.map(csvCell).join(',')).join('\r\n') : '';
+    g('text').textContent = csv || '無資料列。';
+    link.hidden = !csv;
+    if(csv) link.setAttribute('href','data:text/csv;charset=utf-8,'+encodeURIComponent('\uFEFF'+csv));
+    else link.removeAttribute('href');
+  }
+  ['zone','scope'].forEach(k=>g(k).addEventListener('change',render));
+  render();
 })();
 </script>
 </body>
