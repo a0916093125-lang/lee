@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動 主持 發音 讀音 注音 小抄 節目"><a href="#event-host-pronunciation-demo">活動主持稿的指定讀音小抄</a></li>
         <li data-exercise-roles="desk visit" data-exercise-tags="活動 回收 場館 剩食 紙類 餐盒 分流"><a href="#event-sorting-station-demo">活動回收站按現場規則分流</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 文件 黑條 遮字 文字 移除 副本"><a href="#event-document-mask-demo">活動文件遮字與文字移除驗收</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 攝影 照片 連拍 交件 清單 分類"><a href="#event-photo-brief-demo">活動攝影交件與指定畫面核對</a></li>
@@ -1649,6 +1650,16 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="event-host-pronunciation-demo" aria-labelledby="event-host-pronunciation-demo-title">
+        <h2 id="event-host-pronunciation-demo-title">主持稿遇到多音字：不猜讀音，也不改海報上的名稱</h2>
+        <p>主持人能在上台前把主辦指定的讀音加入小抄。下面是虛構節目，不是通用讀音字典。</p>
+        <p><label for="event-host-pronunciation-demo-case">節目名稱與讀音情境</label> <select id="event-host-pronunciation-demo-case"><option value="confirmed">主辦已確認這一版的讀法</option><option value="missing">尚未取得主辦確認</option><option value="changed">使用同一名稱，但節目最新版本有變動</option><option value="second">第二個同字節目有不同讀法</option></select></p>
+        <fieldset><legend>預覽模式</legend><label><input type="checkbox" id="event-host-pronunciation-demo-host" checked> 顯示主持小抄</label></fieldset>
+        <p>節目公開名稱：<strong id="event-host-pronunciation-demo-name"></strong></p>
+        <p id="event-host-pronunciation-demo-hint" role="status" aria-atomic="true"></p>
+        <button type="button" id="event-host-pronunciation-demo-reset">重設主持稿預覽</button>
       </section>
 
       <section class="card section-block" id="event-sorting-station-demo" aria-labelledby="event-sorting-station-demo-title">
@@ -11285,6 +11296,22 @@ const match=(source,venue,code)=>{
   }
   ['site','item'].forEach(k=>el(k).addEventListener('change',render));
   el('reset').addEventListener('click',()=>{el('site').value='east';el('item').value='meal';render();});
+  render();
+})();
+</script>
+<script>
+(() => {
+  const el=k=>document.getElementById('event-host-pronunciation-demo-'+k);
+  const programs={confirmed:['行旅小講堂',2,['ㄒㄧㄥˊ',2]],missing:['行旅小講堂',2,null],changed:['行旅小講堂',3,['ㄒㄧㄥˊ',2]],second:['行話小劇場',1,['ㄏㄤˊ',1]]};
+  function render(){
+    const current=programs[el('case').value];
+    if(!current)return;
+    const [name,version,hint]=current;
+    el('name').textContent=name;
+    el('hint').textContent=!el('host').checked?'觀眾版不顯示主持提示。':!hint?'主持小抄：未確認，先向主辦核對。':hint[1]!==version?'主持小抄：原讀音來自舊節目單，這版先不沿用。':'主持小抄：「行」念 '+hint[0]+'（主辦已核對本版）。';
+  }
+  ['case','host'].forEach(k=>el(k).addEventListener('change',render));
+  el('reset').addEventListener('click',()=>{el('case').value='confirmed';el('host').checked=true;render();});
   render();
 })();
 </script>
