@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-break-relief-demo">活動服務桌替班空檔</a><small>休息接手與窗口連續有人</small></li>
           <li><a href="#activity-tally-correction-demo">活動點數按錯：更正總數，也保留原本那一筆</a></li>
           <li><a href="#activity-handbook-pages-demo">活動手冊校稿：印刷第 2 頁是 PDF 的哪一頁？</a></li>
           <li><a href="#activity-stage-cue-demo">活動投影控台：先看下一張，不讓觀眾提前看到</a></li>
@@ -1599,6 +1600,12 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-break-relief-demo" aria-labelledby="activity-break-relief-title">
+        <h2 id="activity-break-relief-title">活動服務桌排休：兩人休息若重疊，哪幾分鐘沒人接手？</h2>
+        <p>虛構活動服務桌 14:00–15:00 開放，至少須有一位場務留守。甲固定 14:20–14:35 休息；試排乙的休息，再查有沒有窗口空白。交接在同一分鐘開始與結束算連續。</p>
+        <div class="actions"><label for="activity-break-relief-scenario">乙的休息時段</label><select class="field-input" id="activity-break-relief-scenario"><option value="separate">14:00–14:15</option><option value="overlap">14:30–14:45</option><option value="touch">14:35–14:50</option><option value="unknown">尚未填報</option></select></div>
+        <p id="activity-break-relief-status" role="status" aria-atomic="true"></p><ul id="activity-break-relief-rows" aria-label="服務桌各時段留守人員"></ul>
+      </section>
       <section class="card section-block" id="activity-tally-correction-demo" aria-labelledby="activity-tally-correction-title">
         <h2 id="activity-tally-correction-title">活動點數按錯：更正總數，也保留原本那一筆</h2><p>活動場務點算體驗完成數，交班時要知道哪筆誤按、為何總數改了。用一筆反向更正抵銷指定紀錄，不直接改總數或刪原筆，同一筆只能更正一次。這是虛構計數，不記訪客或保存資料。</p>
         <div class="actions"><label for="activity-tally-correction-pick">要更正哪一筆？</label><select class="field-input" id="activity-tally-correction-pick"><option value="">請選擇</option><option value="A02">A02 · 入口體驗</option><option value="A03">A03 · 地圖體驗</option></select><button type="button" id="activity-tally-correction-apply" disabled>加入一筆更正</button><button type="button" id="activity-tally-correction-reset">重來一輪</button></div>
@@ -9437,6 +9444,32 @@ function advance(previous,event){
   apply.addEventListener('click',()=>{const k=pick.value;if(!editable.has(k)||changes.has(k))return;changes.add(k);render('已抵銷 '+k+'；原筆仍在。');});
   reset.addEventListener('click',()=>{changes=new Set();pick.value='';render('已重置虛構演練。');});
   render();
+})();
+</script>
+<script>
+(()=>{
+ const prefix="activity-break-relief", get=key=>document.getElementById(prefix+"-"+key);
+ const selector=get("scenario"), status=get("status"), list=get("rows");
+ const shifts={separate:[0,15],overlap:[30,45],touch:[35,50],unknown:null};
+ const clock=m=>m===60?"15:00":"14:"+String(m).padStart(2,"0");
+ function render(){
+   const b=Object.hasOwn(shifts,selector.value)?shifts[selector.value]:null;
+   const a=[20,35], boundaries=[...new Set([0,60,...a,...(b||[])])].sort((x,y)=>x-y);
+   const items=[], gaps=[];
+   for(let i=1;i<boundaries.length;i++){
+     const x=boundaries[i-1], y=boundaries[i], off=pair=>x>=pair[0]&&x<pair[1];
+     const onA=!off(a), onB=b!==null&&!off(b);
+     const interval=clock(x)+"–"+clock(y), staff=[onA?"甲":null,onB?"乙":null].filter(Boolean).join("、");
+     if(!staff&&b)gaps.push(interval+"（"+(y-x)+" 分鐘）");
+     const li=document.createElement("li");
+     li.textContent=interval+"："+(staff?"已知留守 "+staff:"無已知留守")+(b===null?"；乙未確認":"");
+     items.push(li);
+   }
+   status.textContent=b===null?"未能確認排班：乙的休息時段未知，14:20–14:35 需要先確認替班。":gaps.length?"留守空檔："+gaps.join("、")+"。請把兩人的休息錯開。":"全程至少一位已排定留守，沒有空檔。";
+   list.replaceChildren(...items);
+ }
+ selector.addEventListener("change",render);
+ render();
 })();
 </script>
 </body>
