@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="visit" data-exercise-tags="看診前 提問卡 就醫準備 初診 回診 帶報告 AI 提示詞"><a href="#visit-prep-questions-demo">看診前的提問卡</a></li>
         <li><a href="#activity-notice-text-demo">活動公告圖片與文字搜尋</a></li>
         <li><a href="#activity-row-sort-demo">活動清冊單欄錯排序</a></li>
         <li><a href="#activity-handbook-footnote-demo">活動手冊註腳返回原段落</a></li>
@@ -1630,6 +1631,24 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="visit-prep-questions-demo" aria-labelledby="visit-prep-heading">
+        <h2 id="visit-prep-heading">看診前的提問卡</h2>
+        <p>進診間常忘了要問什麼？先選一個情境，把想問的事整理好，再拿去和醫師討論。</p>
+        <p><strong>僅供展示：</strong>使用固定的虛構範例，不輸入或上傳個人病歷，也不做診斷、分診、用藥建議或報告判讀。</p>
+        <p><label for="visit-prep-scenario">看診情境</label>
+          <select id="visit-prep-scenario">
+            <option value="first">第一次看診</option>
+            <option value="return">回診追蹤</option>
+            <option value="report">帶報告問醫師</option>
+          </select>
+        </p>
+        <div id="visit-prep-card" aria-live="polite" aria-atomic="true"></div>
+        <details>
+          <summary>如果想請 AI 幫忙排順序</summary>
+          <p>可用這句搭配虛構資料練習：「請把下列筆記分成已知資訊、還不確定的事、要問醫師的問題。只整理我提供的內容，不要推測原因、解讀數值、推薦藥物或代替醫師回答。」</p>
+          <p>這個 Demo 不會呼叫 AI 或傳送任何內容。</p>
+        </details>
+      </section>
       <section class="card section-block" id="activity-notice-text-demo" aria-labelledby="activity-notice-text-title">
         <h2 id="activity-notice-text-title">活動公告做成一張圖，還找得到「東門」嗎？</h2>
         <p>同一張虛構活動公告，比較圖片和真正的網頁文字。下方只搜尋這則公告的文字，不對圖片辨識，也不掃描整個網站。</p>
@@ -10530,6 +10549,26 @@ const match=(source,venue,code)=>{
   query.addEventListener("keydown",e=>{if(e.key==="Enter")draw();});
   draw();
 })();
+</script>
+<script>
+(function(){
+  "use strict";
+  var scenario=document.getElementById("visit-prep-scenario"), card=document.getElementById("visit-prep-card");
+  var samples={
+    first:["先整理：什麼時候開始、出現的頻率、對日常造成什麼影響。不確定就標註。","我應該先說明哪些情況？","看診結束前，有哪些事情是我需要確認的？"],
+    return:["先整理：上次來診後有哪些變化，哪些事沒有記清楚。","我這次描述的變化，有哪些需要再記錄？","接下來我要如何確認回診安排？"],
+    report:["先核對：要帶哪一份報告、檢查日期、報告上哪一段看不懂。不在本站上傳。","可以幫我用白話說明這一段嗎？","這份報告需要搭配哪些資料一起看？"]
+  };
+  function render(){
+    if(!Object.prototype.hasOwnProperty.call(samples,scenario.value)){card.textContent="請從選單選擇一個演練情境。";return;}
+    var rows=samples[scenario.value], note=document.createElement("p"), title=document.createElement("p"), list=document.createElement("ol");
+    note.textContent=rows[0];title.textContent="可以問醫師：";
+    rows.slice(1).forEach(function(q){var item=document.createElement("li");item.textContent=q;list.appendChild(item);});
+    card.replaceChildren(note,title,list);
+  }
+  scenario.addEventListener("change",render);
+  render();
+}());
 </script>
 </body>
 </html>
