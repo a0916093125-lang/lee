@@ -1346,7 +1346,8 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
-        <li data-exercise-roles="desk" data-exercise-tags="活動 名牌 印刷 等距 抽樣 抽查"><a href="#activity-sample-offset-demo">活動名牌等距抽查盲點</a></li>
+        <li data-exercise-roles="desk visit" data-exercise-tags="活動 場務 通道 抵達 捷徑 開門"><a href="#event-gate-wait-demo">活動通道開門與最早抵達</a></li>
+          <li data-exercise-roles="desk" data-exercise-tags="活動 名牌 印刷 等距 抽樣 抽查"><a href="#activity-sample-offset-demo">活動名牌等距抽查盲點</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 看板 版面 換行 門牌 窄版"><a href="#activity-sign-break-demo">活動看板門牌換行預覽</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 物資 點交 頁尾 小計 累計 清冊"><a href="#activity-page-totals-demo">活動點交表每頁小計與累計</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 報到 名牌 同名 暱稱 名單"><a href="#activity-badge-same-name-demo">活動名牌同名核對</a></li>
@@ -1637,6 +1638,16 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="event-gate-wait-demo" aria-labelledby="event-gate-wait-demo-title">
+        <h2 id="event-gate-wait-demo-title">走捷徑等開門，還是直接繞行？</h2>
+        <p>場務要從報到桌前往展間。庭院走路只要 4 分鐘，但中間的門 10:10 才開，10:25 起停止通行；外側走廊一直開放，走路 9 分鐘。比的是抵達時間，不是走路距離。以下全為虛構場館和時間，不作實際導航。</p>
+        <p><label for="event-gate-wait-demo-start">從報到桌出發的時間</label>
+          <select id="event-gate-wait-demo-start"><option value="600">10:00，還要等一陣子</option><option value="603">10:03，兩條路可能同時到</option><option value="606">10:06，快開門了</option><option value="608">10:08，剛好趕上開門</option><option value="623">10:23，到門口已停止通行</option></select></p>
+        <ul><li id="event-gate-wait-demo-court"></li><li id="event-gate-wait-demo-hall"></li></ul>
+        <p role="status" id="event-gate-wait-demo-status"></p>
+        <button type="button" id="event-gate-wait-demo-reset">回到 10:00 出發</button>
       </section>
 
       <section class="card section-block" id="activity-sample-offset-demo" aria-labelledby="activity-sample-offset-demo-title">
@@ -10861,6 +10872,29 @@ const match=(source,venue,code)=>{
  }
  sel.addEventListener("change",render);render();
 }());
+</script>
+<script>
+(() => {
+  const el = suffix => document.getElementById('event-gate-wait-demo-' + suffix);
+  function compare(start) {
+    const hall = start + 9;
+    const reachGate = start + 2;
+    const passGate = Math.max(610, reachGate);
+    const wait = passGate - reachGate;
+    const court = passGate < 625 ? passGate + 2 : null;
+    return {hall, court, wait, reachGate, best: court === null || hall < court ? 'hall' : hall === court ? 'tie' : 'court'};
+  }
+  const clock = n => String(Math.floor(n/60)).padStart(2,'0') + ':' + String(n%60).padStart(2,'0');
+  function render() {
+    const {hall,court,wait,reachGate,best} = compare(Number(el('start').value));
+    el('court').textContent = '庭院捷徑：' + (court === null ? clock(reachGate) + ' 到門口，已停止通行。' : clock(court) + ' 抵達（行走 4 分鐘，等門 ' + wait + ' 分鐘）。');
+    el('hall').textContent = '外側走廊：' + clock(hall) + ' 抵達（行走 9 分鐘，不用等門）。';
+    el('status').textContent = best === 'tie' ? '兩條路都在 ' + clock(hall) + ' 抵達，不必硬選一條。' : best === 'court' ? '庭院捷徑先到：' + clock(court) + '。' : '外側走廊先到：' + clock(hall) + '。';
+  }
+  el('start').addEventListener('change',render);
+  el('reset').addEventListener('click',() => {el('start').value='600';render();});
+  render();
+})();
 </script>
 </body>
 </html>
