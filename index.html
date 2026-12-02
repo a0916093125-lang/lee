@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-score-ties-demo">活動榜單同分排序</a><small>沒約定同分規則，不用登錄先後打破平手</small></li>
         <li><a href="#activity-relative-date-demo">轉貼公告日期解讀</a><small>沒有寄出日期時不猜「明天」是哪天</small></li>
         <li><a href="#activity-survey-uncertainty-demo">活動問卷未回覆範圍</a><small>答卷有九成同意，不能當作全場九成</small></li>
         <li><a href="#activity-speaking-clock-demo">活動講者倒數與暫停</a><small>區分牆上時間和登台發言時間</small></li>
@@ -1606,6 +1607,16 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-score-ties-demo" aria-labelledby="activity-score-ties-title">
+        <h2 id="activity-score-ties-title">活動榜單：同分時，先登錄的隊伍排前面嗎？</h2>
+        <p>遊戲裁判公布虛構活動榜單。以分數由高到低排名；若事先明定以用時打破同分，才可使用完整計時。沒有規則或同分組缺時間就先保留並列，不拿登錄順序或隊名決定名次。</p>
+        <div class="actions"><label for="activity-score-ties-rule">虛構榜單規則與資料</label><select class="field-input" id="activity-score-ties-rule">
+          <option value="none">沒有同分規則</option><option value="elapsed">已公告：同分比用時</option>
+          <option value="missing">已公告比用時，但乙隊缺紀錄</option><option value="equal">已公告比用時，兩隊時間也一樣</option>
+        </select></div>
+        <p id="activity-score-ties-status" role="status" aria-atomic="true"></p>
+        <ul id="activity-score-ties-rows" aria-label="依名次顯示的虛構隊伍"></ul>
+      </section>
       <section class="card section-block" id="activity-relative-date-demo" aria-labelledby="activity-relative-date-title">
         <h2 id="activity-relative-date-title">活動轉貼公告：截圖裡的「明天」是哪一天？</h2>
         <p>服務桌收到轉貼的虛構集合公告。先用原始寄出日理解「明天」，不能拿收到轉貼的日期重新算。絕對日期可以直接轉述；缺少原寄出日就先查原公告，不猜日期。所有日期依台灣當地日曆。</p>
@@ -9644,6 +9655,38 @@ const output=({original,explicit})=>explicit?daysAfter(explicit,0):original?days
    result.textContent=date?"可轉述："+date+" 14:00，東廳集合。":"無法定日：先確認原公告日期，不以收到日期推算。";
  }
  pick.addEventListener("change",render);render();
+})();
+</script>
+<script>
+(()=>{
+const rank=(entries,useTime)=>{
+ const groups=new Map();
+ for(const e of [...entries].sort((x,y)=>y.score-x.score)){if(!groups.has(e.score))groups.set(e.score,[]);groups.get(e.score).push(e)}
+ const bands=[];let skipped=false;
+ for(const g of groups.values()){
+   const complete=g.every(e=>Number.isFinite(e.time)&&e.time>=0);
+   if(useTime&&!complete&&g.length>1)skipped=true;
+   if(!useTime||!complete){bands.push(g);continue;}
+   let last=null;
+   for(const e of [...g].sort((x,y)=>x.time-y.time)){
+      if(last===null||e.time!==last)bands.push([]);
+      bands[bands.length-1].push(e);last=e.time;
+   }
+ }
+ let position=1;
+ const rows=bands.map(teams=>{const row={position,teams};position+=teams.length;return row;});
+ return {rows,skipped};
+};
+ const get=id=>document.getElementById("activity-score-ties-"+id),pick=get("rule"),status=get("status"),list=get("rows");
+ function update(){
+   const mode=pick.value, teams=[{name:"乙",score:90,time:mode==="missing"?null:mode==="equal"?48:53},{name:"丙",score:86,time:39},{name:"甲",score:90,time:48}];
+   const {rows,skipped}=rank(teams,mode!=="none");
+   status.textContent=skipped?"同分組有隊伍缺時間，先保留並列，待裁判核對。":rows.some(r=>r.teams.length>1)?(mode==="none"?"沒有同分規則，同分隊伍並列。":"分數與用時都相同，保留並列。"):"按分數排名；只有同分才比較用時。";
+   list.replaceChildren(...rows.map(r=>{
+     const el=document.createElement("li");el.textContent="第 "+r.position+" 名"+(r.teams.length>1?"（並列）":"")+"："+r.teams.map(t=>t.name+"隊 "+t.score+" 分"+(mode==="none"?"":t.time===null?"／無時間":"／"+t.time+" 秒")).join("、");return el;
+   }));
+ }
+ pick.addEventListener("change",update);update();
 })();
 </script>
 </body>
