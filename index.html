@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-caption-cover-demo">活動字幕位置遮擋預覽</a></li>
         <li><a href="#activity-poster-bleed-demo">滿版海報裁切前底色校稿</a></li>
         <li><a href="#activity-group-waitlist-demo">活動團體候補遞補</a></li>
         <li><a href="#activity-pack-unit-demo">桌牌點交包裝單位換算</a></li>
@@ -1622,6 +1623,22 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-caption-cover-demo" aria-labelledby="activity-caption-cover-title">
+        <h2 id="activity-caption-cover-title">活動短片：字幕會不會蓋住集合地點？</h2>
+        <p>活動剪輯交付前，試放字幕，確認畫面上的集合地點仍可讀。這是虛構畫格，不上傳影片，也不判定整支影片的無障礙符合性。</p>
+        <label for="activity-caption-cover-frame">剪輯畫格</label>
+        <select id="activity-caption-cover-frame"><option value="lower">集合地點在下方</option><option value="upper">集合地點在上方</option><option value="both">上下都有必要資訊</option></select>
+        <label for="activity-caption-cover-placement">字幕位置</label>
+        <select id="activity-caption-cover-placement"><option value="lower">下方</option><option value="upper">上方</option><option value="middle">中間</option></select>
+        <div id="activity-caption-cover-canvas" aria-hidden="true" style="position:relative;max-width:420px;aspect-ratio:16/9;overflow:hidden;background:#edf2f5;color:#172b39;margin-block:1rem;border:1px solid currentColor">
+          <span id="activity-caption-cover-upper" style="position:absolute;top:12%;left:12%;right:12%;text-align:center;background:#d7f0f8">集合時間 14:20</span>
+          <span id="activity-caption-cover-lower" style="position:absolute;top:76%;left:12%;right:12%;text-align:center;background:#d7f0f8">集合地點：東門</span>
+          <span id="activity-caption-cover-overlay" style="position:absolute;left:8%;right:8%;text-align:center;background:#142336;color:#fff">請依畫面指引集合</span>
+        </div>
+        <p id="activity-caption-cover-status" role="status"></p>
+        <p><a href="https://www.w3.org/TR/WCAG22/#dfn-captions" rel="noopener">W3C：影片字幕不宜遮住重要畫面</a></p>
       </section>
 
       <section class="card section-block" id="activity-poster-bleed-demo" aria-labelledby="activity-poster-bleed-title">
@@ -10303,6 +10320,26 @@ const match=(source,venue,code)=>{
   pick.addEventListener("change",draw);
   get("reset").addEventListener("click",()=>{pick.value="edge";draw();});
   draw();
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+  const get=x=>document.getElementById("activity-caption-cover-"+x);
+  const frame=get("frame"), place=get("placement");
+  const boxes={upper:[12,24],middle:[44,56],lower:[76,88]};
+  function draw(){
+    const visible=frame.value==="both"?["upper","lower"]:[frame.value];
+    const [top,bottom]=boxes[place.value];
+    const obstacles=visible.filter(key=>top<boxes[key][1]&&bottom>boxes[key][0]);
+    const names={upper:"集合時間",lower:"集合地點"};
+    get("upper").hidden=!visible.includes("upper");
+    get("lower").hidden=!visible.includes("lower");
+    get("overlay").style.top=top+"%";
+    get("status").textContent=obstacles.length?"字幕蓋住「"+obstacles.map(k=>names[k]).join("、")+"」。換一個位置再看。":"目前字幕沒有蓋住畫格中的"+visible.map(k=>names[k]).join("和")+"。";
+  }
+  frame.addEventListener("change",draw);place.addEventListener("change",draw);draw();
 })();
 </script>
 </body>
