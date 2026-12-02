@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-flow-mix-demo">活動報到率的分組比較</a><small>先看兩天參加者組成</small></li>
         <li><a href="#activity-handbook-reading-order-demo">活動手冊雙欄讀序</a><small>先讀完條件，不交錯讀兩欄</small></li>
         <li><a href="#activity-av-drift-demo">活動錄影聲畫同步對點</a><small>兩處比較固定延遲或漂移</small></li>
         <li><a href="#activity-badge-glyph-demo">活動桌牌缺字與字型嵌入</a><small>畫面正常不代表送印已保留原字</small></li>
@@ -1619,6 +1620,23 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-flow-mix-demo" aria-labelledby="activity-flow-mix-title">
+        <h2 id="activity-flow-mix-title">活動報到方式：每組都進步，總完成率怎麼反而下降？</h2>
+        <p>比較舊流程 A 和新流程 B 的虛構報到結果。新手、回訪者原本完成率不同；兩天的參加者組成不一樣時，合計結果不能直接認定哪套流程較好。</p>
+        <label for="activity-flow-mix-pick">報到資料樣本</label>
+        <select class="field-input" id="activity-flow-mix-pick">
+          <option value="reversal">新流程的新手比例增加</option>
+          <option value="balanced">兩種流程的組成相同</option>
+          <option value="missing">新流程沒有回訪者紀錄</option>
+        </select>
+        <ul>
+          <li id="activity-flow-mix-newcomers"></li>
+          <li id="activity-flow-mix-returning"></li>
+          <li id="activity-flow-mix-total"></li>
+        </ul>
+        <p id="activity-flow-mix-status" role="status" aria-atomic="true"></p>
+        <p>本例的等權比較是示範「同樣比例」的算法，不是現場預測，也不能單憑這些比例宣稱因果。沒有真實參加者資料。</p>
+      </section>
       <section class="card section-block" id="activity-handbook-reading-order-demo" aria-labelledby="activity-handbook-reading-order-title">
         <h2 id="activity-handbook-reading-order-title">活動手冊兩欄排對了，逐行念出來也對嗎？</h2>
         <p>給活動參加者的虛構雙欄手冊，應先讀完左欄條件，再讀右欄做法。比較不同 PDF 匯出的模擬讀序。這不是實際 PDF 或讀屏軟體的檢查結果。</p>
@@ -10101,6 +10119,30 @@ const match=(source,venue,code)=>{
   const bad=expected.findIndex((i,j)=>read[j]!==i);
   if(bad>=0){out.textContent="第 "+(bad+1)+" 個讀出的是步驟 "+read[bad]+"，應先讀步驟 "+expected[bad]+"；不能先投卡再確認標記。";return;}
   out.textContent="四個步驟各出現一次，而且先完整讀左欄，再讀右欄。";
+ }
+ pick.addEventListener("change",draw);draw();
+})();
+</script>
+<script>
+(()=>{
+ const el=k=>document.getElementById("activity-flow-mix-"+k),pick=el("pick"),out=el("status"),newcomers=el("newcomers"),returning=el("returning"),total=el("total");
+ if(!pick||!out||!newcomers||!returning||!total)return;
+ const fixtures=new Map([["reversal",[[[2,10],[90,100]],[[30,100],[10,10]]]],["balanced",[[[2,10],[9,10]],[[3,10],[10,10]]]],["missing",[[[2,10],[9,10]],[[3,10],[0,0]]]]]);
+ const ratio=([n,d])=>d?n/d:null, fmt=v=>v===null?"無法計算":(v*100).toFixed(1)+"%";
+ const sum=rows=>rows.reduce(([n,d],[x,y])=>[n+x,d+y],[0,0]);
+ const row=([n,d])=>d?n+"/"+d+"（"+fmt(n/d)+"）":"無紀錄，不能當 0%";
+ function draw(){
+  const d=fixtures.get(pick.value);
+  if(!d){newcomers.textContent=returning.textContent=total.textContent="";out.textContent="沒有這組資料。";return;}
+  const [a,b]=d,rtA=ratio(sum(a)),rtB=ratio(sum(b));
+  newcomers.textContent="新手：A "+row(a[0])+"；B "+row(b[0])+"。";
+  returning.textContent="回訪：A "+row(a[1])+"；B "+row(b[1])+"。";
+  total.textContent="各自合計：A "+fmt(rtA)+"；B "+fmt(rtB)+"。";
+  if([...a,...b].some(r=>r[1]===0)){out.textContent="至少一組沒有比較資料，不做完整分組或等權判斷。";return;}
+  const equal=rows=>rows.reduce((s,r)=>s+ratio(r),0)/rows.length;
+  const better=b.every((v,i)=>ratio(v)>ratio(a[i]));
+  const front=better&&rtB<rtA?"兩組個別都變高，但合計反而變低，先查參加者組成。":"本例兩組及合計的比較方向一致。";
+  out.textContent=front+" 若新手與回訪各占一半：A "+fmt(equal(a))+"；B "+fmt(equal(b))+"。";
  }
  pick.addEventListener("change",draw);draw();
 })();
