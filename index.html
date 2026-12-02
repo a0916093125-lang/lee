@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li><a href="#activity-survey-branch-demo">活動問卷跳題：改成沒參加，會不會送出上一個答案？</a></li>
           <li><a href="#activity-package-deps-demo">活動簡報交件：檔案打包了，離線還播得出來嗎？</a></li>
           <li><a href="#activity-mono-mix-demo">活動播音：左右聲道各有聲，合成單聲道後怎麼不見了？</a></li>
             <li><a href="#activity-forced-color-demo">活動選單切到高對比時，按鈕邊界還看得到嗎？</a></li>
@@ -1595,6 +1596,14 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-survey-branch-demo" aria-labelledby="activity-survey-branch-title">
+        <h2 id="activity-survey-branch-title">活動問卷跳題：改成沒參加，會不會送出上一個答案？</h2>
+        <p>活動企劃發現：訪客先答「有參加」並給分，同一份問卷改成「沒參加」時，畫面藏起評分還不夠，送出摘要也不應帶上舊分數。使用固定虛構選項，這裡只產生本頁預覽，不傳送或保存。</p>
+        <div class="actions"><label for="activity-survey-branch-visit">有參加地圖導覽嗎？</label><select id="activity-survey-branch-visit" class="field-input"><option value="">請先選擇</option><option value="yes">有參加</option><option value="no">沒有參加</option></select></div>
+        <div id="activity-survey-branch-branch" hidden style="margin-bottom:.7em"><label for="activity-survey-branch-rate">你覺得導覽說明清楚嗎？</label> <select id="activity-survey-branch-rate" class="field-input" disabled><option value="">尚未選擇</option><option value="clear">清楚</option><option value="unclear">不清楚</option></select></div>
+        <div class="actions"><button type="button" id="activity-survey-branch-preview" disabled>預覽會送出的答案</button></div>
+        <p id="activity-survey-branch-status" role="status" aria-atomic="true">先回答是否參加。</p>
+      </section>
       <section class="card section-block" id="activity-package-deps-demo" aria-labelledby="activity-package-deps-title">
         <h2 id="activity-package-deps-title">活動簡報交件：檔案打包了，離線還播得出來嗎？</h2>
         <p>展務把簡報交給離線播放的另一台電腦。主頁有帶到，不代表主頁引用的影片、字幕和尾頁圖片都在。從虛構的簡報入口逐層核對打包清單；不開檔、不接收上傳，也不檢查檔案內容能否解碼。</p>
@@ -9320,6 +9329,29 @@ function advance(previous,event){
   }
   pick.addEventListener('change',render);
   render();
+})();
+</script>
+<script>
+(function(){
+  const get=s=>document.getElementById('activity-survey-branch-'+s);
+  const main=get('visit'), branch=get('branch'), rate=get('rate'), button=get('preview'), out=get('status');
+  if(!main||!branch||!rate||!button||!out)return;
+  const choices=new Map([['clear','清楚'],['unclear','不清楚']]);
+  function update(){
+    const attended=main.value==='yes';
+    if(!attended)rate.value='';
+    branch.hidden=!attended;
+    rate.disabled=!attended;
+    button.disabled=!(main.value==='no'||(attended&&choices.has(rate.value)));
+    out.textContent=main.value==='no'?'沒參加，不顯示也不保留評分。':attended?(button.disabled?'請回答參加者才會看到的題目。':'答案已變更，請重新預覽。'):'先回答是否參加。';
+  }
+  main.addEventListener('change',update);
+  rate.addEventListener('change',update);
+  button.addEventListener('click',()=>{
+    if(main.value==='no'){out.textContent='示範送出內容：有參加導覽？沒有。僅 1 個答案。';return;}
+    if(main.value==='yes'&&choices.has(rate.value))out.textContent='示範送出內容：有參加導覽？有。說明是否清楚？'+choices.get(rate.value)+'。共 2 個答案。';
+  });
+  update();
 })();
 </script>
 </body>
