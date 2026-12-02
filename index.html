@@ -4395,6 +4395,14 @@
                 </div>
               </div>
             </div>
+            <style>#demo-care-reminder[hidden],#demo-care-reminder-play[hidden]{display:none!important}</style>
+            <section id="demo-care-reminder" hidden aria-labelledby="demo-care-reminder-title" style="margin-top:14px;">
+              <h4 id="demo-care-reminder-title" style="margin:0 0 6px;">照護提醒（僅示範）</h4>
+              <p style="font-size:13px;">只在本分頁預覽。沒有手機通知，也不會提供用藥時段。</p>
+              <label style="display:flex; gap:8px; align-items:center; min-height:44px;"><input id="demo-care-reminder-optin" type="checkbox" style="width:20px; height:20px;">顯示這張票的提醒範例</label>
+              <button type="button" id="demo-care-reminder-play" class="btn-secondary" style="min-height:44px;" hidden>模擬提醒出現</button>
+              <p id="demo-care-reminder-result" role="status" aria-live="polite"></p>
+            </section>
             <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:14px;">
               <button type="button" class="btn-secondary" style="flex:1; min-height:42px; font-size:14px;" id="btn-print-ticket">列印預約憑證</button>
               <button type="button" class="btn-secondary" style="flex:1; min-height:42px; font-size:14px;" id="btn-copy-ticket">複製掛號資訊</button>
@@ -5655,7 +5663,8 @@
             !rec.nurseReady || rec.demoVisit !== 'finished' || rec.demoRx ||
             (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo)) return false;
         rec.demoRx = Object.freeze({ id: 'SAMPLE-RX-' + rec.room + '-' + rec.seqNo, visitId: rec.id,
-          stage: 'physician-confirmed', instruction: '虛構展示項目 A；沒有真實藥名、劑量或服用指示。' });
+          stage: 'physician-confirmed', instruction: '虛構展示項目 A；沒有真實藥名、劑量或服用指示。',
+          reminderCopy: '溫馨提醒：如果有實際用藥，請依醫師或藥師已確認的指示；這則示範不代表服藥時間。' });
         return true;
       }
       function demoPharmacyStatus(rec) {
@@ -5766,6 +5775,29 @@
         };
       }
 
+      function careReminderRecord(ticket) {
+        if (!ticket || (ticket.room !== 1 && ticket.room !== 2) || state.cancelledNumbers[ticket.room].has(ticket.ticketNo)) return null;
+        var rec = state.records.find(function (r) { return r.room === ticket.room && r.seqNo === ticket.ticketNo && r.eRxHash === ticket.verifyHash; });
+        return rec && rec.demoRx && rec.demoRx.visitId === rec.id && rec.demoRx.stage === 'dispensed' &&
+          typeof rec.demoRx.reminderCopy === 'string' && !!rec.demoRx.reminderCopy.trim() ? rec : null;
+      }
+      function renderCareReminder(ticket) {
+        var rec = careReminderRecord(ticket);
+        document.getElementById('demo-care-reminder').hidden = !rec;
+        document.getElementById('demo-care-reminder-optin').checked = !!(rec && rec.careReminderOptIn);
+        document.getElementById('demo-care-reminder-play').hidden = !(rec && rec.careReminderOptIn);
+        document.getElementById('demo-care-reminder-result').textContent = '';
+      }
+      document.getElementById('demo-care-reminder-optin').addEventListener('change', function (event) {
+        var rec = careReminderRecord(state.lastTicket);
+        if (rec) rec.careReminderOptIn = event.currentTarget.checked;
+        renderCareReminder(state.lastTicket);
+      });
+      document.getElementById('demo-care-reminder-play').addEventListener('click', function () {
+        var rec = careReminderRecord(state.lastTicket);
+        document.getElementById('demo-care-reminder-result').textContent = rec && rec.careReminderOptIn
+          ? '【畫面模擬，沒有傳送】' + rec.demoRx.reminderCopy : '';
+      });
       function renderBookingReceipt(ticket) {
         var room = ticket.room;
         var currentNo = room === 1 ? state.room1Current : state.room2Current;
@@ -5786,7 +5818,7 @@
             : visit.demoVisit === 'finished' ? '示範看診已結束，尚無示範處方。'
             : (visit.seqNo <= currentNo ? '櫃檯已確認報到，請看診間通知。' : '櫃檯已確認報到，已列入候診。'))
           : '目前診間看到 #' + currentNo + ' 號（尚差 ' + waitCount + ' 位，預估約 ' + (waitCount * 5) + ' 分鐘後看診），憑證方式：' + ticket.checkinMode;
-
+        renderCareReminder(ticket);
       }
 
       // Deduplicate successful submissions from either entrance to this form.
@@ -5893,6 +5925,7 @@
             state.cancelledNumbers[removed.room].add(removed.seqNo);
             if (state.lastTicket.room === removed.room && state.lastTicket.ticketNo === removed.seqNo) {
               document.getElementById('ticket-status-pill').textContent = '這張模擬號碼已取消';
+              renderCareReminder(state.lastTicket);
             }
             syncQueueReadouts();
             renderLookupResults(document.getElementById('lookup-query-input').value);
