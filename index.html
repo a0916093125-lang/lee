@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-print-density-demo">海報印刷像素密度</a><small>同一張圖放大後，先核對每英吋像素與比例</small></li>
         <li><a href="#activity-score-ties-demo">活動榜單同分排序</a><small>沒約定同分規則，不用登錄先後打破平手</small></li>
         <li><a href="#activity-relative-date-demo">轉貼公告日期解讀</a><small>沒有寄出日期時不猜「明天」是哪天</small></li>
         <li><a href="#activity-survey-uncertainty-demo">活動問卷未回覆範圍</a><small>答卷有九成同意，不能當作全場九成</small></li>
@@ -1607,6 +1608,15 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-print-density-demo" aria-labelledby="activity-print-density-title">
+        <h2 id="activity-print-density-title">活動海報送印：圖片放大後，每英吋還有多少像素？</h2>
+        <p>活動美編要把同一張 2400 × 1600 像素的圖放到不同印刷尺寸。以下 240 PPI 是虛構交件門檻，不是通用標準。先核對比例；比例不合時，不擅自假定如何裁切、留邊或拉伸。</p>
+        <div class="actions"><label for="activity-print-density-pick">虛構的印刷寬 × 高</label><select class="field-input" id="activity-print-density-pick">
+          <option value="small">8 × 5⅓ 英吋</option><option value="exact">10 × 6⅔ 英吋</option><option value="large">12 × 8 英吋</option><option value="crop">正方形 8 × 8 英吋</option>
+        </select></div>
+        <p id="activity-print-density-status" role="status" aria-atomic="true"></p>
+        <p>此處不讀取圖片、不送印，也不判定實物畫質。<a href="https://helpx.adobe.com/photoshop/desktop/crop-resize-transform/resize-adjust-resolution/printed-image-resolution.html">Adobe：印刷時的影像解析度</a></p>
+      </section>
       <section class="card section-block" id="activity-score-ties-demo" aria-labelledby="activity-score-ties-title">
         <h2 id="activity-score-ties-title">活動榜單：同分時，先登錄的隊伍排前面嗎？</h2>
         <p>遊戲裁判公布虛構活動榜單。以分數由高到低排名；若事先明定以用時打破同分，才可使用完整計時。沒有規則或同分組缺時間就先保留並列，不拿登錄順序或隊名決定名次。</p>
@@ -9686,6 +9696,24 @@ const rank=(entries,useTime)=>{
      const el=document.createElement("li");el.textContent="第 "+r.position+" 名"+(r.teams.length>1?"（並列）":"")+"："+r.teams.map(t=>t.name+"隊 "+t.score+" 分"+(mode==="none"?"":t.time===null?"／無時間":"／"+t.time+" 秒")).join("、");return el;
    }));
  }
+ pick.addEventListener("change",update);update();
+})();
+</script>
+<script>
+(()=>{
+const check=(pw,ph,iw,ih,min)=>{
+ if(![pw,ph,iw,ih,min].every(n=>Number.isFinite(n)&&n>0))return {type:"invalid"};
+ const p=iw*ph,q=ih*pw;
+ if(Math.abs(p-q) > Math.max(p,q)*1e-9)return {type:"fit"};
+ const value=Math.min(pw/iw,ph/ih);
+ return {type:value>=min?"ok":"low",value};
+};
+ const pick=document.getElementById("activity-print-density-pick"), status=document.getElementById("activity-print-density-status");
+ const sizes={small:[8,16/3],exact:[10,20/3],large:[12,8],crop:[8,8]};
+ const update=()=>{
+   const size=sizes[pick.value], r=size?check(2400,1600,...size,240):{type:"invalid"};
+   status.textContent=r.type==="fit"?"比例不合。先決定裁切或留邊，不用任意單邊 PPI 判定通過。":r.type==="invalid"?"尚無可核對的尺寸。":r.value.toFixed(0)+" PPI；"+(r.type==="ok"?"達到本例的 240 PPI 門檻。":"未達本例的 240 PPI 門檻，請縮小印刷尺寸或取得更多原始像素。");
+ };
  pick.addEventListener("change",update);update();
 })();
 </script>
