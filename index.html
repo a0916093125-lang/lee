@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-map-legend-demo">黑白地圖圖例辨識</a><small>不用顏色也能分辨入口與服務桌</small></li>
         <li><a href="#activity-print-density-demo">海報印刷像素密度</a><small>同一張圖放大後，先核對每英吋像素與比例</small></li>
         <li><a href="#activity-score-ties-demo">活動榜單同分排序</a><small>沒約定同分規則，不用登錄先後打破平手</small></li>
         <li><a href="#activity-relative-date-demo">轉貼公告日期解讀</a><small>沒有寄出日期時不猜「明天」是哪天</small></li>
@@ -1608,6 +1609,19 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-map-legend-demo" aria-labelledby="activity-map-legend-title">
+        <h2 id="activity-map-legend-title">活動地圖圖例：印成黑白後，還能分辨入口和服務桌嗎？</h2>
+        <p>場務把同一份虛構場館圖交給彩色螢幕和黑白印表機。兩個位置原先都用圓點，只靠顏色區分。模擬兩色印成同一灰階，試試加入形狀和短標籤能否保留資訊。不是實際印表機色彩測試。</p>
+        <div class="actions">
+          <label for="activity-map-legend-gray"><input id="activity-map-legend-gray" type="checkbox"> 模擬黑白印出同一灰階</label>
+          <label for="activity-map-legend-redundant"><input id="activity-map-legend-redundant" type="checkbox"> 加入形狀與名稱縮寫</label>
+        </div>
+        <ul id="activity-map-legend-points" aria-label="從左到右的地圖位置（固定樣本）" style="display:flex; flex-wrap:wrap; gap:1.5rem; padding-inline-start:1.75rem;">
+          <li><span aria-hidden="true" id="activity-map-legend-a" style="font-size:1.4rem;color:#9d3245">●</span> 左側 <span id="activity-map-legend-a-text"></span></li>
+          <li><span aria-hidden="true" id="activity-map-legend-b" style="font-size:1.4rem;color:#006a73">●</span> 右側 <span id="activity-map-legend-b-text"></span></li>
+        </ul>
+        <p id="activity-map-legend-status" role="status" aria-atomic="true"></p>
+      </section>
       <section class="card section-block" id="activity-print-density-demo" aria-labelledby="activity-print-density-title">
         <h2 id="activity-print-density-title">活動海報送印：圖片放大後，每英吋還有多少像素？</h2>
         <p>活動美編要把同一張 2400 × 1600 像素的圖放到不同印刷尺寸。以下 240 PPI 是虛構交件門檻，不是通用標準。先核對比例；比例不合時，不擅自假定如何裁切、留邊或拉伸。</p>
@@ -9715,6 +9729,24 @@ const check=(pw,ph,iw,ih,min)=>{
    status.textContent=r.type==="fit"?"比例不合。先決定裁切或留邊，不用任意單邊 PPI 判定通過。":r.type==="invalid"?"尚無可核對的尺寸。":r.value.toFixed(0)+" PPI；"+(r.type==="ok"?"達到本例的 240 PPI 門檻。":"未達本例的 240 PPI 門檻，請縮小印刷尺寸或取得更多原始像素。");
  };
  pick.addEventListener("change",update);update();
+})();
+</script>
+<script>
+(()=>{
+const view=(gray,redundant)=>({
+ colors:gray?["#595959","#595959"]:["#9d3245","#006a73"],
+ shapes:redundant?["●","■"]:["●","●"],
+ labels:redundant?["入（入口）","服（服務桌）"]:["",""],
+ status:redundant?"即使顏色消失，左側圓形與『入』是入口，右側方形與『服』是服務桌。":gray?"無法區分：兩個符號都變成灰色圓點，沒有其他辨識資訊。":"彩色傳達兩個位置的差別，但只靠顏色。"
+});
+ const at=id=>document.getElementById("activity-map-legend-"+id);
+ const gray=at("gray"), redundant=at("redundant");
+ const refresh=()=>{
+   const v=view(gray.checked,redundant.checked);
+   ["a","b"].forEach((id,i)=>{at(id).style.color=v.colors[i];at(id).textContent=v.shapes[i];at(id+"-text").textContent=v.labels[i];});
+   at("status").textContent=v.status;
+ };
+ gray.addEventListener("change",refresh);redundant.addEventListener("change",refresh);refresh();
 })();
 </script>
 </body>
