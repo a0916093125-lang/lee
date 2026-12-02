@@ -4280,6 +4280,7 @@
             </div>
             <p id="calendar-demo-status" role="status">請選一個演練日期。</p>
           </details>
+          <p id="demo-ai-referral" hidden>你從示範 AI 推薦連結進來。請在這裡選日期與時段並確認；推薦連結不會保留名額，也不是掛號憑證。</p>
           <p id="demo-booking-hold" role="status">一診晚診：開放示範取號。</p>
           <form id="smart-booking-form" autocomplete="off">
             <p>此表單只能使用下方預填的虛構資料，不會建立真實掛號。</p>
@@ -5309,6 +5310,17 @@
         }
       }
 
+      function bookingRoute(hash, params) {
+        if (hash !== '#view-booking') return { open: false, ai: false };
+        var from = params.getAll('from');
+        return { open: true, ai: from.length === 1 && from[0] === 'ai' };
+      }
+      var entryRoute = bookingRoute(window.location.hash, new URLSearchParams(window.location.search));
+      if (entryRoute.open) {
+        switchView('view-booking');
+        document.getElementById('demo-ai-referral').hidden = !entryRoute.ai;
+      }
+
       var navTabs = document.querySelectorAll('[data-view-target]');
       for (var t = 0; t < navTabs.length; t++) {
         navTabs[t].addEventListener('click', function () {
@@ -5706,7 +5718,7 @@
           reason: document.getElementById('book-reason-input').value,
           checkinMode: document.getElementById('book-visit-type').value,
           allergyNote: document.getElementById('book-allergy-note').value.trim(),
-          source: '官網智慧預約系統'
+          source: entryRoute.ai ? 'AI 推薦導流（示範）' : '官網智慧預約系統'
         });
         if (!res.ok) { showToast('一診示範晚診已暫停新取號，請選其他示範時段。'); return; }
         showToast('掛號成功！配發' + (res.room === 1 ? '一診' : '二診') + ' #' + res.assignedNo + ' 號（本頁模擬，非真實掛號）');
