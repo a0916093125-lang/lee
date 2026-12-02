@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動 櫃檯 跳號 叫號 未到 發券 複查"><a href="#event-queue-gap-demo">活動櫃檯跳號與叫號紀錄核對</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 主持 發音 讀音 注音 小抄 節目"><a href="#event-host-pronunciation-demo">活動主持稿的指定讀音小抄</a></li>
         <li data-exercise-roles="desk visit" data-exercise-tags="活動 回收 場館 剩食 紙類 餐盒 分流"><a href="#event-sorting-station-demo">活動回收站按現場規則分流</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 文件 黑條 遮字 文字 移除 副本"><a href="#event-document-mask-demo">活動文件遮字與文字移除驗收</a></li>
@@ -1650,6 +1651,15 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="event-queue-gap-demo" aria-labelledby="event-queue-gap-demo-title">
+        <h2 id="event-queue-gap-demo-title">活動櫃檯跳到 28 號，27 號真的沒被叫到嗎？</h2>
+        <p>收班人員用發券與叫號紀錄核對缺號。不同櫃檯的紀錄不能混用；尚未收到完整紀錄時不判成漏叫。只用虛構活動號碼，不控制現場叫號。</p>
+        <p><label for="event-queue-gap-demo-case">第 27 號紀錄範例</label> <select id="event-queue-gap-demo-case"><option value="gap">本桌有發券，完整紀錄沒有叫過</option><option value="cancel">本桌在叫號前已撤銷</option><option value="absent">本桌曾叫號，持券人未到</option><option value="partial">叫號紀錄尚未收齊</option><option value="other">只有另一桌有叫到 27 號</option><option value="unused">本桌 27 號未發券</option></select></p>
+        <p id="event-queue-gap-demo-evidence"></p>
+        <p id="event-queue-gap-demo-status" role="status" aria-atomic="true"></p>
+        <button type="button" id="event-queue-gap-demo-reset">重設跳號核對</button>
       </section>
 
       <section class="card section-block" id="event-host-pronunciation-demo" aria-labelledby="event-host-pronunciation-demo-title">
@@ -11312,6 +11322,30 @@ const match=(source,venue,code)=>{
   }
   ['case','host'].forEach(k=>el(k).addEventListener('change',render));
   el('reset').addEventListener('click',()=>{el('case').value='confirmed';el('host').checked=true;render();});
+  render();
+})();
+</script>
+<script>
+(() => {
+  const el=k=>document.getElementById('event-queue-gap-demo-'+k);
+  const logs={gap:[true,true,[]],cancel:[true,true,[['A','cancel']]],absent:[true,true,[['A','called'],['A','absent']]],partial:[true,false,[]],other:[true,true,[['B','called']]],unused:[false,true,[]]};
+  function check(issued,complete,events){
+    const same=events.filter(([desk])=>desk==='A').map(([,event])=>event);
+    if(!issued)return '本桌未發券，不列漏叫。';
+    if(same.includes('called'))return same.includes('absent')?'有叫號紀錄，標為未到，不列漏叫。':'有叫號紀錄，不列漏叫。';
+    if(!complete)return '叫號紀錄未收齊，請先釐清，不能判定。';
+    if(same.includes('cancel'))return '已在叫號前撤銷，不列漏叫。';
+    return '本桌已發券，完整紀錄未找到叫號；列入人工複查。';
+  }
+  function render(){
+    const entry=logs[el('case').value];if(!entry)return;
+    const [issued,complete,events]=entry;
+    const words={cancel:'撤銷',called:'叫號',absent:'未到'};
+    el('evidence').textContent='A 桌發券：'+(issued?'有':'無')+'。叫號紀錄：'+(complete?'完整':'不完整')+'。第 27 號事件：'+(events.map(([desk,event])=>desk+' 桌 '+words[event]).join('、')||'無')+'。';
+    el('status').textContent=check(...entry);
+  }
+  el('case').addEventListener('change',render);
+  el('reset').addEventListener('click',()=>{el('case').value='gap';render();});
   render();
 })();
 </script>
