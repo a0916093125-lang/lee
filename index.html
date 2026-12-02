@@ -6734,14 +6734,15 @@
   function render(){
     var words=normalize(term.value).split(/\s+/).filter(Boolean), count=0;
     items.forEach(function(item){
-      var corpus=normalize(item.textContent+" "+item.dataset.exerciseTags);
-      var matches=(!role.value||item.dataset.exerciseRoles.split(" ").includes(role.value))&&words.every(function(word){return corpus.includes(word);});
+      var corpus=normalize(item.textContent+" "+(item.dataset.exerciseTags||""));
+      var matches=(!role.value||(item.dataset.exerciseRoles||"").split(/\s+/).some(function(value){return (value==="visitor"?"visit":value)===role.value;}))&&words.every(function(word){return corpus.includes(word);});
       item.hidden=!matches;if(matches)count++;
     });
     total.textContent=count?count+" 個首頁示範流程。":"找不到符合的流程，試試清除角色或換關鍵字。";
   }
   role.addEventListener("change",render);term.addEventListener("input",render);
   document.getElementById("exercise-clear").addEventListener("click",function(){role.value="";term.value="";render();term.focus();});
+  render();
 }());
 </script>
 <script>
