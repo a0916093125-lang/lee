@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動 物資 點交 頁尾 小計 累計 清冊"><a href="#activity-page-totals-demo">活動點交表每頁小計與累計</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 報到 名牌 同名 暱稱 名單"><a href="#activity-badge-same-name-demo">活動名牌同名核對</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 耗材 貼紙 到期日 領用 庫存"><a href="#activity-stock-expiry-demo">活動貼紙按到期日領用</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動影片 交件 片尾 署名 素材 圖卡"><a href="#activity-credit-preview-demo">活動影片片尾署名核對</a></li>
@@ -1636,6 +1637,20 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-page-totals-demo" aria-labelledby="activity-page-totals-demo-title">
+        <h2 id="activity-page-totals-demo-title">兩張點交表的頁尾數字，可以直接加嗎？</h2>
+        <p>場務要核對兩頁虛構物資清單。第 1 頁明細共 12 件，第 2 頁明細共 8 件。若第 2 頁寫的是累計，就不能再加第 1 頁。</p>
+        <p><label for="activity-page-totals-demo-mode">點交表版本</label>
+          <select id="activity-page-totals-demo-mode">
+            <option value="subtotal">每頁寫本頁小計：12、8</option>
+            <option value="running">每頁寫截至本頁累計：12、20</option>
+            <option value="mixed">第 1 頁小計 12；第 2 頁累計 20</option>
+            <option value="unknown">第 2 頁只寫 20，未註明</option>
+            <option value="mismatch">第 2 頁寫累計 19</option>
+          </select></p>
+        <p role="status" id="activity-page-totals-demo-result"></p>
+        <p>只演練紙本核對；不更改實際物資清冊。</p>
+      </section>
       <section class="card section-block" id="activity-badge-same-name-demo" aria-labelledby="activity-badge-same-name-demo-title">
         <h2 id="activity-badge-same-name-demo-title">兩張活動名牌同名，櫃檯該拿哪一張？</h2>
         <p>兩筆虛構報名都使用暱稱「小松」。只靠暱稱不能發名牌，先核對對方出示的報到代碼。此處只顯示練習用名牌編號，不列聯絡資料。</p>
@@ -10757,6 +10772,26 @@ const match=(source,venue,code)=>{
     el.textContent=rows.some(function(r){return r[1]===x[1];})?"代碼存在，但和暱稱不符。先不選名牌。":"清單沒有這個代碼。先不選名牌。";
   }
   q.addEventListener("change",render);render();
+}());
+</script>
+<script>
+(function(){
+ "use strict";
+ var ctl=document.getElementById("activity-page-totals-demo-mode"), result=document.getElementById("activity-page-totals-demo-result");
+ var options={subtotal:[["subtotal",12],["subtotal",8]],running:[["running",12],["running",20]],mixed:[["subtotal",12],["running",20]],unknown:[["subtotal",12],["",20]],mismatch:[["subtotal",12],["running",19]]};
+ var actual=[12,8];
+ function render(){
+   if(!Object.prototype.hasOwnProperty.call(options,ctl.value)){result.textContent="請選擇點交表版本。";return;}
+   var data=options[ctl.value], sum=0;
+   for(var i=0;i<data.length;i++){
+      var type=data[i][0], printed=data[i][1];sum+=actual[i];
+      if(!type){result.textContent="第 "+(i+1)+" 頁未標明小計或累計，先不要確認總數。";return;}
+      var expect=type==="running"?sum:actual[i];
+      if(printed!==expect){result.textContent="第 "+(i+1)+" 頁與明細不合：表上 "+printed+" 件，依明細應為 "+expect+" 件。先查明差異。";return;}
+   }
+   result.textContent="核對通過，兩頁共有 "+sum+" 件。"+(data[1][0]==="running"?"第 2 頁的 20 已含第 1 頁，不能再加 12。":"兩個本頁小計 12 和 8 可以相加。");
+ }
+ ctl.addEventListener("change",render);render();
 }());
 </script>
 </body>
