@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動 名牌 印刷 等距 抽樣 抽查"><a href="#activity-sample-offset-demo">活動名牌等距抽查盲點</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 看板 版面 換行 門牌 窄版"><a href="#activity-sign-break-demo">活動看板門牌換行預覽</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 物資 點交 頁尾 小計 累計 清冊"><a href="#activity-page-totals-demo">活動點交表每頁小計與累計</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 報到 名牌 同名 暱稱 名單"><a href="#activity-badge-same-name-demo">活動名牌同名核對</a></li>
@@ -1638,6 +1639,17 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-sample-offset-demo" aria-labelledby="activity-sample-offset-demo-title">
+        <h2 id="activity-sample-offset-demo-title">每三張抽一張，會不會一直漏掉同一個位置？</h2>
+        <p>活動名牌印了四頁，每頁三張。試著用同樣的抽樣數，換個起點，或讓每頁檢查的位置輪替。所有名牌和缺漏都是事先設定的虛構樣本。</p>
+        <p><label for="activity-sample-offset-demo-mode">名牌抽查方式</label>
+          <select id="activity-sample-offset-demo-mode">
+            <option value="first">每頁只查第 1 張</option><option value="last">每頁只查第 3 張</option><option value="rotate">每頁輪換檢查位置</option><option value="all">全部核對（作對照）</option>
+          </select></p>
+        <p role="status" id="activity-sample-offset-demo-status"></p>
+        <ol id="activity-sample-offset-demo-list" aria-label="已查看名牌"></ol>
+        <p>沒在抽查中找到缺漏，不代表整批無誤。<a href="https://www150.statcan.gc.ca/n1/edu/power-pouvoir/ch13/prob/5214899-eng.htm">參考：加拿大統計局的等距抽樣說明</a>。</p>
+      </section>
       <section class="card section-block" id="activity-sign-break-demo" aria-labelledby="activity-sign-break-demo-title">
         <h2 id="activity-sign-break-demo-title">活動看板換行後，門牌還是同一組嗎？</h2>
         <p>窄版看板上的「北棟 A-203」有獨立門牌。把 A- 和 203 拆到兩行，訪客可能以為是兩段指示。縮窄看板，再試把門牌當成完整一組。</p>
@@ -10829,6 +10841,25 @@ const match=(source,venue,code)=>{
  mode.addEventListener("change",show);
  if(typeof ResizeObserver==="function"){new ResizeObserver(measure).observe(panel);}
  show();
+}());
+</script>
+<script>
+(function(){
+ "use strict";
+ var get=function(k){return document.getElementById("activity-sample-offset-demo-"+k);};
+ var sel=get("mode"), list=get("list"), status=get("status");
+ function render(){
+  list.replaceChildren();
+  if(["first","last","rotate","all"].indexOf(sel.value)<0){status.textContent="請選擇名牌抽查方式。";return;}
+  var checked=0, missing=0;
+  for(var sheet=0;sheet<4;sheet++){
+   var viewed=sel.value==="all"?[1,2,3]:[sel.value==="first"?1:sel.value==="last"?3:sheet%3+1];
+   var out=viewed.map(function(slot){checked++; if(slot===3)missing++;return "第 "+slot+" 張（"+(slot===3?"少場次":"正常")+"）";});
+   var li=document.createElement("li");li.textContent="第 "+(sheet+1)+" 頁："+out.join("、");list.appendChild(li);
+  }
+  status.textContent="看了 "+checked+" 張，發現 "+missing+" 張少場次。"+(sel.value==="all"?"這是本樣本的全部結果。":"未查看的名牌不能判定。");
+ }
+ sel.addEventListener("change",render);render();
 }());
 </script>
 </body>
