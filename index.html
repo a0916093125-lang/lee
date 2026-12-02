@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-av-drift-demo">活動錄影聲畫同步對點</a><small>兩處比較固定延遲或漂移</small></li>
         <li><a href="#activity-badge-glyph-demo">活動桌牌缺字與字型嵌入</a><small>畫面正常不代表送印已保留原字</small></li>
         <li><a href="#activity-survey-reverse-demo">活動問卷反向題計分</a><small>先統一分數方向再平均</small></li>
         <li><a href="#activity-route-scale-demo">場圖比例尺與繞牆距離</a><small>不要把穿牆直線當走路距離</small></li>
@@ -1617,6 +1618,20 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-av-drift-demo" aria-labelledby="activity-av-drift-title">
+        <h2 id="activity-av-drift-title">活動錄影不同步：整條音軌移一下就好嗎？</h2>
+        <p>剪輯交件前比較片頭、片尾兩個同時能看見合板、也能聽見拍聲的點。每處都是「聽到的時間減畫面時間」；正值代表聲音晚到。本演練只有虛構時間，不播放或改寫任何影片。</p>
+        <div class="actions"><label for="activity-av-drift-pick">聲畫對點樣本</label><select class="field-input" id="activity-av-drift-pick">
+          <option value="fixed">片頭和片尾都晚 120 毫秒</option>
+          <option value="drift">片頭晚 40，片尾晚 190 毫秒</option>
+          <option value="early">兩處聲音都早 85 毫秒</option>
+          <option value="within">兩處都在本演練的 20 毫秒內</option>
+          <option value="missing">只有片頭比對點</option>
+        </select></div>
+        <p id="activity-av-drift-points"></p>
+        <p id="activity-av-drift-status" role="status" aria-atomic="true"></p>
+        <p>20 毫秒是此演練的比較門檻，不是通用交件標準。實際修改前後都要重看中段與兩端，不用這個工具猜原始原因。</p>
+      </section>
       <section class="card section-block" id="activity-badge-glyph-demo" aria-labelledby="activity-badge-glyph-title">
         <h2 id="activity-badge-glyph-title">活動桌牌明明看得到，送印還會缺字嗎？</h2>
         <p>瀏覽器可能用替代字型畫出原字。送印前應檢查輸出字型是否含所需字形，不能只看自己的螢幕，也不能擅自把「𠮷」改成「吉」。</p>
@@ -10028,6 +10043,27 @@ const match=(source,venue,code)=>{
   if(entry.proof===true&&missing.every(c=>fallback.has(c)))out.textContent="本例已核對備用字型包含 "+names+" 且已嵌入；保留原字。";
   else if(entry.proof===false)out.textContent="畫面雖能顯示 "+names+"，但嵌入未確認，不當作可交印。";
   else out.textContent="主字型缺 "+names+"。先找含原字且允許嵌入的字型，不替換原字。";
+ }
+ pick.addEventListener("change",draw);draw();
+})();
+</script>
+<script>
+(()=>{
+ const el=k=>document.getElementById("activity-av-drift-"+k),pick=el("pick"),points=el("points"),out=el("status");
+ if(!pick||!points||!out)return;
+ const samples=new Map([["fixed",[[2000,2120],[62000,62120]]],["drift",[[2000,2040],[62000,62190]]],["early",[[2000,1915],[62000,61915]]],["within",[[2000,2009],[62000,61994]]],["missing",[[2000,2120],null]]]);
+ const describe=x=>x===null?"缺比對點":(x>0?"晚 "+x:x<0?"早 "+(-x):"相同 0")+" 毫秒";
+ function draw(){
+  const sample=samples.get(pick.value);
+  if(!sample){points.textContent="";out.textContent="沒有這組比對點。";return;}
+  const [head,tail]=sample.map(pair=>pair?pair[1]-pair[0]:null);
+  points.textContent="片頭："+describe(head)+"；片尾："+describe(tail)+"。";
+  const tol=20;
+  if(tail===null||head===null){out.textContent="至少要兩處才能區分固定偏移與漂移。先補另一處，不直接整軌位移。";return;}
+  if(Math.abs(head)<=tol&&Math.abs(tail)<=tol){out.textContent="兩處皆在樣本門檻內，先保持原音軌。";return;}
+  if(Math.abs(tail-head)>tol){out.textContent="兩處差距 "+Math.abs(tail-head)+" 毫秒。疑似逐段漂移，整軌一次平移不能同時對齊。";return;}
+  const offset=Math.round((head+tail)/2);
+  out.textContent="兩處偏差接近。此例可先試將聲音"+(offset>0?"提前 ":"延後 ")+Math.abs(offset)+" 毫秒，再檢查其他段落。";
  }
  pick.addEventListener("change",draw);draw();
 })();
