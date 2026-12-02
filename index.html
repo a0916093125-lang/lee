@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動 看板 版面 換行 門牌 窄版"><a href="#activity-sign-break-demo">活動看板門牌換行預覽</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 物資 點交 頁尾 小計 累計 清冊"><a href="#activity-page-totals-demo">活動點交表每頁小計與累計</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 報到 名牌 同名 暱稱 名單"><a href="#activity-badge-same-name-demo">活動名牌同名核對</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 耗材 貼紙 到期日 領用 庫存"><a href="#activity-stock-expiry-demo">活動貼紙按到期日領用</a></li>
@@ -1637,6 +1638,15 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-sign-break-demo" aria-labelledby="activity-sign-break-demo-title">
+        <h2 id="activity-sign-break-demo-title">活動看板換行後，門牌還是同一組嗎？</h2>
+        <p>窄版看板上的「北棟 A-203」有獨立門牌。把 A- 和 203 拆到兩行，訪客可能以為是兩段指示。縮窄看板，再試把門牌當成完整一組。</p>
+        <p><label for="activity-sign-break-demo-mode">看板排法</label>
+          <select id="activity-sign-break-demo-mode"><option value="narrow">窄版｜門牌可以拆開</option><option value="keep">窄版｜門牌保持一組</option><option value="wide">寬版｜門牌保持一組</option></select></p>
+        <p id="activity-sign-break-demo-panel" style="font:18px/1.65 monospace;max-width:100%;padding:.45em;border:1px solid currentColor"><span>北棟：</span><wbr><span id="activity-sign-break-demo-code"><span id="activity-sign-break-demo-left">A-</span><wbr><span id="activity-sign-break-demo-right">203</span></span></p>
+        <p id="activity-sign-break-demo-status" role="status"></p>
+        <p>虛構場館。分行以這個瀏覽器實際的版面為準，不用估算字數。</p>
+      </section>
       <section class="card section-block" id="activity-page-totals-demo" aria-labelledby="activity-page-totals-demo-title">
         <h2 id="activity-page-totals-demo-title">兩張點交表的頁尾數字，可以直接加嗎？</h2>
         <p>場務要核對兩頁虛構物資清單。第 1 頁明細共 12 件，第 2 頁明細共 8 件。若第 2 頁寫的是累計，就不能再加第 1 頁。</p>
@@ -10792,6 +10802,33 @@ const match=(source,venue,code)=>{
    result.textContent="核對通過，兩頁共有 "+sum+" 件。"+(data[1][0]==="running"?"第 2 頁的 20 已含第 1 頁，不能再加 12。":"兩個本頁小計 12 和 8 可以相加。");
  }
  ctl.addEventListener("change",render);render();
+}());
+</script>
+<script>
+(function(){
+ "use strict";
+ var get=function(k){return document.getElementById("activity-sign-break-demo-"+k);};
+ var mode=get("mode"), panel=get("panel"), code=get("code"), left=get("left"), right=get("right"), status=get("status");
+ function measure(){
+  if(!panel.getClientRects().length)return;
+  var L=left.getBoundingClientRect(), R=right.getBoundingClientRect();
+  var clipped=panel.scrollWidth>panel.clientWidth+1;
+  status.textContent=clipped?"看板太窄，完整門牌超出了框。請改用較寬版面。":Math.abs(L.top-R.top)>1?"門牌被拆成兩行：A- 和 203。":"門牌 A-203 保持在同一行。";
+ }
+ function show(){
+  var m=mode.value;
+  if(["narrow","keep","wide"].indexOf(m)<0){status.textContent="請選擇看板排法。";return;}
+  panel.style.width=m==="wide"?"15em":"5em";
+  panel.style.boxSizing="content-box";
+  panel.style.maxWidth="calc(100% - 1.2em)";
+  code.style.whiteSpace=m==="narrow"?"normal":"nowrap";
+  var mark=code.querySelector("wbr");
+  mark.hidden=m!=="narrow";
+  measure();
+ }
+ mode.addEventListener("change",show);
+ if(typeof ResizeObserver==="function"){new ResizeObserver(measure).observe(panel);}
+ show();
 }());
 </script>
 </body>
