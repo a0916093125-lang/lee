@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動 報到 名牌 同名 暱稱 名單"><a href="#activity-badge-same-name-demo">活動名牌同名核對</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 耗材 貼紙 到期日 領用 庫存"><a href="#activity-stock-expiry-demo">活動貼紙按到期日領用</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動影片 交件 片尾 署名 素材 圖卡"><a href="#activity-credit-preview-demo">活動影片片尾署名核對</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 座位 配位 櫃檯 報到 重複 衝突"><a href="#activity-seat-conflict-demo">兩桌同時配位衝突演練</a></li>
@@ -1635,6 +1636,21 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-badge-same-name-demo" aria-labelledby="activity-badge-same-name-demo-title">
+        <h2 id="activity-badge-same-name-demo-title">兩張活動名牌同名，櫃檯該拿哪一張？</h2>
+        <p>兩筆虛構報名都使用暱稱「小松」。只靠暱稱不能發名牌，先核對對方出示的報到代碼。此處只顯示練習用名牌編號，不列聯絡資料。</p>
+        <p>名單樣本：小松有兩張名牌，小竹只有一張。</p>
+        <p><label for="activity-badge-same-name-demo-sample">報到樣本</label>
+          <select id="activity-badge-same-name-demo-sample">
+            <option value="duplicate">小松｜沒帶代碼</option>
+            <option value="matched">小松｜代碼 P42</option>
+            <option value="different">小松｜代碼 P51（屬於另一個暱稱）</option>
+            <option value="unknown">小松｜代碼 P00（清單沒有）</option>
+            <option value="single">小竹｜沒帶代碼</option>
+          </select></p>
+        <p role="status" id="activity-badge-same-name-demo-result"></p>
+        <p>只演練核對，不發名牌、不收個資或改動登記。</p>
+      </section>
       <section class="card section-block" id="activity-stock-expiry-demo" aria-labelledby="activity-stock-expiry-demo-title">
         <h2 id="activity-stock-expiry-demo-title">活動貼紙要領哪一批？先用到期日近的</h2>
         <p>虛構倉庫要替週末活動領標籤貼紙。採用本活動的規則：未到期且有日期的先領，依到期日算，不依到貨先後；日期不明先留待確認。</p>
@@ -10722,6 +10738,25 @@ const match=(source,venue,code)=>{
   status.textContent=need?"可領 "+(ask-need)+" 卷，還缺 "+need+" 卷。":"可領足 "+ask+" 卷。";
  }
  qty.addEventListener("change",render);render();
+}());
+</script>
+<script>
+(function(){
+  "use strict";
+  var q=document.getElementById("activity-badge-same-name-demo-sample"), el=document.getElementById("activity-badge-same-name-demo-result");
+  var rows=[["小松","P18","B12"],["小松","P42","B37"],["小竹","P51","B52"]];
+  var cases={duplicate:["小松",""],matched:["小松","P42"],different:["小松","P51"],unknown:["小松","P00"],single:["小竹",""]};
+  function render(){
+    if(!Object.prototype.hasOwnProperty.call(cases,q.value)){el.textContent="請選擇報到樣本。";return;}
+    var x=cases[q.value], valid=rows.filter(function(r){return r[0]===x[0]&&r[1]===x[1];});
+    if(!x[1]){
+      var count=rows.filter(function(r){return r[0]===x[0];}).length;
+      el.textContent=count+" 筆同暱稱；沒有報到代碼，先不選名牌。";return;
+    }
+    if(valid.length===1){el.textContent="暱稱和代碼相符，應選名牌 "+valid[0][2]+"。";return;}
+    el.textContent=rows.some(function(r){return r[1]===x[1];})?"代碼存在，但和暱稱不符。先不選名牌。":"清單沒有這個代碼。先不選名牌。";
+  }
+  q.addEventListener("change",render);render();
 }());
 </script>
 </body>
