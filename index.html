@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-row-sort-demo">活動清冊單欄錯排序</a></li>
         <li><a href="#activity-handbook-footnote-demo">活動手冊註腳返回原段落</a></li>
         <li><a href="#activity-guest-return-demo">遠端講者直播音路預覽</a></li>
         <li><a href="#activity-signage-cycle-demo">活動輪播看板最久等候</a></li>
@@ -1626,6 +1627,24 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-row-sort-demo" aria-labelledby="activity-row-sort-title">
+        <h2 id="activity-row-sort-title">整理活動清冊：只排序時間欄，會把哪幾列配錯？</h2>
+        <p>活動助理想讓早到的攤位排前面。試試只排時間與整列一起排的差異；核對時，以攤位編號找回原單。所有紀錄皆為虛構。</p>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+          <button id="activity-row-sort-column" type="button">只排序時間欄</button>
+          <button id="activity-row-sort-whole" type="button">依時間排序整列</button>
+          <button id="activity-row-sort-reset" type="button">還原原始清冊</button>
+        </div>
+        <div style="overflow:auto">
+          <table>
+            <caption>送交的活動清冊</caption>
+            <thead><tr><th scope="col">攤位</th><th scope="col">到場</th><th scope="col">與原單核對</th></tr></thead>
+            <tbody id="activity-row-sort-rows"></tbody>
+          </table>
+        </div>
+        <p id="activity-row-sort-status" role="status"></p>
       </section>
 
       <section class="card section-block" id="activity-handbook-footnote-demo" aria-labelledby="activity-handbook-footnote-title">
@@ -10446,6 +10465,34 @@ const match=(source,venue,code)=>{
     status.textContent=origin===item?"已回到「"+ids[last]+"」。":"已回到手冊標題。";
     last="";
   });
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+  const get=x=>document.getElementById("activity-row-sort-"+x);
+  const original=[{id:"A04",time:"10:20"},{id:"B03",time:"09:40"},{id:"C01",time:"10:00"},{id:"D02",time:"10:20"}];
+  const source=new Map(original.map(r=>[r.id,r.time]));
+  function draw(mode){
+    const sorted=original.slice().sort((a,b)=>a.time<b.time?-1:a.time>b.time?1:0);
+    const rows=mode==="column"?original.map((x,i)=>({id:x.id,time:sorted[i].time})):mode==="whole"?sorted:original;
+    let wrong=0;
+    get("rows").replaceChildren(...rows.map(row=>{
+      const expected=source.get(row.id), match=expected===row.time;
+      if(!match)wrong++;
+      const tr=document.createElement("tr");
+      for(const value of [row.id,row.time,match?"相符":"配錯；原單 "+expected]){
+        const td=document.createElement("td");td.textContent=value;tr.append(td);
+      }
+      return tr;
+    }));
+    get("status").textContent=(mode==="column"?"只排序時間欄：":mode==="whole"?"整列排序：":"原始清冊：")+(wrong?"有 "+wrong+" 列和原單不符，即使時間看起來已排好，也不要用這份清冊。":"四列都與原單相符。");
+  }
+  get("column").addEventListener("click",()=>draw("column"));
+  get("whole").addEventListener("click",()=>draw("whole"));
+  get("reset").addEventListener("click",()=>draw("original"));
+  draw("original");
 })();
 </script>
 </body>
