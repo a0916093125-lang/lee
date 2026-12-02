@@ -4715,6 +4715,7 @@
               <option value="候診中">候診中</option>
               <option value="已報到・過號">已報到・過號</option>
               <option value="看診中">看診中</option>
+              <option value="示範看診結束">示範看診結束</option>
               <option value="已完診">已完診（已簽發電子處方箋）</option>
               <option value="慢箋追蹤">慢箋／睡眠追蹤名單</option>
             </select>
@@ -5625,6 +5626,30 @@
         return true;
       }
       var queueDeskLate = {};
+      var queueRecalledNow = {};
+      var queueFinishRecall = {};
+      function doctorCanStartAppointment(rec) {
+        if (!rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'arrived' || !rec.nurseReady || rec.demoVisit ||
+            (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo)) return false;
+        if (state.records.some(function (other) { return other.room === rec.room && other.demoVisit === 'in-room'; })) return false;
+        var current = rec.room === 1 ? state.room1Current : state.room2Current;
+        var recalled = queueRecalledNow[rec.room] ? queueRecalledNow[rec.room]() : null;
+        return rec.seqNo === (recalled === null ? current : recalled);
+      }
+      function doctorStepAppointment(rec, step) {
+        if (step === 'start' && doctorCanStartAppointment(rec)) {
+          rec.demoVisit = 'in-room';
+          rec.status = '看診中';
+          rec.examSummary = '醫師已接手同一張示範票，未建立診斷。';
+        } else if (step === 'finish' && rec && state.records.indexOf(rec) >= 0 && rec.demoVisit === 'in-room' &&
+                   !state.cancelledNumbers[rec.room].has(rec.seqNo)) {
+          if (queueFinishRecall[rec.room]) queueFinishRecall[rec.room](rec.seqNo);
+          rec.demoVisit = 'finished';
+          rec.status = '示範看診結束';
+          rec.examSummary = '示範看診已結束，未做診斷、未簽發處方。';
+        } else return false;
+        return true;
+      }
       function roomWaiting(room, through) {
         var current = room === 1 ? state.room1Current : state.room2Current;
         var last = through === undefined ? (room === 1 ? state.room1Total : state.room2Total) : through;
@@ -5732,6 +5757,8 @@
         document.getElementById('ticket-eta-summary').textContent =
           visit && visit.webArrival ? (visit.webArrival === 'reserved'
             ? '抵達後由櫃檯核對這張憑證，才會進入候診。'
+            : visit.demoVisit === 'in-room' ? '醫師已接手這張示範票。'
+            : visit.demoVisit === 'finished' ? '示範看診已結束，沒有處方。'
             : (visit.seqNo <= currentNo ? '櫃檯已確認報到，請看診間通知。' : '櫃檯已確認報到，已列入候診。'))
           : '目前診間看到 #' + currentNo + ' 號（尚差 ' + waitCount + ' 位，預估約 ' + (waitCount * 5) + ' 分鐘後看診），憑證方式：' + ticket.checkinMode;
 
@@ -6126,12 +6153,14 @@
         if (next === state.room1Current) { showToast('一診目前沒有可叫的下一號。'); return; }
         state.room1Current = next;
         syncQueueReadouts();
+        renderHisTable();
         showToast('一診已呼叫下一號：目前看診 #' + state.room1Current + ' 號');
       });
 
       document.getElementById('btn-room1-prev').addEventListener('click', function () {
         state.room1Current = nextQueueNumber(1, -1);
         syncQueueReadouts();
+        renderHisTable();
       });
 
       document.getElementById('btn-room2-next').addEventListener('click', function () {
@@ -6139,12 +6168,14 @@
         if (next === state.room2Current) { showToast('二診目前沒有可叫的下一號。'); return; }
         state.room2Current = next;
         syncQueueReadouts();
+        renderHisTable();
         showToast('二診已呼叫下一號：目前看診 #' + state.room2Current + ' 號');
       });
 
       document.getElementById('btn-room2-prev').addEventListener('click', function () {
         state.room2Current = nextQueueNumber(2, -1);
         syncQueueReadouts();
+        renderHisTable();
       });
 
       [1, 2].forEach(function (room) {
@@ -6173,13 +6204,15 @@
         recall.addEventListener("click", function () {
           render();
           if (!canRecall()) return;
-          active = pending.shift(); handled.add(active); render();
+          active = pending.shift(); handled.add(active); render(); renderHisTable();
         });
         ["next","prev"].forEach(function (key) {
           document.getElementById("btn-room" + room + "-" + key).addEventListener("click", function () {
-            active = null; render();
+            active = null; render(); renderHisTable();
           });
         });
+        queueRecalledNow[room] = function () { return active; };
+        queueFinishRecall[room] = function (no) { if (active === no) { active = null; render(); } };
         queueDeskLate[room] = function (no) {
           if (no >= current() || pending.indexOf(no) >= 0 || handled.has(no) || state.cancelledNumbers[room].has(no)) return;
           pending.push(no);
@@ -6303,8 +6336,28 @@
               var done = document.createElement('span');
               done.id = 'demo-nurse-ready-' + rec.id;
               done.tabIndex = -1;
-              done.textContent = '已交接給醫師，尚未看診';
+              done.textContent = rec.demoVisit === 'finished' ? '示範看診已結束・未開藥' :
+                rec.demoVisit === 'in-room' ? '醫師已接手' : '已交接給醫師，尚未看診';
               actions.appendChild(done);
+              var nextVisit = rec.demoVisit === 'in-room' ? 'finish' : doctorCanStartAppointment(rec) ? 'start' : '';
+              if (nextVisit) {
+                var physician = document.createElement('button');
+                physician.type = 'button';
+                physician.className = 'btn-secondary';
+                physician.style.cssText = 'min-height:44px; display:block; margin-top:6px;';
+                physician.textContent = nextVisit === 'start' ? '醫師接手' : '結束示範看診';
+                physician.setAttribute('aria-label', physician.textContent + '：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
+                physician.addEventListener('click', function () {
+                  if (!doctorStepAppointment(rec,nextVisit)) return;
+                  if (state.lastTicket.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
+                  renderLookupResults(document.getElementById('lookup-query-input').value);
+                  renderHisTable();
+                  var result = document.getElementById('demo-nurse-ready-' + rec.id);
+                  if (result) result.focus();
+                  showToast(nextVisit === 'start' ? '醫師已接手示範號碼 #' + rec.seqNo : '#' + rec.seqNo + ' 示範看診結束，未開藥。');
+                });
+                actions.appendChild(physician);
+              }
             }
             tr.appendChild(actions);
             tbody.appendChild(tr);
