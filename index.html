@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-relative-date-demo">轉貼公告日期解讀</a><small>沒有寄出日期時不猜「明天」是哪天</small></li>
         <li><a href="#activity-survey-uncertainty-demo">活動問卷未回覆範圍</a><small>答卷有九成同意，不能當作全場九成</small></li>
         <li><a href="#activity-speaking-clock-demo">活動講者倒數與暫停</a><small>區分牆上時間和登台發言時間</small></li>
         <li><a href="#activity-kit-second-check-demo">活動器材借出清單雙人複核</a><small>核對的人和清單版本都要對</small></li>
@@ -1605,6 +1606,18 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-relative-date-demo" aria-labelledby="activity-relative-date-title">
+        <h2 id="activity-relative-date-title">活動轉貼公告：截圖裡的「明天」是哪一天？</h2>
+        <p>服務桌收到轉貼的虛構集合公告。先用原始寄出日理解「明天」，不能拿收到轉貼的日期重新算。絕對日期可以直接轉述；缺少原寄出日就先查原公告，不猜日期。所有日期依台灣當地日曆。</p>
+        <div class="actions"><label for="activity-relative-date-pick">轉貼的公告範例</label><select class="field-input" id="activity-relative-date-pick">
+          <option value="original">有原文日期：12/31 說明天</option>
+          <option value="forwarded">隔天轉貼：12/31 說明天，1/1 才收到</option>
+          <option value="no-origin">只有截圖：1/1 收到，原寄出日不明</option>
+          <option value="absolute">原日期不明，但寫了 2031/01/01</option>
+        </select></div>
+        <p id="activity-relative-date-source"></p>
+        <p id="activity-relative-date-result" role="status" aria-atomic="true"></p>
+      </section>
       <section class="card section-block" id="activity-survey-uncertainty-demo" aria-labelledby="activity-survey-uncertainty-title">
         <h2 id="activity-survey-uncertainty-title">活動回饋：答卷有九成同意，代表全場九成嗎？</h2>
         <p>活動承辦想知道是否保留開場導覽。固定邀請 100 位虛構參與者回答「同意保留」或「不同意」。答卷的同意率與全體可能範圍分開看；沒有答卷，不能說同意率是零。</p>
@@ -9604,6 +9617,33 @@ function advance(previous,event){
    status.textContent="回覆 "+answered+"/"+n+"，未回覆 "+noAnswer+"｜"+observed+"｜"+overall;
  }
  pick.addEventListener("change",update);update();
+})();
+</script>
+<script>
+(()=>{
+const daysAfter=(ymd,n)=>{
+ const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd||"");
+ if(!match||!Number.isInteger(n))return null;
+ const [,y,m,d]=match.map(Number), date=new Date(Date.UTC(y,m-1,d));
+ if(date.getUTCFullYear()!==y||date.getUTCMonth()!==m-1||date.getUTCDate()!==d)return null;
+ date.setUTCDate(date.getUTCDate()+n);
+ return date.toISOString().slice(0,10).replaceAll("-","/");
+};
+const output=({original,explicit})=>explicit?daysAfter(explicit,0):original?daysAfter(original,1):null;
+ const get=key=>document.getElementById("activity-relative-date-"+key),pick=get("pick"),source=get("source"),result=get("result");
+ const samples={
+   original:{original:"2030-12-31",label:"原文 2030/12/31：「明天 14:00 在東廳集合。」"},
+   forwarded:{original:"2030-12-31",label:"2031/01/01 收到轉貼；原文 2030/12/31：「明天 14:00 在東廳集合。」"},
+   "no-origin":{label:"2031/01/01 收到截圖，未見原寄出日：「明天 14:00 在東廳集合。」"},
+   absolute:{explicit:"2031-01-01",label:"原寄出日不明：「2031/01/01 14:00 在東廳集合。」"}
+ };
+ function render(){
+   const item=samples[pick.value];
+   source.textContent=item?.label??"";
+   const date=item&&output(item);
+   result.textContent=date?"可轉述："+date+" 14:00，東廳集合。":"無法定日：先確認原公告日期，不以收到日期推算。";
+ }
+ pick.addEventListener("change",render);render();
 })();
 </script>
 </body>
