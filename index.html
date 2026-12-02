@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-poster-bleed-demo">滿版海報裁切前底色校稿</a></li>
         <li><a href="#activity-group-waitlist-demo">活動團體候補遞補</a></li>
         <li><a href="#activity-pack-unit-demo">桌牌點交包裝單位換算</a></li>
         <li><a href="#activity-box-stack-demo">活動文件盒上壓試算</a></li>
@@ -1621,6 +1622,17 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-poster-bleed-demo" aria-labelledby="activity-poster-bleed-title">
+        <h2 id="activity-poster-bleed-title">活動海報靠邊的底色，裁完會不會露白？</h2>
+        <p>滿版海報的底色要延伸到裁切線之外。這家虛構印刷廠要求四邊各延伸 3 mm；不只看輸出紙張大小，還要看實際底色延伸到哪裡。實際送印請用印刷廠給的規格。</p>
+        <label for="activity-poster-bleed-case">送印稿樣本</label>
+        <select id="activity-poster-bleed-case"><option value="edge">右邊底色只到裁切線</option><option value="page">原稿有延伸，匯出時裁掉</option><option value="pass">四邊都保留 3 mm</option><option value="unknown">不知道輸出檔保留多少</option></select>
+        <ul id="activity-poster-bleed-rows" aria-label="四邊延伸核對"></ul>
+        <p id="activity-poster-bleed-status" role="status"></p>
+        <p><a href="https://helpx.adobe.com/indesign/desktop/print/page-set-up-and-printer-marks/print-bleed-and-slug-areas.html" rel="noopener">Adobe：裁切線外的延伸區</a></p>
+        <button type="button" id="activity-poster-bleed-reset">重設海報校稿</button>
       </section>
 
       <section class="card section-block" id="activity-group-waitlist-demo" aria-labelledby="activity-group-waitlist-title">
@@ -10265,6 +10277,31 @@ const match=(source,venue,code)=>{
   rule.addEventListener("change",draw);
   seats.addEventListener("change",draw);
   get("reset").addEventListener("click",()=>{rule.value="strict";seats.value="1";draw();});
+  draw();
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+  const get=x=>document.getElementById("activity-poster-bleed-"+x);
+  const pick=get("case"), rows=get("rows"), status=get("status");
+  const demo={edge:[[3,0,3,3],[3,3,3,3]],page:[[3,3,3,3],[3,1,3,3]],pass:[[3,3,3,3],[3,3,3,3]],unknown:[[3,3,3,3],[3,null,3,3]]};
+  function draw(){
+    const [design,exported]=demo[pick.value], sides=["上","右","下","左"], bad=[], missing=[];
+    const entries=sides.map((side,i)=>{
+      const exp=exported[i], li=document.createElement("li");
+      const visible=exp===null?null:Math.min(exp,design[i]);
+      if(visible===null){missing.push(side);}
+      else if(visible<3){bad.push(side);}
+      li.textContent=side+"邊：原稿底色延伸 "+design[i]+" mm；"+(exp===null?"輸出範圍未知。":"輸出保留 "+exp+" mm；成品裁切線外實際有底色 "+visible+" mm。");
+      return li;
+    });
+    rows.replaceChildren(...entries);
+    status.textContent=(bad.length?bad.join("、")+"邊底色延伸不足。":"")+(missing.length?missing.join("、")+"邊輸出範圍未確認，不能判定通過。":bad.length?"":"此樣本四邊都保留至少 3 mm 底色。");
+  }
+  pick.addEventListener("change",draw);
+  get("reset").addEventListener("click",()=>{pick.value="edge";draw();});
   draw();
 })();
 </script>
