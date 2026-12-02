@@ -1339,6 +1339,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動 服務桌 等候 平均 達標 百分位 P90 最久"><a href="#activity-wait-tail-demo">活動服務桌：平均同樣等 5 分鐘，哪一組常有人等太久？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 直播 彩排 鏡像 翻轉 預覽 觀眾 紙卡"><a href="#activity-video-mirror-demo">活動直播彩排：自己看是鏡像，觀眾看到的也反了嗎？</a></li>
         <li data-exercise-roles="desk visit" data-exercise-tags="活動 行事曆 訂閱 匯入 改期 更新 副本"><a href="#activity-calendar-sync-demo">活動改時間：匯入過一次的行事曆會跟著更新嗎？</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 指示牌 字高 視距 放大 印刷 走廊 服務台"><a href="#activity-sign-view-demo">活動指示牌：搬到走廊另一頭，字要放多大？</a></li>
@@ -1580,6 +1581,13 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-wait-tail-demo" aria-labelledby="activity-wait-tail-title">
+        <h2 id="activity-wait-tail-title">活動服務桌：平均同樣等 5 分鐘，哪一組常有人等太久？</h2>
+        <p>比較兩批各 10 筆的虛構服務桌等待紀錄。先看平均，再看達標人數、最久等待及 P90（把 10 筆由短到長排列，取第 9 筆）。這不是實際服務時間承諾。</p>
+        <div class="actions"><label for="activity-wait-tail-goal">等待目標（含等於目標）</label><select id="activity-wait-tail-goal" class="field-input"><option value="6">6 分鐘內</option><option value="12">12 分鐘內</option><option value="17">17 分鐘內</option></select></div>
+        <div id="activity-wait-tail-results"></div>
+        <p id="activity-wait-tail-status" role="status"></p>
+      </section>
       <section class="card section-block" id="activity-video-mirror-demo" aria-labelledby="activity-video-mirror-title">
         <h2 id="activity-video-mirror-title">活動直播彩排：自己看是鏡像，觀眾看到的也反了嗎？</h2>
         <p>講者用紙卡顯示集合資訊。左右翻轉可能只套在自己看到的預覽，也可能套在送給觀眾的畫面。用這張虛構紙卡分開核對，不開相機、不錄影，也不開直播。</p>
@@ -9057,6 +9065,26 @@ function advance(previous,event){
     g('status').textContent='自己預覽：'+(self?'鏡像':'正常')+'；觀眾畫面：'+(out?'鏡像':'正常')+'。'+(out?'觀眾的紙卡文字與箭頭會反向；請關閉輸出翻轉，不必改自己的預覽。':'觀眾能正向看到「集合 A3 →」。');
   }
   ['selfset','outset'].forEach(k=>g(k).addEventListener('change',render));render();
+})();
+</script>
+<script>
+(() => {
+  const g=k=>document.getElementById('activity-wait-tail-'+k);
+  const samples=[['甲組',[5,5,5,5,5,5,5,5,5,5]],['乙組',[2,2,2,2,2,2,2,17,17,2]]];
+  function render(){
+    const goal=Number(g('goal').value);
+    const results=samples.map(([name,input])=>{
+      const sorted=[...input].sort((a,b)=>a-b), n=sorted.length;
+      const count=sorted.filter(x=>x<=goal).length;
+      const p=document.createElement('p');
+      p.textContent=name+'：平均 '+(sorted.reduce((a,b)=>a+b,0)/n)+' 分鐘；P90 '+sorted[Math.ceil(n*.9)-1]+' 分鐘；最久 '+sorted[n-1]+' 分鐘；'+count+'/'+n+' 筆在目標內。順序：'+sorted.join('、')+'。';
+      return {p,count};
+    });
+    g('results').replaceChildren(...results.map(x=>x.p));
+    const difference=results[0].count-results[1].count;
+    g('status').textContent=difference?'兩組平均相同，但乙組比甲組少 '+difference+' 筆在目標內。':'兩組在這個目標下達標筆數相同，乙組仍有人等了 17 分鐘。';
+  }
+  g('goal').addEventListener('change',render);render();
 })();
 </script>
 </body>
