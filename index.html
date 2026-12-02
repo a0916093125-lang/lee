@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動 信封 透明窗 郵寄 分送 對位 偏移"><a href="#event-envelope-window-demo">活動寄件信封的透明窗對位</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 紙本 回條 撕線 留存 印務 集合"><a href="#event-tearoff-info-demo">活動紙本回條撕下後的資訊檢查</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 場務 指示牌 反光 閱讀 入口 時段"><a href="#event-sign-glare-demo">活動指示牌的時段反光複查</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 櫃檯 跳號 叫號 未到 發券 複查"><a href="#event-queue-gap-demo">活動櫃檯跳號與叫號紀錄核對</a></li>
@@ -1653,6 +1654,15 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="event-envelope-window-demo" aria-labelledby="event-envelope-window-demo-title">
+        <h2 id="event-envelope-window-demo-title">活動信封裝好後，透明窗會露出整段分送代號嗎？</h2>
+        <p>寄件組先比對透明窗、代號和內部分送備註的位置。紙張可能上下滑動，不能只看紙張置中的時候。下列毫米數與代號全為虛構，不填地址、不寄信。</p>
+        <p><label for="event-envelope-window-demo-case">裝封對位範例</label> <select id="event-envelope-window-demo-case"><option value="ok">上下偏移都能讀到完整代號</option><option value="clip">紙滑動後，代號下緣被遮到</option><option value="note">代號沒問題，內部備註卻露出</option><option value="missing">尚未量到紙張能滑動多少</option></select></p>
+        <p id="event-envelope-window-demo-status" role="status" aria-atomic="true"></p>
+        <ul id="event-envelope-window-demo-rows"></ul>
+        <button type="button" id="event-envelope-window-demo-reset">重設透明窗對位</button>
       </section>
 
       <section class="card section-block" id="event-tearoff-info-demo" aria-labelledby="event-tearoff-info-demo-title">
@@ -11401,6 +11411,30 @@ const match=(source,venue,code)=>{
   }
   el('case').addEventListener('change',render);
   el('reset').addEventListener('click',()=>{el('case').value='bad';render();});
+  render();
+})();
+</script>
+<script>
+(() => {
+  const el=k=>document.getElementById('event-envelope-window-demo-'+k);
+  const windowTop=10, windowBottom=30;
+  const fixtures={ok:[[14,24],[33,37],2],clip:[[17,29],[36,40],2],note:[[13,21],[31,35],2],missing:[[14,24],[33,37],null]};
+  function render(){
+    const sample=fixtures[el('case').value];if(!sample)return;
+    const [code,note,shift]=sample;let rows=[];
+    if(shift===null){
+      el('status').textContent='只知道置中位置，不能判定所有裝封位置。';
+      rows=['待量：紙張上下最大偏移。'];
+    }else{
+      const clipped=code[0]-shift<windowTop||code[1]+shift>windowBottom;
+      const exposed=note[0]-shift<windowBottom&&note[1]+shift>windowTop;
+      rows=['分送代號：'+(clipped?'有偏移位置讀不完整':'所有指定偏移都完整'),'內部備註：'+(exposed?'有偏移位置可能露出':'指定偏移皆未露出')];
+      el('status').textContent=clipped||exposed?'這個版型先不要交付，調整後再抽查裝封成品。':'這個虛構版型的垂直範圍通過；實物仍需檢查左右位置及折法。';
+    }
+    el('rows').replaceChildren(...rows.map(x=>{const n=document.createElement('li');n.textContent=x;return n;}));
+  }
+  el('case').addEventListener('change',render);
+  el('reset').addEventListener('click',()=>{el('case').value='ok';render();});
   render();
 })();
 </script>
