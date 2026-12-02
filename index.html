@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li><a href="#activity-mono-mix-demo">活動播音：左右聲道各有聲，合成單聲道後怎麼不見了？</a></li>
             <li><a href="#activity-forced-color-demo">活動選單切到高對比時，按鈕邊界還看得到嗎？</a></li>
             <li><a href="#activity-bidi-label-demo">活動雙語指引：右到左的名稱，驚嘆號跑錯邊了嗎？</a></li>
             <li><a href="#activity-ordered-funnel-demo">活動流程報表：完成領取的四人，都照順序體驗了嗎？</a></li>
@@ -1593,6 +1594,20 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-mono-mix-demo" aria-labelledby="activity-mono-mix-title">
+        <h2 id="activity-mono-mix-title">活動播音：左右聲道各有聲，合成單聲道後怎麼不見了？</h2>
+        <p>場務把立體聲開場片交給單聲道播音系統前，可以先看左右聲道相加後剩多少。選一段虛構訊號，三列使用同一振幅刻度；中線表示零。此處只畫圖，不發聲、不讀取音檔或裝置。</p>
+        <div class="actions"><label for="activity-mono-mix-case">選一段試音訊號</label><select class="field-input" id="activity-mono-mix-case"><option value="aligned">左右完全相同</option><option value="opposite">左右完全相反</option><option value="left">只有左聲道</option><option value="partial">左右相反、右邊只有一半</option></select></div>
+        <figure style="margin:1rem 0">
+          <svg viewBox="0 0 360 159" aria-hidden="true" width="100%" style="display:block;max-width:34rem;background:#123146;border-radius:.6rem">
+            <path d="M85 27H342M85 79H342M85 131H342" stroke="#81a2b7" stroke-dasharray="4 4"/>
+            <g fill="#fff" font-size="14"><text x="8" y="31">左聲道</text><text x="8" y="83">右聲道</text><text x="8" y="135">合成後</text></g>
+            <polyline id="activity-mono-mix-l" fill="none" stroke="#7be9ff" stroke-width="2.5"/><polyline id="activity-mono-mix-r" fill="none" stroke="#7be9ff" stroke-width="2.5"/><polyline id="activity-mono-mix-m" fill="none" stroke="#ffe789" stroke-width="3"/>
+          </svg>
+          <figcaption id="activity-mono-mix-result" role="status" aria-atomic="true"></figcaption>
+        </figure>
+        <p>本例採左右振幅取平均，不是所有設備的接線方式。遇到明顯抵消，先回到原始音軌檢查，再用實際播音設備試聽。</p>
+      </section>
       <section class="card section-block" id="activity-forced-color-demo" aria-labelledby="activity-forced-color-title">
         <h2 id="activity-forced-color-title">活動選單切到高對比時，按鈕邊界還看得到嗎？</h2>
         <p>活動網頁編輯要讓訪客看得出哪塊可以按。兩個示範按鈕文字相同，甲用陰影畫邊界，乙用實線邊框。切換模擬模式看看陰影被拿掉時，哪些提示會留著。只影響此區，不改作業系統設定；按鈕不會發送資料。</p>
@@ -9238,6 +9253,28 @@ function advance(previous,event){
     status.textContent=fc&&fc.matches?'系統目前使用強制配色。請看乙的實線邊框。':root.dataset.preview==='sim'?'模擬結果：甲的陰影邊界消失，乙保留實線邊框。':'一般畫面：甲與乙都看得到邊界，但用的不是同一種做法。';
   };
   mode.addEventListener('change',draw);if(fc&&fc.addEventListener)fc.addEventListener('change',draw);draw();
+})();
+</script>
+<script>
+(function () {
+  const by = suffix => document.getElementById('activity-mono-mix-' + suffix);
+  const input = by('case'), result = by('result'), eL = by('l'), eR = by('r'), eM = by('m');
+  if (!input || !result || !eL || !eR || !eM) return;
+  const base = [0,.35,.65,.8,.65,.35,0,-.35,-.65,-.8,-.65,-.35,0,.35,.65,.8,.65,.35,0,-.35,-.65,-.8,-.65,-.35,0];
+  const factors = new Map([['aligned',1],['opposite',-1],['left',0],['partial',-.5]]);
+  const peak = data => Math.max(...data.map(Math.abs)).toFixed(2);
+  const draw = (element, data, y) => element.setAttribute('points', data.map((v, i) => (87+i*10.5) + ',' + (y-v*26).toFixed(2)).join(' '));
+  function render() {
+    if (!factors.has(input.value)) return;
+    const f = factors.get(input.value);
+    const right = base.map(v => v*f);
+    const mono = base.map((v,i) => (v+right[i])/2);
+    draw(eL,base,27); draw(eR,right,79); draw(eM,mono,131);
+    const message = f === -1 ? '左右都有訊號，但合成後完全抵消。' : f === 0 ? '只有左聲道有訊號，合成後仍有聲，峰值變成一半。' : f === 1 ? '左右一致，合成後的峰值不變。' : '左右強度不同，只抵消一部分，並未完全消失。';
+    result.textContent = '峰值（相對振幅）：左 ' + peak(base) + '、右 ' + peak(right) + '、合成 ' + peak(mono) + '。' + message;
+  }
+  input.addEventListener('change',render);
+  render();
 })();
 </script>
 </body>
