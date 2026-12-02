@@ -1346,7 +1346,8 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
-        <li data-exercise-roles="desk visit" data-exercise-tags="活動 場務 通道 抵達 捷徑 開門"><a href="#event-gate-wait-demo">活動通道開門與最早抵達</a></li>
+        <li data-exercise-roles="desk" data-exercise-tags="活動 場務 名牌 CSV 匯入 中文 亂碼 編碼"><a href="#event-csv-encoding-demo">活動資料中文編碼預覽</a></li>
+          <li data-exercise-roles="desk visit" data-exercise-tags="活動 場務 通道 抵達 捷徑 開門"><a href="#event-gate-wait-demo">活動通道開門與最早抵達</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="活動 名牌 印刷 等距 抽樣 抽查"><a href="#activity-sample-offset-demo">活動名牌等距抽查盲點</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 看板 版面 換行 門牌 窄版"><a href="#activity-sign-break-demo">活動看板門牌換行預覽</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 物資 點交 頁尾 小計 累計 清冊"><a href="#activity-page-totals-demo">活動點交表每頁小計與累計</a></li>
@@ -1638,6 +1639,19 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="event-csv-encoding-demo" aria-labelledby="event-csv-encoding-demo-title">
+        <h2 id="event-csv-encoding-demo-title">表格匯入前，先看中文字有沒有讀對</h2>
+        <p>場務收到舊系統給的名牌表，逗號和欄數都正常，中文卻可能讀錯。先選一份內建範例和讀取方式，用已知的列值核對。這裡不接收檔案、不保存資料，也不自動猜編碼。</p>
+        <p><label for="event-csv-encoding-demo-file">示範資料</label> <select id="event-csv-encoding-demo-file">
+          <option value="big5">舊系統樣本（應看到「中文」）</option><option value="utf8">新系統樣本（應看到「中文」）</option><option value="ascii">只有英數（A04）</option><option value="broken">損壞樣本（應看到「中文」）</option><option value="changed">文字被換過的樣本（應看到「中文」）</option>
+        </select></p>
+        <p><label for="event-csv-encoding-demo-encoding">讀取方式</label> <select id="event-csv-encoding-demo-encoding"><option value="utf-8">UTF-8</option><option value="big5">Big5</option></select></p>
+        <pre id="event-csv-encoding-demo-preview" style="white-space:pre-wrap;"></pre>
+        <p role="status" id="event-csv-encoding-demo-status"></p>
+        <button type="button" id="event-csv-encoding-demo-reset">重設編碼預覽</button>
+        <p><small>讀取方式參考 <a href="https://encoding.spec.whatwg.org/#interface-textdecoder">WHATWG Encoding Standard</a>。只看預覽能否解碼不夠；仍要和原系統的已知文字核對。</small></p>
       </section>
 
       <section class="card section-block" id="event-gate-wait-demo" aria-labelledby="event-gate-wait-demo-title">
@@ -10893,6 +10907,41 @@ const match=(source,venue,code)=>{
   }
   el('start').addEventListener('change',render);
   el('reset').addEventListener('click',() => {el('start').value='600';render();});
+  render();
+})();
+</script>
+<script>
+(() => {
+  const el = suffix => document.getElementById('event-csv-encoding-demo-' + suffix);
+  const fixtures = {
+    big5:[0x41,0x30,0x34,0x2c,0xa4,0xa4,0xa4,0xe5],
+    utf8:[0x41,0x30,0x34,0x2c,0xe4,0xb8,0xad,0xe6,0x96,0x87],
+    ascii:[0x41,0x30,0x34],
+    broken:[0x41,0x30,0x34,0x2c,0x81],
+    changed:[0x41,0x30,0x34,0x2c,0xa4,0x40]
+  };
+  function render(){
+    const f = el('file').value;
+    const enc = el('encoding').value;
+    el('preview').textContent = '';
+    if (typeof TextDecoder !== 'function') {
+      el('status').textContent = '這個瀏覽器無法示範編碼預覽。';
+      return;
+    }
+    let decoded;
+    try { decoded = new TextDecoder(enc,{fatal:true}).decode(new Uint8Array(fixtures[f])); }
+    catch (_) {
+      el('status').textContent = '這個讀法無法解碼此樣本。不要匯入；向原系統確認編碼或請對方重匯出。';
+      return;
+    }
+    el('preview').textContent = decoded;
+    el('status').textContent = f==='ascii' ? '英數可讀，但在這個樣本中無法區分 UTF-8 和 Big5。' :
+      decoded==='A04,中文' ? '本列與已知文字相符。這是單筆預覽，不代表整份檔案都正確。' :
+      '能解碼，但與已知文字不符；先不要匯入。';
+  }
+  el('file').addEventListener('change',render);
+  el('encoding').addEventListener('change',render);
+  el('reset').addEventListener('click',() => {el('file').value='big5';el('encoding').value='utf-8';render();});
   render();
 })();
 </script>
