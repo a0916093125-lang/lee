@@ -4372,7 +4372,7 @@
             </div>
             <h3 style="margin:0 0 8px; font-size:20px;" id="ticket-title-heading">完成左側掛號後，此處即刻顯示數位報到憑證</h3>
             <p style="font-size:14px; color:var(--text-secondary); margin:0 0 14px;" id="ticket-detail-lines">
-              目前已同步雲端 HIS 排程。支援一鍵列印 A4 紙本預約單或複製檢核碼至櫃檯快速報到。
+              本頁只示範掛號憑證，不連接診所排程，不會建立真實預約。
             </p>
             <div style="display:grid; grid-template-columns:110px 1fr; gap:14px; align-items:center; padding:14px; border-radius:12px; background:var(--bg-subtle);">
               <!-- Dynamic SVG QR representation -->
@@ -4394,6 +4394,15 @@
                   建議抵達時段：20:15–20:30（過號將依現場看兩位補一位規則安排）
                 </div>
               </div>
+            </div>
+            <style>#demo-session-edit[hidden]{display:none!important}</style>
+            <div id="demo-session-edit" hidden style="margin-top:12px;">
+              <details id="demo-session-preview">
+                <summary style="min-height:44px;padding:12px 0;cursor:pointer;">更換示範時段</summary>
+                <p id="demo-session-alternate" style="overflow-wrap:anywhere;"></p>
+                <button type="button" class="btn-secondary" id="demo-session-confirm" style="min-height:44px;">確認更換示範時段</button>
+              </details>
+              <p id="demo-session-status" role="status" tabindex="-1"></p>
             </div>
             <style>#demo-care-reminder[hidden],#demo-care-reminder-play[hidden]{display:none!important}</style>
             <style>#demo-followup[hidden],#demo-followup-controls[hidden]{display:none!important}</style>
@@ -5872,6 +5881,7 @@
         renderCareReminder(ticket);
         renderDemoFollowup(ticket);
         renderJourneyJump(ticket);
+        renderDemoSessionEdit(ticket);
       }
 
       // Deduplicate successful submissions from either entrance to this form.
@@ -5888,6 +5898,57 @@
       function renderJourneyJump(ticket) {
         document.getElementById('demo-jump-to-staff').hidden = !canNavigateDemoTicket(ticket,state.records,state.cancelledNumbers);
       }
+      function demoBookingKey(ticket) {
+        return JSON.stringify([ticket.patientName, ticket.phone, ticket.idLast4, ticket.date, ticket.session]);
+      }
+      function alternateDemoSession(ticket, options) {
+        var roomMark = ticket.room === 1 ? '｜一診 ' : ticket.room === 2 ? '｜二診 ' : '';
+        if (!roomMark || !ticket.session.includes(roomMark) || !options.includes(ticket.session)) return '';
+        return options.find(function (value) { return value !== ticket.session && value.includes(roomMark); }) || '';
+      }
+      function changeDemoSession(ticket, to, options, bookingMap, records, cancelled, available) {
+        var rec = canNavigateDemoTicket(ticket, records, cancelled);
+        if (!rec || rec.webArrival !== 'reserved' || !to || to !== alternateDemoSession(ticket, options)) return {status:'invalid'};
+        var oldKey = demoBookingKey(ticket);
+        var saved = bookingMap.get(oldKey);
+        if (!saved || saved.id !== rec.id || rec.slotLabel !== ticket.date + ' ' + ticket.session) return {status:'invalid'};
+        var next = Object.assign({}, saved.ticket, {session:to});
+        var newKey = demoBookingKey(next);
+        if (!available(to, rec.room) || existingFormBooking(bookingMap, records, newKey)) return {status:'unavailable'};
+        bookingMap.set(newKey, {id:rec.id,ticket:next});
+        bookingMap.delete(oldKey);
+        rec.slotLabel = next.date + ' ' + next.session;
+        return {status:'changed',ticket:next};
+      }
+      function demoSessionOptions() {
+        return Array.from(document.getElementById('book-session').options).map(function (option) { return option.value; });
+      }
+      function renderDemoSessionEdit(ticket) {
+        var rec = canNavigateDemoTicket(ticket,state.records,state.cancelledNumbers);
+        var alternate = rec && rec.webArrival === 'reserved' ? alternateDemoSession(ticket,demoSessionOptions()) : '';
+        var control = document.getElementById('demo-session-edit');
+        control.hidden = !alternate;
+        document.getElementById('demo-session-preview').open = false;
+        document.getElementById('demo-session-alternate').textContent =
+          alternate ? ticket.date + ' ' + alternate + '。同一天、同一診間，保留原示範號碼。' : '';
+        document.getElementById('demo-session-status').textContent = '';
+      }
+      document.getElementById('demo-session-confirm').addEventListener('click', function () {
+        if (!document.getElementById('demo-session-preview').open) return;
+        var ticket = state.lastTicket;
+        var options = demoSessionOptions();
+        var result = ticket && changeDemoSession(ticket,alternateDemoSession(ticket,options),options,activeFormBookings,state.records,state.cancelledNumbers,canCreateSample);
+        if (result && result.status === 'changed') {
+          state.lastTicket = result.ticket;
+          renderBookingReceipt(result.ticket);
+          renderLookupResults(result.ticket.idLast4);
+          renderHisTable();
+        }
+        var status = document.getElementById('demo-session-status');
+        status.textContent = result && result.status === 'changed' ? '已更換示範時段，檢核碼不變。' :
+          result && result.status === 'unavailable' ? '新時段已暫停或已有預約，原預約保留。' : '這張預約目前不能更換時段。';
+        status.focus();
+      });
       function focusJourneyTarget(target) {
         if (!target) return;
         target.tabIndex = -1;
@@ -6010,6 +6071,7 @@
               renderCareReminder(state.lastTicket);
               renderDemoFollowup(state.lastTicket);
               renderJourneyJump(state.lastTicket);
+              renderDemoSessionEdit(state.lastTicket);
             }
             syncQueueReadouts();
             renderLookupResults(document.getElementById('lookup-query-input').value);
