@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+          <li><a href="#activity-handbook-pages-demo">活動手冊校稿：印刷第 2 頁是 PDF 的哪一頁？</a></li>
           <li><a href="#activity-stage-cue-demo">活動投影控台：先看下一張，不讓觀眾提前看到</a></li>
           <li><a href="#activity-survey-branch-demo">活動問卷跳題：改成沒參加，會不會送出上一個答案？</a></li>
           <li><a href="#activity-package-deps-demo">活動簡報交件：檔案打包了，離線還播得出來嗎？</a></li>
@@ -1597,6 +1598,12 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-handbook-pages-demo" aria-labelledby="activity-handbook-pages-title">
+        <h2 id="activity-handbook-pages-title">活動手冊校稿：印刷第 2 頁是 PDF 的哪一頁？</h2>
+        <p>志工回報「第 2 頁地圖有誤」，但檔案從封面開始數，正文和附錄又可能都從第 1 頁開始。用兩版虛構手冊查清楚印在頁上的標號、章節和 PDF 頁序。這裡不開實際 PDF，也不列印。</p>
+        <div class="actions"><label for="activity-handbook-pages-edition">虛構手冊版本</label><select id="activity-handbook-pages-edition" class="field-input"><option value="original">初版：封面與目錄</option><option value="revised">修訂版：多 1 張前言</option></select><label for="activity-handbook-pages-label">印在紙上的標號</label><select id="activity-handbook-pages-label" class="field-input"><option value="2">2</option><option value="i">i</option><option value="cover">封面（無頁碼）</option><option value="9">9</option></select><label for="activity-handbook-pages-scope">章節（選填）</label><select id="activity-handbook-pages-scope" class="field-input"><option value="all">還不知道</option><option value="main">正文</option><option value="appendix">附錄</option></select></div>
+        <p id="activity-handbook-pages-status" role="status" aria-atomic="true"></p><ul id="activity-handbook-pages-results" aria-label="對應頁序"></ul>
+      </section>
       <section class="card section-block" id="activity-stage-cue-demo" aria-labelledby="activity-stage-cue-title">
         <h2 id="activity-stage-cue-title">活動投影控台：先看下一張，不讓觀眾提前看到</h2><p>場控需要挑下一張投影片，但不能在主持人開口以前顯示給觀眾。選擇只改左邊預覽，按「送上投影」才改右邊。臨時遮黑時可以選片，但不能送上；解除時恢復最後播出的內容。這裡不連真實投影設備。</p>
         <div class="actions"><label for="activity-stage-cue-pick">後台選片</label><select class="field-input" id="activity-stage-cue-pick"><option value="welcome">歡迎入場</option><option value="map">場地導覽</option><option value="thanks">謝謝參加</option></select><button type="button" id="activity-stage-cue-send" disabled>送上投影</button><button type="button" id="activity-stage-cue-mask" aria-pressed="false">暫時遮黑</button></div>
@@ -9382,6 +9389,26 @@ function advance(previous,event){
   send.addEventListener('click',()=>{if(dark||!titles.has(p.value)||p.value===onStage)return;onStage=p.value;update('已送上「'+titles.get(onStage)+'」。');});
   mask.addEventListener('click',()=>{dark=!dark;update(dark?'目前遮黑，只能在後台選片。':'解除遮黑，恢復播出「'+titles.get(onStage)+'」。');});
   update();
+})();
+</script>
+<script>
+(function(){
+  const e=k=>document.getElementById('activity-handbook-pages-'+k);
+  const [edition,num,scope,status,out]=['edition','label','scope','status','results'].map(e);
+  if([edition,num,scope,status,out].some(x=>!x))return;
+  const front=[['cover','front','封面'],['i','front','目錄']];
+  const rest=[['1','main','入場說明'],['2','main','主場地圖'],['1','appendix','交通備註'],['2','appendix','接駁地圖']];
+  const fixtures=new Map([['original',[...front,...rest]],['revised',[...front,['ii','front','修訂前言'],...rest]]]);
+  const labels={front:'前置頁',main:'正文',appendix:'附錄'};
+  function render(){
+    const pages=fixtures.get(edition.value)||[];
+    const hits=pages.map(([label,k,title],i)=>({label,k,title,ordinal:i+1})).filter(p=>p.label===num.value&&(scope.value==='all'||p.k===scope.value));
+    out.replaceChildren();
+    for(const h of hits){const li=document.createElement('li');li.textContent=labels[h.k]+'｜'+h.title+'：PDF 第 '+h.ordinal+' 頁（共 '+pages.length+' 頁）';out.append(li);}
+    status.textContent=hits.length===1?'有 1 個對應頁，請在檔案中跳到下列頁序。':hits.length>1?'找到 '+hits.length+' 頁；先對照章節和頁名，不能直接挑第一筆。':'此版本與章節找不到這個標號。';
+  }
+  for(const x of [edition,num,scope])x.addEventListener('change',render);
+  render();
 })();
 </script>
 </body>
