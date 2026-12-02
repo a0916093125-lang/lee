@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-signage-cycle-demo">活動輪播看板最久等候</a></li>
         <li><a href="#activity-caption-cover-demo">活動字幕位置遮擋預覽</a></li>
         <li><a href="#activity-poster-bleed-demo">滿版海報裁切前底色校稿</a></li>
         <li><a href="#activity-group-waitlist-demo">活動團體候補遞補</a></li>
@@ -1623,6 +1624,16 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="activity-signage-cycle-demo" aria-labelledby="activity-signage-cycle-title">
+        <h2 id="activity-signage-cycle-title">輪播看板：剛錯過一張，要等多久才能從頭看？</h2>
+        <p>活動入口看板每 50 秒重播一輪。場務希望訪客即使剛錯過「服務桌在東門」開頭，也能在 30 秒內再次看到它從頭播。不把已播一半算成完整看到。</p>
+        <label for="activity-signage-cycle-case">五張卡片的排法</label>
+        <select id="activity-signage-cycle-case"><option value="once">整輪只播一次</option><option value="cluster">兩張提醒緊接著播</option><option value="spread">兩張提醒分開播</option><option value="absent">沒有服務桌提醒</option></select>
+        <p id="activity-signage-cycle-starts"></p>
+        <p id="activity-signage-cycle-status" role="status"></p>
+        <button type="button" id="activity-signage-cycle-reset">重設看板輪播</button>
       </section>
 
       <section class="card section-block" id="activity-caption-cover-demo" aria-labelledby="activity-caption-cover-title">
@@ -10340,6 +10351,28 @@ const match=(source,venue,code)=>{
     get("status").textContent=obstacles.length?"字幕蓋住「"+obstacles.map(k=>names[k]).join("、")+"」。換一個位置再看。":"目前字幕沒有蓋住畫格中的"+visible.map(k=>names[k]).join("和")+"。";
   }
   frame.addEventListener("change",draw);place.addEventListener("change",draw);draw();
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+  const get=x=>document.getElementById("activity-signage-cycle-"+x);
+  const pick=get("case");
+  const durations=[8,10,12,10,10], schedules={once:[0],cluster:[0,1],spread:[0,3],absent:[]};
+  const offsets=durations.map((_,i)=>durations.slice(0,i).reduce((a,b)=>a+b,0));
+  const loop=durations.reduce((a,b)=>a+b,0);
+  function draw(){
+    const starts=schedules[pick.value].map(i=>offsets[i]);
+    get("starts").textContent=starts.length?"每輪提醒開播："+starts.join("、")+" 秒（從本輪開頭算）。":"這輪沒有提醒開播。";
+    if(!starts.length){get("status").textContent="不論等幾輪都不會看到這則提醒。";return;}
+    const gaps=starts.map((v,i)=>(i+1<starts.length?starts[i+1]:starts[0]+loop)-v);
+    const worst=Math.max(...gaps);
+    get("status").textContent="相鄰開播間隔（含跨輪）："+gaps.join("、")+" 秒。最久要等 "+worst+" 秒，"+(worst<=30?"符合":"超過")+" 30 秒目標。";
+  }
+  pick.addEventListener("change",draw);
+  get("reset").addEventListener("click",()=>{pick.value="once";draw();});
+  draw();
 })();
 </script>
 </body>
