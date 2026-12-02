@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-survey-uncertainty-demo">活動問卷未回覆範圍</a><small>答卷有九成同意，不能當作全場九成</small></li>
         <li><a href="#activity-speaking-clock-demo">活動講者倒數與暫停</a><small>區分牆上時間和登台發言時間</small></li>
         <li><a href="#activity-kit-second-check-demo">活動器材借出清單雙人複核</a><small>核對的人和清單版本都要對</small></li>
         <li><a href="#activity-template-proof-demo">活動公告樣板漏填檢查</a><small>送稿前找出還在正文的預留欄與錯字</small></li>
@@ -1604,6 +1605,13 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-survey-uncertainty-demo" aria-labelledby="activity-survey-uncertainty-title">
+        <h2 id="activity-survey-uncertainty-title">活動回饋：答卷有九成同意，代表全場九成嗎？</h2>
+        <p>活動承辦想知道是否保留開場導覽。固定邀請 100 位虛構參與者回答「同意保留」或「不同意」。答卷的同意率與全體可能範圍分開看；沒有答卷，不能說同意率是零。</p>
+        <div class="actions"><label for="activity-survey-uncertainty-pick">問卷回覆情境</label><select class="field-input" id="activity-survey-uncertainty-pick"><option value="sparse">20 人回覆，18 人同意</option><option value="broad">80 人回覆，72 人同意</option><option value="full">100 人回覆，90 人同意</option><option value="none">沒有人回覆</option></select></div>
+        <p id="activity-survey-uncertainty-status" role="status" aria-atomic="true"></p>
+        <p>全體下界假設未回覆者全部不同意，上界假設全部同意；不是預測或信賴區間。</p>
+      </section>
       <section class="card section-block" id="activity-speaking-clock-demo" aria-labelledby="activity-speaking-clock-title">
         <h2 id="activity-speaking-clock-title">講者計時：投影故障的時間要扣嗎？</h2><p>主持人給講者 30 秒。用「推進 10 秒」演練；投影故障時先暫停，牆上時間仍走、發言剩餘時間不扣。歸零與超時分開標示，不使用真正的時鐘。</p>
         <div class="actions"><button type="button" id="activity-speaking-clock-toggle">開始發言</button><button type="button" id="activity-speaking-clock-advance">推進 10 秒</button><button type="button" id="activity-speaking-clock-reset">重來一輪</button></div>
@@ -9580,6 +9588,22 @@ function advance(previous,event){
  advance.addEventListener("click",()=>{if(mode==="waiting")return;wall+=10;if(mode==="speaking")talk+=10;render();});
  reset.addEventListener("click",()=>{wall=0;talk=0;mode="waiting";render();});
  render();
+})();
+</script>
+<script>
+(()=>{
+ const get=k=>document.getElementById("activity-survey-uncertainty-"+k), pick=get("pick"),status=get("status"), n=100;
+ const cases=new Map([["sparse",[20,18]],["broad",[80,72]],["full",[100,90]],["none",[0,0]]]);
+ const pct=(x,y)=>Math.round(x*100/y)+"%";
+ function update(){
+   const v=cases.get(pick.value);
+   if(!v){status.textContent="不明情境，不能計算。";return;}
+   const [answered,yes]=v,noAnswer=n-answered;
+   const observed=answered?"答卷同意率 "+pct(yes,answered):"沒有答卷，無法計算同意率";
+   const overall=noAnswer?"全體可能同意比例 "+pct(yes,n)+" 到 "+pct(yes+noAnswer,n):"全體實際同意比例 "+pct(yes,n);
+   status.textContent="回覆 "+answered+"/"+n+"，未回覆 "+noAnswer+"｜"+observed+"｜"+overall;
+ }
+ pick.addEventListener("change",update);update();
 })();
 </script>
 </body>
