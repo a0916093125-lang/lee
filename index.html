@@ -4543,7 +4543,7 @@
           <span class="badge badge-info">次世代雲端 HIS 醫療資訊系統・HL7 FHIR R4 結構化互通</span>
           <h2 class="section-title" id="his-db-h2">診所即時叫號控台、病歷檢驗資料庫與慢箋追蹤中心</h2>
           <p class="section-desc">
-            線上預約請先在下方清單核對診別、時段與示範憑證，再按「確認已到診」。舊病歷範例與本次示範預約分開，報到不會建立處方。
+            線上預約請先在下方清單核對診別、時段與示範憑證，再按「確認已到診」。已報到的同一張票，由護理人員確認行政資料後標記準備完成，再交給醫師。不做診斷或開藥。
           </p>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
@@ -5618,6 +5618,12 @@
         if (rec.seqNo < current && queueDeskLate[rec.room]) queueDeskLate[rec.room](rec.seqNo);
         return true;
       }
+      function nursePrepareAppointment(rec) {
+        if (!rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'arrived' || rec.nurseReady ||
+            (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo)) return false;
+        rec.nurseReady = true;
+        return true;
+      }
       var queueDeskLate = {};
       function roomWaiting(room, through) {
         var current = room === 1 ? state.room1Current : state.room2Current;
@@ -6254,7 +6260,8 @@
           var tr = document.createElement('tr');
           if (rec.webArrival) {
             [ (rec.room === 1 ? '一診' : '二診') + ' #' + rec.seqNo, rec.patientName + '（末四碼 ' + rec.idLast4 + '）',
-              rec.source + '｜' + rec.slotLabel, '未確認', rec.examSummary + ' 過敏：' + rec.allergy, rec.status + '｜' + rec.eRxHash
+              rec.source + '｜' + rec.slotLabel, '未確認', rec.examSummary + ' 過敏：' + rec.allergy,
+              rec.status + (rec.nurseReady ? '｜護理交接完成' : '') + '｜' + rec.eRxHash
             ].forEach(function (text) {
               var cell = document.createElement('td');
               cell.textContent = text;
@@ -6277,7 +6284,28 @@
                 showToast('櫃檯已核對 #' + rec.seqNo + ' 號示範憑證。' + (rec.status === '已報到・過號' ? '請使用過號回叫。' : '已列入候診。'));
               });
               actions.appendChild(desk);
-            } else actions.textContent = '已核對';
+            } else if (!rec.nurseReady) {
+              var prepare = document.createElement('button');
+              prepare.type = 'button';
+              prepare.className = 'btn-secondary';
+              prepare.style.minHeight = '44px';
+              prepare.textContent = '護理確認已準備';
+              prepare.setAttribute('aria-label', '護理確認已準備：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
+              prepare.addEventListener('click', function () {
+                if (!nursePrepareAppointment(rec)) return;
+                renderHisTable();
+                var done = document.getElementById('demo-nurse-ready-' + rec.id);
+                if (done) done.focus();
+                showToast('護理已完成 #' + rec.seqNo + ' 號的示範行政交接，尚未看診。');
+              });
+              actions.appendChild(prepare);
+            } else {
+              var done = document.createElement('span');
+              done.id = 'demo-nurse-ready-' + rec.id;
+              done.tabIndex = -1;
+              done.textContent = '已交接給醫師，尚未看診';
+              actions.appendChild(done);
+            }
             tr.appendChild(actions);
             tbody.appendChild(tr);
             return;
