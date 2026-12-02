@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-survey-reverse-demo">活動問卷反向題計分</a><small>先統一分數方向再平均</small></li>
         <li><a href="#activity-route-scale-demo">場圖比例尺與繞牆距離</a><small>不要把穿牆直線當走路距離</small></li>
         <li><a href="#activity-cue-key-repeat-demo">活動解說卡防止按鍵連發</a><small>長按一次，只前進一張</small></li>
         <li><a href="#activity-audible-cues-demo">活動字幕的必要聲音</a><small>靜音仍能看懂何時行動</small></li>
@@ -1615,6 +1616,22 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-survey-reverse-demo" aria-labelledby="activity-survey-reverse-title">
+        <h2 id="activity-survey-reverse-title">活動問卷：「很清楚」和「很難找」能直接平均嗎？</h2>
+        <p>活動承辦比較兩道題：「入口指引很清楚」與「服務桌很難找」。兩題原答都是 1（不同意）到 5（同意），但方向相反。先把第二題轉成「越高越容易找」，再算範例平均。</p>
+        <div class="actions">
+          <label for="activity-survey-reverse-pick">兩題回覆樣本</label>
+          <select class="field-input" id="activity-survey-reverse-pick">
+            <option value="positive">指引清楚 5，服務桌難找 1</option>
+            <option value="mixed">指引清楚 4，服務桌難找 5</option>
+            <option value="neutral">兩題都是 3</option>
+            <option value="blank">指引清楚 5，難找題未答</option>
+            <option value="invalid">指引清楚 4，難找題誤填 6</option>
+          </select>
+        </div>
+        <p id="activity-survey-reverse-status" role="status" aria-atomic="true"></p>
+        <p>本例只示範第二題用 6 減原分、兩題等重。不用空白補 0；正式問卷先確認題意、編碼和評分規則，不把這兩題當成經驗證的量表。</p>
+      </section>
       <section class="card section-block" id="activity-route-scale-demo" aria-labelledby="activity-route-scale-title">
         <h2 id="activity-route-scale-title">活動場圖上兩點很近，繞牆實際要走多少？</h2>
         <p>場務需要估算入口到服務桌的走路距離。有標比例尺的虛構樣本中，每 40 圖面單位等於 8 公尺；穿牆的直線不是動線。</p>
@@ -9956,6 +9973,24 @@ const match=(source,venue,code)=>{
   else if(s.scaleMissing)out.textContent="缺比例尺：可以比較圖上的走法，但不能換算成公尺。";
   else if(s.blocked)out.textContent=s.msg;
   else out.textContent=(s.prefix||"")+s.dir+"估計 "+(length(s.p)*8/40)+" 公尺，依三段可走折線相加。";
+ }
+ pick.addEventListener("change",draw);draw();
+})();
+</script>
+<script>
+(()=>{
+ const pick=document.getElementById("activity-survey-reverse-pick"),out=document.getElementById("activity-survey-reverse-status");
+ if(!pick||!out)return;
+ const fixtures=new Map([["positive",[5,1]],["mixed",[4,5]],["neutral",[3,3]],["blank",[5,null]],["invalid",[4,6]]]);
+ const valid=x=>Number.isInteger(x)&&x>=1&&x<=5;
+ function draw(){
+  const pair=fixtures.get(pick.value);
+  if(!pair){out.textContent="沒有這組回覆。";return;}
+  const [clarity,difficulty]=pair;
+  if(pair.some(x=>x===null)){out.textContent="有題未答，不算整體分數；未答不是 0。";return;}
+  if(!pair.every(valid)){out.textContent="分數超出 1–5，先核對原答，不計分。";return;}
+  const ease=6-difficulty;
+  out.textContent="難找原分 "+difficulty+" → 容易找 "+ease+"。直接平均 "+((clarity+difficulty)/2).toFixed(1)+"；統一方向後 "+((clarity+ease)/2).toFixed(1)+"。";
  }
  pick.addEventListener("change",draw);draw();
 })();
