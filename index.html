@@ -5658,6 +5658,22 @@
           stage: 'physician-confirmed', instruction: '虛構展示項目 A；沒有真實藥名、劑量或服用指示。' });
         return true;
       }
+      function demoPharmacyStatus(rec) {
+        if (!rec || !rec.demoRx) return '';
+        if (rec.demoRx.stage === 'dispensed') return '示範已領取，不涉及實際給藥';
+        if (rec.demoRx.stage === 'pharmacist-verified') return '藥師已核對，待示範領取';
+        return '醫師已確認，待藥師核對；尚未發藥';
+      }
+      function pharmacyStepDemoRx(rec, rxId, expectedStage, action) {
+        if (!rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'arrived' || rec.demoVisit !== 'finished' ||
+            !rec.nurseReady || (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo) ||
+            !rec.demoRx || rec.demoRx.id !== rxId || rec.demoRx.visitId !== rec.id || rec.demoRx.stage !== expectedStage) return false;
+        var next = action === 'verify' && expectedStage === 'physician-confirmed' ? 'pharmacist-verified' :
+                   action === 'handover' && expectedStage === 'pharmacist-verified' ? 'dispensed' : '';
+        if (!next) return false;
+        rec.demoRx = Object.freeze(Object.assign({}, rec.demoRx, {stage:next}));
+        return true;
+      }
       function roomWaiting(room, through) {
         var current = room === 1 ? state.room1Current : state.room2Current;
         var last = through === undefined ? (room === 1 ? state.room1Total : state.room2Total) : through;
@@ -5766,7 +5782,7 @@
           visit && visit.webArrival ? (visit.webArrival === 'reserved'
             ? '抵達後由櫃檯核對這張憑證，才會進入候診。'
             : visit.demoVisit === 'in-room' ? '醫師已接手這張示範票。'
-            : visit.demoRx ? '示範處方已由醫師確認，待藥師核對；尚未發藥。'
+            : visit.demoRx ? demoPharmacyStatus(visit) + '。'
             : visit.demoVisit === 'finished' ? '示範看診已結束，尚無示範處方。'
             : (visit.seqNo <= currentNo ? '櫃檯已確認報到，請看診間通知。' : '櫃檯已確認報到，已列入候診。'))
           : '目前診間看到 #' + currentNo + ' 號（尚差 ' + waitCount + ' 位，預估約 ' + (waitCount * 5) + ' 分鐘後看診），憑證方式：' + ticket.checkinMode;
@@ -5849,7 +5865,7 @@
           var identity = document.createElement('strong'), lookupStatus = document.createElement('div');
           identity.textContent = rec.patientName + '（末四碼 ' + rec.idLast4 + '）— ' + (rec.room === 1 ? '一診' : '二診') + ' #' + rec.seqNo + ' 號';
           lookupStatus.style.cssText = 'font-size:12px; color:var(--text-muted);';
-          lookupStatus.textContent = rec.chiefComplaint + '｜狀態：' + rec.status + (rec.demoRx ? '｜示範處方待藥師核對，尚未發藥' : '');
+          lookupStatus.textContent = rec.chiefComplaint + '｜狀態：' + rec.status + (rec.demoRx ? '｜' + demoPharmacyStatus(rec) : '');
           left.appendChild(identity);
           left.appendChild(lookupStatus);
           row.appendChild(left);
@@ -6303,7 +6319,7 @@
           if (rec.webArrival) {
             [ (rec.room === 1 ? '一診' : '二診') + ' #' + rec.seqNo, rec.patientName + '（末四碼 ' + rec.idLast4 + '）',
               rec.source + '｜' + rec.slotLabel, '未確認', rec.examSummary + ' 過敏：' + rec.allergy,
-              rec.status + (rec.nurseReady ? '｜護理交接完成' : '') + '｜' + rec.eRxHash + (rec.demoRx ? '｜示範處方已確認・待藥師核對' : '')
+              rec.status + (rec.nurseReady ? '｜護理交接完成' : '') + '｜' + rec.eRxHash + (rec.demoRx ? '｜' + demoPharmacyStatus(rec) : '')
             ].forEach(function (text) {
               var cell = document.createElement('td');
               cell.textContent = text;
@@ -6345,7 +6361,7 @@
               var done = document.createElement('span');
               done.id = 'demo-nurse-ready-' + rec.id;
               done.tabIndex = -1;
-              done.textContent = rec.demoRx ? '待藥師核對｜' + rec.demoRx.id : rec.demoVisit === 'finished' ? '示範看診已結束・尚無示範處方' :
+              done.textContent = rec.demoRx ? demoPharmacyStatus(rec) + '｜' + rec.demoRx.id : rec.demoVisit === 'finished' ? '示範看診已結束・尚無示範處方' :
                 rec.demoVisit === 'in-room' ? '醫師已接手' : '已交接給醫師，尚未看診';
               actions.appendChild(done);
               var nextVisit = rec.demoVisit === 'in-room' ? 'finish' : doctorCanStartAppointment(rec) ? 'start' : '';
@@ -6393,6 +6409,26 @@
                 });
                 rx.appendChild(approve);
                 actions.appendChild(rx);
+              }
+              if (rec.demoRx && (rec.demoRx.stage === 'physician-confirmed' || rec.demoRx.stage === 'pharmacist-verified')) {
+                var stage = rec.demoRx.stage, expectedRx = rec.demoRx.id;
+                var verifying = stage === 'physician-confirmed';
+                var pharmacy = document.createElement('button');
+                pharmacy.type = 'button';
+                pharmacy.className = 'btn-secondary';
+                pharmacy.style.cssText = 'min-height:44px; display:block; margin-top:6px;';
+                pharmacy.textContent = verifying ? '藥師核對同一張示範處方' : '藥師確認示範已領取';
+                pharmacy.setAttribute('aria-label', pharmacy.textContent + '：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
+                pharmacy.addEventListener('click', function () {
+                  if (!pharmacyStepDemoRx(rec, expectedRx, stage, verifying ? 'verify' : 'handover')) return;
+                  if (state.lastTicket.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
+                  renderLookupResults(document.getElementById('lookup-query-input').value);
+                  renderHisTable();
+                  var result = document.getElementById('demo-nurse-ready-' + rec.id);
+                  if (result) result.focus();
+                  showToast(expectedRx + '：' + demoPharmacyStatus(rec) + '。');
+                });
+                actions.appendChild(pharmacy);
               }
             }
             tr.appendChild(actions);
