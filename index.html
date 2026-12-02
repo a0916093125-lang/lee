@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-template-proof-demo">活動公告樣板漏填檢查</a><small>送稿前找出還在正文的預留欄與錯字</small></li>
         <li><a href="#activity-cut-frame-demo">活動影片剪輯點與影格率</a><small>時間碼最後兩位是影格，不是百分秒</small></li>
         <li><a href="#activity-break-relief-demo">活動服務桌替班空檔</a><small>休息接手與窗口連續有人</small></li>
           <li><a href="#activity-tally-correction-demo">活動點數按錯：更正總數，也保留原本那一筆</a></li>
@@ -1601,6 +1602,13 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-template-proof-demo" aria-labelledby="activity-template-proof-title">
+        <h2 id="activity-template-proof-title">活動公告送稿：標題和正文還有沒填的欄位嗎？</h2>
+        <p>活動小編套用舊樣板時，漏填資料與打錯欄名是兩種問題。預覽會保留出錯位置，重複出現的欄位會一起檢查。只用虛構稿，沒有發文或傳送。</p>
+        <div class="actions"><label for="activity-template-proof-pick">試閱虛構公告</label><select class="field-input" id="activity-template-proof-pick"><option value="ready">甲．欄位齊全</option><option value="blank">乙．地點空白</option><option value="typo">丙．欄名打錯</option><option value="both">丁．兩類問題都有</option></select></div>
+        <div aria-label="送稿預覽"><strong id="activity-template-proof-subject"></strong><p id="activity-template-proof-body"></p></div>
+        <p id="activity-template-proof-status" role="status" aria-atomic="true"></p>
+      </section>
       <section class="card section-block" id="activity-cut-frame-demo" aria-labelledby="activity-cut-frame-title">
         <h2 id="activity-cut-frame-title">活動影片交接：00:12:15 是哪一格？</h2>
         <p>剪輯助理拿到備註 00:12:15，要先對上專案每秒影格數，才知道真正的剪點。固定格式為「分:秒:影格」，從第 0 格起算；只示範整數影格率，不處理 29.97 或丟格時間碼，不讀影片。</p>
@@ -9494,6 +9502,39 @@ function advance(previous,event){
    status.textContent="剪點：第 "+position+" 格（從 0 起算），距起點 "+(position/fps).toFixed(3)+" 秒（取至毫秒）。";
  }
  note.addEventListener("change",update);rate.addEventListener("change",update);update();
+})();
+</script>
+<script>
+(()=>{
+ const get=k=>document.getElementById("activity-template-proof-"+k), pick=get("pick"), subject=get("subject"), body=get("body"), status=get("status");
+ const fields={title:"模型展",time:"14:30",room:"東廳"};
+ const variants=new Map([
+   ["ready",[fields,"請於 {{time}} 從 {{room}} 入場。"]],
+   ["blank",[{...fields,room:" "},"請於 {{time}} 從 {{room}} 入場。"]],
+   ["typo",[fields,"請於 {{time}} 從 {{rooom}} 入場。"]],
+   ["both",[{...fields,room:""},"請於 {{time}} 從 {{rooom}} 入場。"]]
+ ]);
+ function render(){
+   const chosen=variants.get(pick.value);
+   if(!chosen){subject.replaceChildren();body.replaceChildren();status.textContent="無法辨識樣本，未產生預覽。";return;}
+   const [data,lead]=chosen, missing=new Map(), unknown=new Map();
+   const draw=(node,source)=>{
+      const parts=[];let at=0;
+      for(const m of source.matchAll(/\{\{([a-z][a-z0-9_]*)\}\}/gi)){
+         parts.push(source.slice(at,m.index));at=m.index+m[0].length;
+         const value=Object.hasOwn(data,m[1])?data[m[1]]:null;
+         if(value!==null&&value.trim()){parts.push(value);continue;}
+         const group=value===null?unknown:missing;
+         group.set(m[1],(group.get(m[1])||0)+1);
+         const tag=document.createElement("mark");tag.textContent=m[0];parts.push(tag);
+      }
+      parts.push(source.slice(at));node.replaceChildren(...parts);
+   };
+   draw(subject,"{{title}}｜{{room}}");draw(body,lead+" 散場後請由 {{room}} 離開。");
+   const describe=map=>[...map].map(([k,n])=>k+"（"+n+" 處）").join("、");
+   status.textContent=missing.size||unknown.size?["先不要送稿",missing.size?"尚未填值："+describe(missing):"",unknown.size?"不存在的欄名："+describe(unknown):""].filter(Boolean).join("；")+"。":"沒有未填欄位。資料內容仍要人工校對。";
+ }
+ pick.addEventListener("change",render);render();
 })();
 </script>
 </body>
