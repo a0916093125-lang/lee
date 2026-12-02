@@ -1346,7 +1346,8 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
-        <li data-exercise-roles="desk visit" data-exercise-tags="活動 寄物 指引 手機 觸控 滑鼠 鍵盤"><a href="#event-touch-info-demo">活動指引的手機展開方式</a></li>
+        <li data-exercise-roles="desk" data-exercise-tags="活動 展品 接手 代理 場務 值班"><a href="#event-issue-owner-demo">活動展務接手窗口演練</a></li>
+          <li data-exercise-roles="desk visit" data-exercise-tags="活動 寄物 指引 手機 觸控 滑鼠 鍵盤"><a href="#event-touch-info-demo">活動指引的手機展開方式</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="活動 海報 印刷 QR 留白 掃描"><a href="#event-qr-border-demo">活動海報 QR 碼四邊留白</a></li>
           <li data-exercise-roles="desk visit" data-exercise-tags="活動 座位 無障礙 狀態訊息 讀屏 鍵盤"><a href="#event-status-announce-demo">活動篩選結果的狀態訊息</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="活動 場務 名牌 CSV 匯入 中文 亂碼 編碼"><a href="#event-csv-encoding-demo">活動資料中文編碼預覽</a></li>
@@ -1642,6 +1643,16 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="event-issue-owner-demo" aria-labelledby="event-issue-owner-demo-title">
+        <h2 id="event-issue-owner-demo-title">展品說明牌少了一張，誰能接手？</h2>
+        <p>同一個活動問題可能在幾個窗口之間來回。用虛構值班表演練：找得到可以問的接手窗口，不代表對方已接手；名單缺漏或轉回原點要明確停下。沒有真的聯繫或派工。</p>
+        <p><label for="event-issue-owner-demo-case">值班與代理情境</label> <select id="event-issue-owner-demo-case">
+          <option value="normal">服務台不在，展務可聯絡</option><option value="second">兩站不在，活動總務可聯絡</option><option value="loop">兩站互相寫對方為代理</option><option value="missing">代理沒列在值班表</option><option value="uncertain">還沒確認服務台是否在場</option>
+        </select></p>
+        <p id="event-issue-owner-demo-path"></p><p role="status" id="event-issue-owner-demo-status"></p>
+        <button type="button" id="event-issue-owner-demo-reset">重設接手演練</button>
       </section>
 
       <section class="card section-block" id="event-touch-info-demo" aria-labelledby="event-touch-info-demo-title">
@@ -11034,6 +11045,41 @@ const match=(source,venue,code)=>{
   }
   el('sample').addEventListener('change',render);
   el('reset').addEventListener('click',()=>{el('sample').value='fit';render();});
+  render();
+})();
+</script>
+<script>
+(() => {
+  const el=k=>document.getElementById('event-issue-owner-demo-'+k);
+  const samples={"normal":{"service":["unavailable","exhibit"],"exhibit":["ready",null]},"second":{"service":["unavailable","exhibit"],"exhibit":["unavailable","organizer"],"organizer":["ready",null]},"loop":{"service":["unavailable","exhibit"],"exhibit":["unavailable","service"]},"missing":{"service":["unavailable","exhibit"]},"uncertain":{"service":["unknown","exhibit"],"exhibit":["ready",null]}};
+  const labels={service:'服務台',exhibit:'展務',organizer:'活動總務'};
+  function trace(records,start) {
+    const seen=new Set(), path=[];
+    for(let key=start;key;){
+      if(seen.has(key))return {status:'cycle',path,at:key};
+      seen.add(key); path.push(key);
+      if (!Object.hasOwn(records,key)) return {status:'missing',path,at:key};
+      const [state,next]=records[key];
+      if(state==='ready') return {status:'candidate',path,at:key};
+      if(state!=='unavailable') return {status:'unknown',path,at:key};
+      key=next;
+    }
+    return {status:'no-backup',path};
+  }
+  function render() {
+    const result=trace(samples[el('case').value],'service');
+    el('path').textContent='查找經過：'+result.path.map(k=>labels[k]).join(' → ');
+    const label=labels[result.at] || '指定窗口';
+    el('status').textContent={
+      candidate:'可先找'+label+'確認是否接手；目前未交接。',
+      cycle:'又轉回'+label+'。停止照表轉交，請值班主管釐清。',
+      missing:label+'沒有值班資料，請值班主管補核。',
+      unknown:label+'狀態未知；先確認，不能假定已由代理接手。',
+      'no-backup':'未列代理，請值班主管確認。'
+    }[result.status];
+  }
+  el('case').addEventListener('change',render);
+  el('reset').addEventListener('click',()=>{el('case').value='normal';render();});
   render();
 })();
 </script>
