@@ -4259,7 +4259,7 @@
           <span class="badge badge-teal">雙向串接雲端 HIS 排班資料庫</span>
           <h2 class="section-title" id="booking-h2">24 小時智慧分流線上預約掛號與進度查詢</h2>
           <p class="section-desc">
-            完成預約後系統自動寫入雲端 HIS 候診佇列、配發掛號號碼與 FNV-1a 防偽檢核碼，並支援虛擬健保卡報到預登與線上改期／取消。
+            預約成功會取得示範號碼與檢核碼。抵達後由櫃檯確認報到，才加入候診；報到前可在此查詢或取消預約。
           </p>
         </div>
       </div>
@@ -4543,7 +4543,7 @@
           <span class="badge badge-info">次世代雲端 HIS 醫療資訊系統・HL7 FHIR R4 結構化互通</span>
           <h2 class="section-title" id="his-db-h2">診所即時叫號控台、病歷檢驗資料庫與慢箋追蹤中心</h2>
           <p class="section-desc">
-            此處操作「下一號叫號」、「完診簽發單一 QR 電子處方箋」或「新增現場掛號」，將與全站首頁看診燈號、病患查詢端及 FHIR JSON 資料庫即時同步。
+            線上預約請先在下方清單核對診別、時段與示範憑證，再按「確認已到診」。舊病歷範例與本次示範預約分開，報到不會建立處方。
           </p>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
@@ -4711,7 +4711,9 @@
             <input type="search" id="his-search-input" class="field-input" style="width:240px; min-height:42px;" placeholder="搜尋姓名、ICD-10、主訴或末四碼...">
             <select id="his-status-filter" class="field-input" style="width:180px; min-height:42px;" aria-label="篩選看診狀態">
               <option value="all">全部狀態</option>
-              <option value="候診中">候診中 / 已預約</option>
+              <option value="已預約・待報到">已預約・待報到</option>
+              <option value="候診中">候診中</option>
+              <option value="已報到・過號">已報到・過號</option>
               <option value="看診中">看診中</option>
               <option value="已完診">已完診（已簽發電子處方箋）</option>
               <option value="慢箋追蹤">慢箋／睡眠追蹤名單</option>
@@ -5601,18 +5603,34 @@
       }
 
       var demoHoldSlot = '晚診 (18:00-21:30)｜一診 李承翰院長';
+      function queueCanCall(room, no) {
+        if (state.cancelledNumbers[room].has(no)) return false;
+        var visit = state.records.find(function (rec) { return rec.room === room && rec.seqNo === no && rec.webArrival; });
+        return !visit || visit.webArrival === 'arrived';
+      }
+      function deskCheckIn(rec) {
+        if (!rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'reserved' ||
+            (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo)) return false;
+        var current = rec.room === 1 ? state.room1Current : state.room2Current;
+        rec.webArrival = 'arrived';
+        rec.status = rec.seqNo <= current ? '已報到・過號' : '候診中';
+        rec.examSummary = '櫃檯已核對本張示範憑證。尚未看診。';
+        if (rec.seqNo < current && queueDeskLate[rec.room]) queueDeskLate[rec.room](rec.seqNo);
+        return true;
+      }
+      var queueDeskLate = {};
       function roomWaiting(room, through) {
         var current = room === 1 ? state.room1Current : state.room2Current;
         var last = through === undefined ? (room === 1 ? state.room1Total : state.room2Total) : through;
-        var count = Math.max(0, last - current);
-        state.cancelledNumbers[room].forEach(function (n) { if (n > current && n <= last) count -= 1; });
+        var count = 0;
+        for (var n = current + 1; n <= last; n++) if (queueCanCall(room, n)) count += 1;
         return count;
       }
       function nextQueueNumber(room, direction) {
         var current = room === 1 ? state.room1Current : state.room2Current;
         var last = room === 1 ? state.room1Total : state.room2Total;
         for (var n = current + direction; n >= 1 && n <= last; n += direction) {
-          if (!state.cancelledNumbers[room].has(n)) return n;
+          if (queueCanCall(room, n)) return n;
         }
         return current;
       }
@@ -5654,11 +5672,13 @@
           phone: payload.phone,
           source: payload.source || '官網智慧預約系統',
           checkinMode: payload.checkinMode || '複診＋虛擬健保卡 QR 無接觸報到',
-          icdCode: icdGuess,
+          icdCode: payload.formJourney ? '未確認' : icdGuess,
+          webArrival: payload.formJourney ? 'reserved' : '',
+          slotLabel: payload.formJourney ? payload.date + ' ' + session : '',
           chiefComplaint: payload.reason + (payload.allergyNote ? '（備註：' + payload.allergyNote + '）' : ''),
           examSummary: '線上預約已完成建檔，待報到後由主治醫師執行專科診察',
-          allergy: payload.allergyNote || '線上申報無特殊藥物過敏',
-          status: '候診中',
+          allergy: payload.allergyNote || (payload.formJourney ? '未確認' : '線上申報無特殊藥物過敏'),
+          status: payload.formJourney ? '已預約・待報到' : '候診中',
           eRxHash: verifyHash
         };
 
@@ -5695,14 +5715,19 @@
         var room = ticket.room;
         var currentNo = room === 1 ? state.room1Current : state.room2Current;
         var waitCount = Math.max(1, roomWaiting(room, ticket.ticketNo));
-        document.getElementById('ticket-status-pill').textContent = '模擬掛號完成・非真實憑證';
+        var visit = state.records.find(function (rec) { return rec.room === room && rec.seqNo === ticket.ticketNo; });
+        document.getElementById('ticket-status-pill').textContent = visit && visit.webArrival
+          ? visit.status + '・僅示範' : '模擬掛號完成・非真實憑證';
         document.getElementById('ticket-verify-hash').textContent = 'VERIFY: ' + ticket.verifyHash;
         document.getElementById('ticket-title-heading').textContent = ticket.patientName + ' 您好，已完成 ' + (room === 1 ? '一診' : '二診') + ' 預約掛號';
         document.getElementById('ticket-detail-lines').textContent =
           '日期時段：' + ticket.date + ' ' + ticket.session + '｜項目：' + ticket.reason;
         document.getElementById('ticket-assigned-no').textContent = '#' + ticket.ticketNo + ' 號';
         document.getElementById('ticket-eta-summary').textContent =
-          '目前診間看到 #' + currentNo + ' 號（尚差 ' + waitCount + ' 位，預估約 ' + (waitCount * 5) + ' 分鐘後看診），憑證方式：' + ticket.checkinMode;
+          visit && visit.webArrival ? (visit.webArrival === 'reserved'
+            ? '抵達後由櫃檯核對這張憑證，才會進入候診。'
+            : (visit.seqNo <= currentNo ? '櫃檯已確認報到，請看診間通知。' : '櫃檯已確認報到，已列入候診。'))
+          : '目前診間看到 #' + currentNo + ' 號（尚差 ' + waitCount + ' 位，預估約 ' + (waitCount * 5) + ' 分鐘後看診），憑證方式：' + ticket.checkinMode;
 
       }
 
@@ -5743,6 +5768,7 @@
           reason: document.getElementById('book-reason-input').value,
           checkinMode: document.getElementById('book-visit-type').value,
           allergyNote: document.getElementById('book-allergy-note').value.trim(),
+          formJourney: true,
           source: entryRoute.ai ? 'AI 推薦導流（示範）' : '官網智慧預約系統'
         });
         if (!res.ok) { showToast('一診示範晚診已暫停新取號，請選其他示範時段。'); return; }
@@ -5778,11 +5804,15 @@
           var row = document.createElement('div');
           row.style.cssText = 'padding:12px 14px; border-radius:10px; border:1px solid var(--border-subtle); background:var(--bg-canvas); display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;';
           var left = document.createElement('div');
-          left.innerHTML = '<strong>' + rec.patientName + '（末四碼 ' + rec.idLast4 + '）— ' + (rec.room === 1 ? '一診' : '二診') + ' #' + rec.seqNo + ' 號</strong>' +
-            '<div style="font-size:12px; color:var(--text-muted);">' + rec.chiefComplaint + '｜狀態：' + rec.status + '</div>';
+          var identity = document.createElement('strong'), lookupStatus = document.createElement('div');
+          identity.textContent = rec.patientName + '（末四碼 ' + rec.idLast4 + '）— ' + (rec.room === 1 ? '一診' : '二診') + ' #' + rec.seqNo + ' 號';
+          lookupStatus.style.cssText = 'font-size:12px; color:var(--text-muted);';
+          lookupStatus.textContent = rec.chiefComplaint + '｜狀態：' + rec.status;
+          left.appendChild(identity);
+          left.appendChild(lookupStatus);
           row.appendChild(left);
 
-          if (rec.status === '候診中' || rec.status === '慢箋追蹤') {
+          if (rec.webArrival === 'reserved' || (!rec.webArrival && (rec.status === '候診中' || rec.status === '慢箋追蹤'))) {
             var cancelBtn = document.createElement('button');
             cancelBtn.type = 'button';
             cancelBtn.className = 'btn-secondary';
@@ -5800,6 +5830,7 @@
       function cancelAppointmentById(recordId) {
         for (var i = 0; i < state.records.length; i++) {
           if (state.records[i].id === recordId) {
+            if (state.records[i].webArrival === 'arrived') return;
             var removed = state.records.splice(i, 1)[0];
             state.cancelledNumbers[removed.room].add(removed.seqNo);
             if (state.lastTicket.room === removed.room && state.lastTicket.ticketNo === removed.seqNo) {
@@ -6085,7 +6116,9 @@
       // 9. CLOUD CLINIC HIS & HL7 FHIR R4 DATABASE CONSOLE + CHARTS
       // =========================================================================
       document.getElementById('btn-room1-next').addEventListener('click', function () {
-        state.room1Current = nextQueueNumber(1, 1);
+        var next = nextQueueNumber(1, 1);
+        if (next === state.room1Current) { showToast('一診目前沒有可叫的下一號。'); return; }
+        state.room1Current = next;
         syncQueueReadouts();
         showToast('一診已呼叫下一號：目前看診 #' + state.room1Current + ' 號');
       });
@@ -6096,7 +6129,9 @@
       });
 
       document.getElementById('btn-room2-next').addEventListener('click', function () {
-        state.room2Current = nextQueueNumber(2, 1);
+        var next = nextQueueNumber(2, 1);
+        if (next === state.room2Current) { showToast('二診目前沒有可叫的下一號。'); return; }
+        state.room2Current = next;
         syncQueueReadouts();
         showToast('二診已呼叫下一號：目前看診 #' + state.room2Current + ' 號');
       });
@@ -6139,6 +6174,12 @@
             active = null; render();
           });
         });
+        queueDeskLate[room] = function (no) {
+          if (no >= current() || pending.indexOf(no) >= 0 || handled.has(no) || state.cancelledNumbers[room].has(no)) return;
+          pending.push(no);
+          pending.sort(function (a, b) { return a - b; });
+          render();
+        };
         render();
       });
 
@@ -6211,6 +6252,36 @@
         tbody.innerHTML = '';
         filtered.forEach(function (rec) {
           var tr = document.createElement('tr');
+          if (rec.webArrival) {
+            [ (rec.room === 1 ? '一診' : '二診') + ' #' + rec.seqNo, rec.patientName + '（末四碼 ' + rec.idLast4 + '）',
+              rec.source + '｜' + rec.slotLabel, '未確認', rec.examSummary + ' 過敏：' + rec.allergy, rec.status + '｜' + rec.eRxHash
+            ].forEach(function (text) {
+              var cell = document.createElement('td');
+              cell.textContent = text;
+              tr.appendChild(cell);
+            });
+            var actions = document.createElement('td');
+            if (rec.webArrival === 'reserved') {
+              var desk = document.createElement('button');
+              desk.type = 'button';
+              desk.className = 'btn-secondary';
+              desk.style.minHeight = '44px';
+              desk.textContent = '確認已到診';
+              desk.setAttribute('aria-label', '確認已到診：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
+              desk.addEventListener('click', function () {
+                if (!deskCheckIn(rec)) return;
+                if (state.lastTicket.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
+                syncQueueReadouts();
+                renderLookupResults(document.getElementById('lookup-query-input').value);
+                renderHisTable();
+                showToast('櫃檯已核對 #' + rec.seqNo + ' 號示範憑證。' + (rec.status === '已報到・過號' ? '請使用過號回叫。' : '已列入候診。'));
+              });
+              actions.appendChild(desk);
+            } else actions.textContent = '已核對';
+            tr.appendChild(actions);
+            tbody.appendChild(tr);
+            return;
+          }
           var badgeClass = rec.status === '已完診' ? 'badge-success' :
                            (rec.status === '看診中' ? 'badge-teal' :
                            (rec.status === '慢箋追蹤' ? 'badge-amber' : 'badge-info'));
@@ -6303,14 +6374,14 @@
       }
 
       document.getElementById('btn-export-fhir-json').addEventListener('click', function () {
-        var allBundles = state.records.map(buildFhirBundleForRecord);
+        var allBundles = state.records.filter(function (rec) { return !rec.webArrival; }).map(buildFhirBundleForRecord);
         downloadBlobFile('lijia-ent-fhir-r4-bundles.json', JSON.stringify(allBundles, null, 2), 'application/json;charset=utf-8');
         showToast('已匯出標準 HL7 FHIR R4 JSON 病歷包');
       });
 
       document.getElementById('btn-export-his-csv').addEventListener('click', function () {
         var header = '紀錄ID,診別,序號,姓名,證件末四碼,來源,ICD10,主訴,狀態,電子處方簽章\n';
-        var rows = state.records.map(function (r) {
+        var rows = state.records.filter(function (rec) { return !rec.webArrival; }).map(function (r) {
           return [
             r.id,
             r.room === 1 ? '一診' : '二診',
@@ -6457,12 +6528,13 @@
           description: '讀取展示用 FHIR R4 摘要，無真實院所或病歷',
           inputSchema: { type: 'object', properties: { status: { type: 'string' } } },
           execute: function () {
+            var clinicalExamples = state.records.filter(function (rec) { return !rec.webArrival; });
             return {
               fhirVersion: '4.0.1 (R4)',
               supportedResources: ['Patient', 'Appointment', 'Encounter', 'DiagnosticReport'],
               taiwanStandards: ['TW-NHI-VirtualHealthCard-QR', 'TW-MOHW-HCA-Signed-ePrescription'],
-              activeRecordCount: state.records.length,
-              sampleEncounterIds: state.records.slice(0, 3).map(function (r) { return r.id; })
+              activeRecordCount: clinicalExamples.length,
+              sampleEncounterIds: clinicalExamples.slice(0, 3).map(function (r) { return r.id; })
             };
           }
         }
