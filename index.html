@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li><a href="#activity-handbook-reading-order-demo">活動手冊雙欄讀序</a><small>先讀完條件，不交錯讀兩欄</small></li>
         <li><a href="#activity-av-drift-demo">活動錄影聲畫同步對點</a><small>兩處比較固定延遲或漂移</small></li>
         <li><a href="#activity-badge-glyph-demo">活動桌牌缺字與字型嵌入</a><small>畫面正常不代表送印已保留原字</small></li>
         <li><a href="#activity-survey-reverse-demo">活動問卷反向題計分</a><small>先統一分數方向再平均</small></li>
@@ -1618,6 +1619,24 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="activity-handbook-reading-order-demo" aria-labelledby="activity-handbook-reading-order-title">
+        <h2 id="activity-handbook-reading-order-title">活動手冊兩欄排對了，逐行念出來也對嗎？</h2>
+        <p>給活動參加者的虛構雙欄手冊，應先讀完左欄條件，再讀右欄做法。比較不同 PDF 匯出的模擬讀序。這不是實際 PDF 或讀屏軟體的檢查結果。</p>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem">
+          <div><strong>左欄：領卡</strong><ol><li>先領一張活動卡</li><li>確認卡上有藍色標記</li></ol></div>
+          <div><strong>右欄：投卡</strong><ol start="3"><li>把卡放入展示盒</li><li>取回自己的材料</li></ol></div>
+        </div>
+        <label for="activity-handbook-reading-order-pick">PDF 讀序樣本</label>
+        <select class="field-input" id="activity-handbook-reading-order-pick">
+          <option value="rows">沿每一列左右交錯讀</option>
+          <option value="cols">讀完左欄才讀右欄</option>
+          <option value="missing">匯出時漏了第 2 步</option>
+          <option value="dup">第 1 步重複出現</option>
+        </select>
+        <p><strong>逐步讀出的順序：</strong> <span id="activity-handbook-reading-order-trace"></span></p>
+        <p id="activity-handbook-reading-order-status" role="status" aria-atomic="true"></p>
+        <p>匯出後要核對 PDF 標籤順序及實際輔助工具。<a href="https://www.w3.org/WAI/WCAG22/Techniques/pdf/PDF3">W3C PDF 讀序示範</a></p>
+      </section>
       <section class="card section-block" id="activity-av-drift-demo" aria-labelledby="activity-av-drift-title">
         <h2 id="activity-av-drift-title">活動錄影不同步：整條音軌移一下就好嗎？</h2>
         <p>剪輯交件前比較片頭、片尾兩個同時能看見合板、也能聽見拍聲的點。每處都是「聽到的時間減畫面時間」；正值代表聲音晚到。本演練只有虛構時間，不播放或改寫任何影片。</p>
@@ -10064,6 +10083,24 @@ const match=(source,venue,code)=>{
   if(Math.abs(tail-head)>tol){out.textContent="兩處差距 "+Math.abs(tail-head)+" 毫秒。疑似逐段漂移，整軌一次平移不能同時對齊。";return;}
   const offset=Math.round((head+tail)/2);
   out.textContent="兩處偏差接近。此例可先試將聲音"+(offset>0?"提前 ":"延後 ")+Math.abs(offset)+" 毫秒，再檢查其他段落。";
+ }
+ pick.addEventListener("change",draw);draw();
+})();
+</script>
+<script>
+(()=>{
+ const el=k=>document.getElementById("activity-handbook-reading-order-"+k),pick=el("pick"),trace=el("trace"),out=el("status");
+ if(!pick||!trace||!out)return;
+ const expected=[1,2,3,4],samples=new Map([["rows",[1,3,2,4]],["cols",[1,2,3,4]],["missing",[1,3,4]],["dup",[1,1,2,3,4]]]);
+ function draw(){
+  const read=samples.get(pick.value);trace.textContent=read?read.join(" → "):"沒有樣本";
+  if(!read){out.textContent="請選一個匯出樣本。";return;}
+  const missed=expected.filter(i=>!read.includes(i)),duplicates=[...new Set(read.filter((i,j)=>read.indexOf(i)!==j))];
+  if(missed.length){out.textContent="漏了第 "+missed.join("、")+" 步；順序看來接近也不能通過。";return;}
+  if(duplicates.length){out.textContent="第 "+duplicates.join("、")+" 步重複；應核對對應標籤是否重疊。";return;}
+  const bad=expected.findIndex((i,j)=>read[j]!==i);
+  if(bad>=0){out.textContent="第 "+(bad+1)+" 個讀出的是步驟 "+read[bad]+"，應先讀步驟 "+expected[bad]+"；不能先投卡再確認標記。";return;}
+  out.textContent="四個步驟各出現一次，而且先完整讀左欄，再讀右欄。";
  }
  pick.addEventListener("change",draw);draw();
 })();
