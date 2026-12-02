@@ -1346,6 +1346,7 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
+        <li data-exercise-roles="desk" data-exercise-tags="活動 紙本 回條 撕線 留存 印務 集合"><a href="#event-tearoff-info-demo">活動紙本回條撕下後的資訊檢查</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 場務 指示牌 反光 閱讀 入口 時段"><a href="#event-sign-glare-demo">活動指示牌的時段反光複查</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 櫃檯 跳號 叫號 未到 發券 複查"><a href="#event-queue-gap-demo">活動櫃檯跳號與叫號紀錄核對</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="活動 主持 發音 讀音 注音 小抄 節目"><a href="#event-host-pronunciation-demo">活動主持稿的指定讀音小抄</a></li>
@@ -1652,6 +1653,15 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="event-tearoff-info-demo" aria-labelledby="event-tearoff-info-demo-title">
+        <h2 id="event-tearoff-info-demo-title">活動回條撕下交給櫃檯後，訪客還留得到集合資訊嗎？</h2>
+        <p>印務人員按正反面的撕線檢查「訪客留存」和「櫃檯收回」兩半。以下是虛構紙本，不上傳或列印真文件。</p>
+        <p><label for="event-tearoff-info-demo-case">活動紙本版型</label> <select id="event-tearoff-info-demo-case"><option value="bad">集合地點只印在回條背面</option><option value="good">留存聯保留時間與集合地點</option><option value="cross">集合地點文字跨過撕線</option><option value="unknown">只拿到正面，背面待核對</option></select></p>
+        <p id="event-tearoff-info-demo-status" role="status" aria-atomic="true"></p>
+        <ul id="event-tearoff-info-demo-rows"></ul>
+        <button type="button" id="event-tearoff-info-demo-reset">重設回條檢查</button>
       </section>
 
       <section class="card section-block" id="event-sign-glare-demo" aria-labelledby="event-sign-glare-demo-title">
@@ -11375,6 +11385,22 @@ const match=(source,venue,code)=>{
   }
   el('case').addEventListener('change',render);
   el('reset').addEventListener('click',()=>{el('case').value='glare';render();});
+  render();
+})();
+</script>
+<script>
+(() => {
+  const el=k=>document.getElementById('event-tearoff-info-demo-'+k);
+  const fixtures={bad:['活動時間','回條編號、集合地點（背面）','撕下後訪客沒有集合地點；請把地點移到留存聯或在留存聯另印一份。'],good:['活動時間、集合地點','回條編號','訪客留存聯有完整集合時間與地點，回條可分開交回。'],cross:['活動時間、集合文字上半','回條編號、集合文字下半','集合地點跨撕線，任何一半都不完整；請移到同一半。'],unknown:['活動時間（正面）','回條編號（正面）','背面未核對，不能判定撕下後資料完整。']};
+  function render(){
+    const fixture=fixtures[el('case').value];if(!fixture)return;
+    const [keep,stub,status]=fixture;
+    const li=(name,val)=>{const n=document.createElement('li');n.textContent=name+'：'+val;return n;};
+    el('rows').replaceChildren(li('訪客留存',keep),li('櫃檯收回',stub));
+    el('status').textContent=status;
+  }
+  el('case').addEventListener('change',render);
+  el('reset').addEventListener('click',()=>{el('case').value='bad';render();});
   render();
 })();
 </script>
