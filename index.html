@@ -1346,7 +1346,8 @@
         </div>
         <p id="exercise-total" role="status">21 個首頁示範流程。</p>
         <ul id="exercise-list" aria-label="首頁示範流程">
-        <li data-exercise-roles="desk" data-exercise-tags="活動 海報 印刷 QR 留白 掃描"><a href="#event-qr-border-demo">活動海報 QR 碼四邊留白</a></li>
+        <li data-exercise-roles="desk visit" data-exercise-tags="活動 寄物 指引 手機 觸控 滑鼠 鍵盤"><a href="#event-touch-info-demo">活動指引的手機展開方式</a></li>
+          <li data-exercise-roles="desk" data-exercise-tags="活動 海報 印刷 QR 留白 掃描"><a href="#event-qr-border-demo">活動海報 QR 碼四邊留白</a></li>
           <li data-exercise-roles="desk visit" data-exercise-tags="活動 座位 無障礙 狀態訊息 讀屏 鍵盤"><a href="#event-status-announce-demo">活動篩選結果的狀態訊息</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="活動 場務 名牌 CSV 匯入 中文 亂碼 編碼"><a href="#event-csv-encoding-demo">活動資料中文編碼預覽</a></li>
           <li data-exercise-roles="desk visit" data-exercise-tags="活動 場務 通道 抵達 捷徑 開門"><a href="#event-gate-wait-demo">活動通道開門與最早抵達</a></li>
@@ -1641,6 +1642,28 @@
           <button type="button" id="desk-hours-check" class="btn-primary">查示範櫃檯時段</button>
         </div>
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
+      </section>
+
+      <section class="card section-block" id="event-touch-info-demo" aria-labelledby="event-touch-info-demo-title">
+        <h2 id="event-touch-info-demo-title">活動指引只在滑鼠經過時出現，手機看得到嗎？</h2>
+        <p>活動手冊上的寄物提醒原本只靠滑鼠經過才出現。拿同一句虛構指引，比較能不能透過點按或鍵盤主動打開。正式指引不要只藏在滑鼠浮出提示裡。</p>
+        <style>
+          #event-touch-info-demo-hover { display:inline-block; padding:.45rem .65rem; border:1px dashed currentColor; border-radius:.45rem; }
+          #event-touch-info-demo-hover-msg { display:none; margin:.4rem 0 0; }
+          @media (hover:hover) { #event-touch-info-demo-hover:hover #event-touch-info-demo-hover-msg {display:block;} }
+          #event-touch-info-demo-open { margin: .7rem 0; padding:.5rem .65rem; border:1px solid var(--brand-border); border-radius:.45rem; }
+          #event-touch-info-demo-open summary {cursor:pointer;}
+        </style>
+        <p><strong>只靠滑鼠經過（反例）</strong></p>
+        <div id="event-touch-info-demo-hover">寄物提醒
+          <p id="event-touch-info-demo-hover-msg">閉場前請到服務桌取回寄放物品。</p>
+        </div>
+        <p><strong>可以點按或用鍵盤打開</strong></p>
+        <details id="event-touch-info-demo-open">
+          <summary id="event-touch-info-demo-summary">寄物提醒（可展開）</summary>
+          <p id="event-touch-info-demo-touch-msg">閉場前請到服務桌取回寄放物品。</p>
+        </details>
+        <p><small>用手機點「可展開」，或用 Tab 移到該項再按 Enter。這只是操作練習，沒有實際寄物或表單。</small></p>
       </section>
 
       <section class="card section-block" id="event-qr-border-demo" aria-labelledby="event-qr-border-demo-title">
