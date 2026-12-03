@@ -5765,7 +5765,11 @@
         if (rec.demoRx.stage === 'pharmacist-verified') return '藥師已核對，待示範領取';
         return '醫師已確認，待藥師核對；尚未發藥';
       }
-      function pharmacyStepDemoRx(rec, rxId, expectedStage, action) {
+      var demoHoldReasons = new Map([
+        ['receipt-review','憑證資料需再核對'],
+        ['handoff-incomplete','交接紀錄不完整']
+      ]);
+      function pharmacyStepDemoRx(rec, rxId, expectedStage, action, holdReason) {
         if (!rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'arrived' || rec.demoVisit !== 'finished' ||
             !rec.nurseReady || (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo) ||
             !rec.demoRx || rec.demoRx.id !== rxId || rec.demoRx.visitId !== rec.id || rec.demoRx.stage !== expectedStage) return false;
@@ -5773,8 +5777,9 @@
                    action === 'handover' && expectedStage === 'pharmacist-verified' ? 'dispensed' :
                    action === 'hold' && (expectedStage === 'physician-confirmed' || expectedStage === 'pharmacist-verified') ? 'pharmacy-held' :
                    action === 'reconfirm' && expectedStage === 'pharmacy-held' ? 'physician-confirmed' : '';
-        if (!next) return false;
+        if (!next || (action === 'hold' && holdReason && !demoHoldReasons.has(holdReason))) return false;
         rec.demoRx = Object.freeze(Object.assign({}, rec.demoRx, {stage:next,
+          holdReason:action === 'hold' && demoHoldReasons.has(holdReason) ? holdReason : null,
           reviewCount:(rec.demoRx.reviewCount || 0) + Number(action === 'reconfirm')}));
         return true;
       }
@@ -7103,6 +7108,24 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               if (rec.demoRx && rec.demoRx.stage !== 'dispensed') {
                 var exceptionId = rec.demoRx.id, exceptionStage = rec.demoRx.stage;
                 var held = exceptionStage === 'pharmacy-held';
+                var holdSelection = null;
+                if (held) {
+                  var handoffReason = document.createElement('p');
+                  handoffReason.textContent = '暫停原因（僅院方示範）：' + (demoHoldReasons.get(rec.demoRx.holdReason) || '未填寫');
+                  actions.appendChild(handoffReason);
+                } else {
+                  var holdLabel = document.createElement('label');
+                  holdLabel.style.cssText = 'display:block; margin-top:8px;';
+                  holdLabel.textContent = '暫停領取時交接給醫師（選填）';
+                  holdSelection = document.createElement('select');
+                  holdSelection.id = 'demo-rx-hold-reason-' + rec.id;
+                  holdSelection.className = 'field-input';
+                  holdSelection.style.cssText = 'display:block; width:100%; min-height:44px;';
+                  holdSelection.add(new Option('不填寫原因', ''));
+                  demoHoldReasons.forEach(function (label, value) { holdSelection.add(new Option(label,value)); });
+                  holdLabel.appendChild(holdSelection);
+                  actions.appendChild(holdLabel);
+                }
                 var exceptionBtn = document.createElement('button');
                 exceptionBtn.type = 'button';
                 exceptionBtn.className = 'btn-secondary';
@@ -7110,7 +7133,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                 exceptionBtn.textContent = held ? '醫師再確認示範憑證' : '藥師暫停領取，請醫師確認';
                 exceptionBtn.setAttribute('aria-label',exceptionBtn.textContent + '：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
                 exceptionBtn.addEventListener('click',function () {
-                  if (!pharmacyStepDemoRx(rec,exceptionId,exceptionStage,held ? 'reconfirm' : 'hold')) return;
+                  if (!pharmacyStepDemoRx(rec,exceptionId,exceptionStage,held ? 'reconfirm' : 'hold',holdSelection ? holdSelection.value : '')) return;
                   if (state.lastTicket.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
                   renderLookupResults(document.getElementById('lookup-query-input').value);
                   renderHisTable();
