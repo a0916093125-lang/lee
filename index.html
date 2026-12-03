@@ -6499,6 +6499,20 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           ? '末四碼查詢只供查閱。若要取消，請用該張憑證的完整檢核碼。'
           : '找不到這組示範末四碼。'};
       }
+      function sameTabReceipt(raw, recordId, records, cancelled, bookings) {
+        const match = clinicReceiptQuery(raw, records, cancelled);
+        if (match?.state !== 'match' || match.record.id !== recordId) return null;
+        let ticket = null;
+        for (const entry of bookings.values()) {
+          if (entry.id !== recordId) continue;
+          const stored = entry.ticket;
+          if (!stored || stored.room !== match.record.room || stored.ticketNo !== match.record.seqNo ||
+              stored.verifyHash !== match.record.eRxHash || match.record.slotLabel !== stored.date + ' ' + stored.session || ticket) return null;
+          ticket = stored;
+        }
+        return ticket ? Object.assign({}, ticket) : null;
+      }
+
       function renderLookupResults(keyword) {
         var box = document.getElementById('lookup-results-box');
         var q = (keyword || '').trim().toLowerCase();
@@ -6520,6 +6534,28 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           left.appendChild(identity);
           left.appendChild(lookupStatus);
           row.appendChild(left);
+
+          if (sameTabReceipt(q,rec.id,state.records,state.cancelledNumbers,activeFormBookings)) {
+            var openReceipt = document.createElement('button');
+            openReceipt.type = 'button';
+            openReceipt.className = 'btn-secondary';
+            openReceipt.style.minHeight = '44px';
+            openReceipt.textContent = '開啟這張示範憑證';
+            openReceipt.addEventListener('click', function () {
+              var input = document.getElementById('lookup-query-input');
+              var ticket = sameTabReceipt(input.value,rec.id,state.records,state.cancelledNumbers,activeFormBookings);
+              if (!ticket) {
+                renderLookupResults(input.value);
+                showToast('未切換憑證。請先核對完整示範檢核碼。');
+                return;
+              }
+              if (state.lastTicket?.verifyHash !== ticket.verifyHash) exitDemoReturnMode(true);
+              state.lastTicket = ticket;
+              renderBookingReceipt(ticket);
+              focusJourneyTarget(document.getElementById('ticket-title-heading'));
+            });
+            row.appendChild(openReceipt);
+          }
 
           if (matches.canCancel && rec.webArrival === 'reserved') {
             var cancelBtn = document.createElement('button');
