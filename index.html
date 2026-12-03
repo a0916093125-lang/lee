@@ -5840,10 +5840,11 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         ['receipt-review','憑證資料需再核對'],
         ['handoff-incomplete','交接紀錄不完整']
       ]);
-      function pharmacyStepDemoRx(rec, rxId, expectedStage, action, holdReason) {
+      function pharmacyStepDemoRx(rec, rxId, expectedStage, action, holdReason, pickupProof) {
         if (!rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'arrived' || rec.demoVisit !== 'finished' ||
             !rec.nurseReady || (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo) ||
             !rec.demoRx || rec.demoRx.id !== rxId || rec.demoRx.visitId !== rec.id || rec.demoRx.stage !== expectedStage) return false;
+        if (action === 'handover' && !sameTabReceipt(pickupProof, rec.id, state.records, state.cancelledNumbers, activeFormBookings)) return false;
         var next = action === 'verify' && expectedStage === 'physician-confirmed' ? 'pharmacist-verified' :
                    action === 'handover' && expectedStage === 'pharmacist-verified' ? 'dispensed' :
                    action === 'hold' && (expectedStage === 'physician-confirmed' || expectedStage === 'pharmacist-verified') ? 'pharmacy-held' :
@@ -7350,8 +7351,39 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                 pharmacy.style.cssText = 'min-height:44px; display:block; margin-top:6px;';
                 pharmacy.textContent = verifying ? '藥師核對同一張示範處方' : '藥師確認示範已領取';
                 pharmacy.setAttribute('aria-label', pharmacy.textContent + '：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
+                var pickupInput = null, pickupFeedback = null;
+                if (!verifying) {
+                  var pickupLabel = document.createElement('label');
+                  pickupLabel.style.cssText = 'display:block; margin-top:8px; max-width:100%;';
+                  pickupLabel.textContent = '核對本次示範憑證的完整檢核碼';
+                  pickupInput = document.createElement('input');
+                  pickupInput.type = 'text';
+                  pickupInput.id = 'demo-rx-pickup-code-' + rec.id;
+                  pickupInput.autocomplete = 'off';
+                  pickupInput.spellcheck = false;
+                  pickupInput.maxLength = 48;
+                  pickupInput.style.cssText = 'display:block; width:100%; max-width:17rem; box-sizing:border-box; min-height:44px;';
+                  pickupFeedback = document.createElement('p');
+                  pickupFeedback.id = 'demo-rx-pickup-feedback-' + rec.id;
+                  pickupFeedback.setAttribute('role', 'status');
+                  pickupInput.setAttribute('aria-describedby', pickupFeedback.id);
+                  pickupInput.addEventListener('input', function () {
+                    pickupInput.removeAttribute('aria-invalid');
+                    pickupFeedback.textContent = '';
+                  });
+                  pickupLabel.appendChild(pickupInput);
+                  actions.appendChild(pickupLabel);
+                  actions.appendChild(pickupFeedback);
+                }
                 pharmacy.addEventListener('click', function () {
-                  if (!pharmacyStepDemoRx(rec, expectedRx, stage, verifying ? 'verify' : 'handover')) return;
+                  if (!pharmacyStepDemoRx(rec, expectedRx, stage, verifying ? 'verify' : 'handover', null, pickupInput ? pickupInput.value : '')) {
+                    if (pickupInput) {
+                      pickupFeedback.textContent = '沒有完成示範領取。請核對本張憑證的完整檢核碼。';
+                      pickupInput.setAttribute('aria-invalid', 'true');
+                      pickupInput.focus();
+                    }
+                    return;
+                  }
                   if (state.lastTicket.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
                   renderLookupResults(document.getElementById('lookup-query-input').value);
                   renderHisTable();
