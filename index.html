@@ -4756,6 +4756,9 @@
         <input type="date" id="demo-hold-date" class="field-input" style="min-height:44px;">
         <button type="button" class="btn-secondary" id="demo-hold-toggle" aria-pressed="false">暫停一診示範晚診</button>
         <p id="demo-hold-status" role="status">一診晚診：開放示範取號。</p>
+        <style>#demo-hold-review[hidden]{display:none!important}</style>
+        <p id="demo-hold-impact" role="status"></p>
+        <button type="button" class="btn-secondary" id="demo-hold-review" style="min-height:44px" hidden>在清單核對受影響的預約</button>
       </section>
 
       <section id="demo-dental-desk" class="card" aria-labelledby="demo-dental-desk-title" style="margin-bottom:24px;" hidden>
@@ -4776,6 +4779,7 @@
             <input type="search" id="his-search-input" class="field-input" style="width:240px; min-height:42px;" aria-label="搜尋示範工作清單，可貼上完整檢核碼" placeholder="搜尋姓名、末四碼或完整檢核碼">
             <select id="his-status-filter" class="field-input" style="width:180px; min-height:42px;" aria-label="篩選看診狀態">
               <option value="all">全部狀態</option>
+              <option value="held:review" hidden disabled>暫停診次：待報到的原預約</option>
               <optgroup label="現在可處理的示範待辦">
                 <option value="task:desk">櫃檯：待核對報到</option>
                 <option value="task:nurse">護理：待準備</option>
@@ -6995,9 +6999,30 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         return matching.length===1?{state:'match',record:matching[0]}:
           {state:matching.length?'ambiguous':'missing',record:null};
       }
+      function isDatedHoldReservation(rec,date,slot,cancelled) {
+        return !!(date && rec?.room===1 && Number.isInteger(rec.seqNo) &&
+          rec.webArrival==='reserved' && rec.slotLabel===date+' '+slot &&
+          cancelled?.[1]?.has(rec.seqNo)===false);
+      }
+      function syncDemoHoldImpact() {
+        const active = state.heldSessionDate;
+        const input = document.getElementById('demo-hold-date');
+        const selected = active || (!document.getElementById('demo-hold-toggle').disabled ? input.value : '');
+        const count = state.records.filter(r=>isDatedHoldReservation(r,selected,demoHoldSlot,state.cancelledNumbers)).length;
+        const impact = document.getElementById('demo-hold-impact');
+        const filter = document.getElementById('his-status-filter');
+        const option = filter.querySelector('option[value="held:review"]');
+        const review = document.getElementById('demo-hold-review');
+        option.hidden = option.disabled = !active;
+        if(!active && filter.value==='held:review')filter.value='all';
+        review.hidden = !active;
+        impact.textContent = selected ? ((active ? '此診次保留 ' : '如暫停此診次，會保留 ') + count +
+          ' 張未報到的原預約。這不是取消或改期。') : '';
+      }
       function renderHisTable() {
         var tbody = document.getElementById('his-records-tbody');
         if (!tbody) return;
+        syncDemoHoldImpact();
         var q = (document.getElementById('his-search-input').value || '').trim().toLowerCase();
         var receiptSearch = clinicReceiptQuery(q,state.records,state.cancelledNumbers);
         var filter = document.getElementById('his-status-filter'), st = filter.value;
@@ -7007,7 +7032,8 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
 
         var filtered = state.records.filter(function (r) {
           var matchSt = role ? clinicNextRole(r, (r.room===1||r.room===2)&&state.cancelledNumbers[r.room].has(r.seqNo),
-            role==='doctor'&&doctorCanStartAppointment(r))===role : st === 'all' || r.status === st;
+            role==='doctor'&&doctorCanStartAppointment(r))===role : st==='held:review' ?
+            isDatedHoldReservation(r,state.heldSessionDate,demoHoldSlot,state.cancelledNumbers) : st === 'all' || r.status === st;
           var matchQ = receiptSearch ? receiptSearch.record===r : !q ||
             r.patientName.toLowerCase().indexOf(q) !== -1 ||
             r.icdCode.toLowerCase().indexOf(q) !== -1 ||
@@ -7017,14 +7043,14 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         });
 
         tbody.innerHTML = '';
-        if((role||receiptSearch)&&!filtered.length){
+        if((role||receiptSearch||st==='held:review')&&!filtered.length){
           var emptyRow = tbody.insertRow();
           var emptyCell = emptyRow.insertCell();
           emptyCell.colSpan = 7;
           emptyCell.textContent = receiptSearch ?
             ({incomplete:'請貼上完整的示範檢核碼。',ambiguous:'這個檢核碼對到多張示範票，先核對診別，不自動選票。',
               missing:'找不到這個檢核碼的有效示範票。',match:'找到示範票，但不在目前篩選。可改選全部狀態。'})[receiptSearch.state] :
-            '這個篩選目前沒有可處理的示範待辦。';
+            st==='held:review' ? '此暫停診次沒有符合條件的原預約。' : '這個篩選目前沒有可處理的示範待辦。';
         }
         if(restoreId&&!filtered.some(function(r){return 'demo-staff-ticket-'+r.id===restoreId;})) {
           requestAnimationFrame(function(){if(document.activeElement===document.body)filter.focus();});
@@ -7047,9 +7073,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               communication.textContent = '報到提醒（示範）：這張票希望用文字說明。';
               actions.appendChild(communication);
             }
-            if (rec.webArrival === 'reserved' &&
-                rec.slotLabel === state.heldSessionDate + ' ' + demoHoldSlot && state.heldSessionDate &&
-                rec.room === 1 && !state.cancelledNumbers[rec.room].has(rec.seqNo)) {
+            if (isDatedHoldReservation(rec,state.heldSessionDate,demoHoldSlot,state.cancelledNumbers)) {
               var heldNotice = document.createElement('p');
               heldNotice.textContent = '原預約保留；此示範診次已暫停新取號，請櫃檯確認後續。';
               actions.appendChild(heldNotice);
@@ -7752,7 +7776,16 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         document.getElementById('demo-booking-hold').textContent = active
           ? state.heldSessionDate + ' 一診晚診暫停新取號；其他日期及診次照常。'
           : '目前無指定日期暫停。';
+        syncDemoHoldImpact();
       }
+      document.getElementById('demo-hold-review').addEventListener('click', function () {
+        if(!state.heldSessionDate)return;
+        const filter = document.getElementById('his-status-filter');
+        document.getElementById('his-search-input').value='';
+        filter.value='held:review';
+        renderHisTable();
+        filter.focus();
+      });
       document.getElementById('demo-hold-toggle').addEventListener('click', function () {
         var dateInput = document.getElementById('demo-hold-date');
         if (this.disabled) return;
