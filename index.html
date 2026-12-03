@@ -4787,7 +4787,7 @@
                 <option value="task:nurse">護理：待準備</option>
                 <option value="task:doctor">醫師：待接手、結案或再次確認</option>
                 <option value="task:pharmacy">藥師：待核對或領取</option>
-                <option value="task:followup">後續：未讀回報或待受理</option>
+                <option value="task:followup">後續：未讀回報或待處理</option>
               </optgroup>
               <option value="已預約・待報到">已預約・待報到</option>
               <option value="候診中">候診中</option>
@@ -6019,7 +6019,12 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         if (action === 'acknowledge' && data === rec.id && contactAwaitingAcknowledgement(rec)) {
           rec.demoFollowup = Object.freeze(Object.assign({},rec.demoFollowup,{status:'acknowledged'})); return true;
         }
-        if (action === 'close' && data === rec.id && canCloseDemoContact(rec)) {
+        if ((action === 'defer-contact' || action === 'resume-contact') && data === rec.id && canCloseDemoContact(rec)) {
+          const deferred = rec.demoFollowup.nextShift === true;
+          if ((action === 'defer-contact') === deferred) return false;
+          rec.demoFollowup = Object.freeze(Object.assign({},rec.demoFollowup,{nextShift:!deferred})); return true;
+        }
+        if (action === 'close' && data === rec.id && canCloseDemoContact(rec) && rec.demoFollowup.nextShift !== true) {
           rec.demoFollowup = Object.freeze(Object.assign({},rec.demoFollowup,{status:'closed'})); return true;
         }
         return false;
@@ -7435,7 +7440,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                 label.style.margin = '8px 0 0';
                 label.id = 'demo-followup-staff-' + rec.id;
                 label.tabIndex = -1;
-                label.textContent = demoFollowupLabels.get(rec.demoFollowup.choice) + '｜' + (rec.demoFollowup.status === 'withdrawn' ? '病人已撤回，無需處理' : rec.demoFollowup.status === 'closed' ? '示範已結案，未聯繫' : rec.demoFollowup.status === 'acknowledged' ? '已受理，待結案'  : contactAwaitingAcknowledgement(rec) ? '已查看，待受理' : rec.demoFollowup.status === 'seen' ? '示範已查看' : '有一則未讀示範回報');
+                label.textContent = demoFollowupLabels.get(rec.demoFollowup.choice) + '｜' + (rec.demoFollowup.status === 'withdrawn' ? '病人已撤回，無需處理' : rec.demoFollowup.status === 'closed' ? '示範已結案，未聯繫' : rec.demoFollowup.status === 'acknowledged' ? (rec.demoFollowup.nextShift ? '已受理，留待下一班處理' : '已受理，待結案')  : contactAwaitingAcknowledgement(rec) ? '已查看，待受理' : rec.demoFollowup.status === 'seen' ? '示範已查看' : '有一則未讀示範回報');
                 actions.appendChild(label);
                 if (rec.demoFollowup.status === 'new') {
                   var seen = document.createElement('button');
@@ -7476,6 +7481,19 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                   const note = document.createElement('p');
                   note.textContent = '只結束本張憑證的模擬聯繫需求，不會傳訊息、撥電話或修改就診資料。';
                   disclosure.appendChild(note);
+                  const deferred = rec.demoFollowup.nextShift === true;
+                  const transfer = document.createElement('button');
+                  transfer.type = 'button';
+                  transfer.className = 'btn-secondary';
+                  transfer.style.minHeight = '44px';
+                  transfer.textContent = deferred ? '接回本班處理（示範）' : '保留給下一班（示範）';
+                  transfer.setAttribute('aria-label',transfer.textContent + '：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
+                  transfer.addEventListener('click',function () {
+                    if (!updateDemoFollowup(rec,deferred ? 'resume-contact' : 'defer-contact',rec.id)) return;
+                    renderHisTable();
+                    document.getElementById('demo-followup-staff-' + rec.id)?.focus();
+                  });
+                  disclosure.appendChild(transfer);
                   const close = document.createElement('button');
                   close.type = 'button';
                   close.className = 'btn-secondary';
@@ -7491,7 +7509,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                     if (target) target.focus();
                     if (wasFiltered) showToast('示範聯繫需求已結案，已從待辦移除。');
                   });
-                  disclosure.appendChild(close);
+                  if (!deferred) disclosure.appendChild(close);
                   actions.appendChild(disclosure);
                 }
               }
