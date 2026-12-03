@@ -5866,6 +5866,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
       }
       function demoPharmacyStatus(rec) {
         if (!rec || !rec.demoRx) return '';
+        if (rec.demoRx.stage === 'physician-withdrawn') return '醫師已撤回示範文件，不需到藥房';
         if (rec.demoRx.stage === 'dispensed') return '示範已領取，不涉及實際給藥';
         if (rec.demoRx.stage === 'pharmacy-held') return '示範領取暫停，等醫師再確認';
         if (rec.demoRx.stage === 'pharmacist-verified') return '藥師已核對，待示範領取';
@@ -5875,7 +5876,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         ['receipt-review','憑證資料需再核對'],
         ['handoff-incomplete','交接紀錄不完整']
       ]);
-      function pharmacyStepDemoRx(rec, rxId, expectedStage, action, holdReason, pickupProof) {
+      function pharmacyStepDemoRx(rec, rxId, expectedStage, action, holdReason, pickupProof, acknowledged) {
         if (!rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'arrived' || rec.demoVisit !== 'finished' ||
             !rec.nurseReady || (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo) ||
             !rec.demoRx || rec.demoRx.id !== rxId || rec.demoRx.visitId !== rec.id || rec.demoRx.stage !== expectedStage) return false;
@@ -5883,10 +5884,11 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         var next = action === 'verify' && expectedStage === 'physician-confirmed' ? 'pharmacist-verified' :
                    action === 'handover' && expectedStage === 'pharmacist-verified' ? 'dispensed' :
                    action === 'hold' && (expectedStage === 'physician-confirmed' || expectedStage === 'pharmacist-verified') ? 'pharmacy-held' :
-                   action === 'reconfirm' && expectedStage === 'pharmacy-held' ? 'physician-confirmed' : '';
+                   action === 'reconfirm' && expectedStage === 'pharmacy-held' ? 'physician-confirmed' :
+                   action === 'withdraw' && expectedStage === 'pharmacy-held' && acknowledged === true ? 'physician-withdrawn' : '';
         if (!next || (action === 'hold' && holdReason && !demoHoldReasons.has(holdReason))) return false;
         rec.demoRx = Object.freeze(Object.assign({}, rec.demoRx, {stage:next,
-          holdReason:action === 'hold' && demoHoldReasons.has(holdReason) ? holdReason : null,
+          holdReason:action === 'withdraw' ? rec.demoRx.holdReason : action === 'hold' && demoHoldReasons.has(holdReason) ? holdReason : null,
           reviewCount:(rec.demoRx.reviewCount || 0) + Number(action === 'reconfirm')}));
         return true;
       }
@@ -6015,7 +6017,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         if (!rec || (rec.room !== 1 && rec.room !== 2) || state.records.indexOf(rec) < 0 ||
             state.cancelledNumbers[rec.room].has(rec.seqNo) || rec.webArrival !== 'arrived' ||
             !rec.nurseReady || rec.demoVisit !== 'finished') return false;
-        return rec.demoRx ? rec.demoRx.visitId === rec.id && rec.demoRx.stage === 'dispensed' : rec.closedWithoutDemoRx === true;
+        return rec.demoRx ? rec.demoRx.visitId === rec.id && ['dispensed','physician-withdrawn'].includes(rec.demoRx.stage) : rec.closedWithoutDemoRx === true;
       }
       function demoFollowupRecord(ticket) {
         var rec = canNavigateDemoTicket(ticket,state.records,state.cancelledNumbers);
@@ -7111,7 +7113,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
  if(!rec.demoRx&&!rec.closedWithoutDemoRx)return "doctor";
  if(rec.demoRx?.stage==="pharmacy-held")return "doctor";
  if(["physician-confirmed","pharmacist-verified"].includes(rec.demoRx?.stage))return "pharmacy";
- if((rec.closedWithoutDemoRx||rec.demoRx?.stage==="dispensed")&&(rec.demoFollowup?.status==="new"||contactAwaitingAcknowledgement(rec)||canCloseDemoContact(rec)))return "followup";
+ if((rec.closedWithoutDemoRx||["dispensed","physician-withdrawn"].includes(rec.demoRx?.stage))&&(rec.demoFollowup?.status==="new"||contactAwaitingAcknowledgement(rec)||canCloseDemoContact(rec)))return "followup";
  return null;
 }
       function clinicReceiptQuery(raw,records,cancelled) {
@@ -7484,7 +7486,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                 });
                 actions.appendChild(pharmacy);
               }
-              if (rec.demoRx && rec.demoRx.stage !== 'dispensed') {
+              if (rec.demoRx && ['physician-confirmed','pharmacist-verified','pharmacy-held'].includes(rec.demoRx.stage)) {
                 var exceptionId = rec.demoRx.id, exceptionStage = rec.demoRx.stage;
                 var held = exceptionStage === 'pharmacy-held';
                 var holdSelection = null;
@@ -7520,6 +7522,30 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                   if (status) status.focus();
                 });
                 actions.appendChild(exceptionBtn);
+                if (held) {
+                  const withdrawal = document.createElement('details');
+                  const open = document.createElement('summary');
+                  const note = document.createElement('p');
+                  const commit = document.createElement('button');
+                  const location = (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號';
+                  open.textContent = '醫師檢視撤回示範文件：' + location;
+                  open.style.cssText = 'min-height:44px;margin-top:6px;';
+                  note.textContent = '只撤回尚未領取的這張示範文件，不取消掛號。撤回後不再開放領取。';
+                  commit.type = 'button';
+                  commit.className = 'btn-secondary';
+                  commit.style.minHeight = '44px';
+                  commit.textContent = '確認撤回示範文件：' + location;
+                  commit.addEventListener('click', function () {
+                    if (!withdrawal.open || !pharmacyStepDemoRx(rec, exceptionId, 'pharmacy-held', 'withdraw', '', null, true)) return;
+                    if (state.lastTicket.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
+                    renderLookupResults(document.getElementById('lookup-query-input').value);
+                    renderHisTable();
+                    if (document.getElementById('demo-nurse-ready-' + rec.id)) document.getElementById('demo-nurse-ready-' + rec.id).focus();
+                    else document.getElementById('his-status-filter').focus();
+                  });
+                  withdrawal.append(open, note, commit);
+                  actions.appendChild(withdrawal);
+                }
               }
               if (rec.demoFollowup) {
                 var label = document.createElement('p');
