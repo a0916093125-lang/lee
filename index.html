@@ -4469,6 +4469,15 @@
               <button type="button" class="btn-secondary" style="flex:1; min-height:42px; font-size:14px;" id="btn-print-ticket" disabled>列印示範報到小卡</button>
               <button type="button" class="btn-secondary" style="flex:1; min-height:42px; font-size:14px;" id="btn-copy-ticket" disabled>複製示範憑證摘要</button>
             </div>
+            <button type="button" id="demo-show-counter-code" class="btn-secondary" style="min-height:44px;margin-top:10px;" aria-haspopup="dialog" disabled>放大出示報到碼</button>
+            <dialog id="demo-counter-code-card" class="app-modal" aria-labelledby="demo-counter-code-title" style="max-width:min(26rem,calc(100vw - 24px));">
+              <div style="padding:20px;">
+                <h3 id="demo-counter-code-title">出示給櫃檯（示範）</h3>
+                <p id="demo-counter-code-value" class="num-mono" style="font-size:clamp(1.5rem,7vw,2.25rem);overflow-wrap:anywhere;"></p>
+                <p>畫面只顯示本次報到碼，不會送出或確認報到。</p>
+                <form method="dialog"><button type="submit" class="btn-secondary" style="min-height:44px;" autofocus>回到預約憑證</button></form>
+              </div>
+            </dialog>
             <p id="demo-ticket-export-note" style="font-size:13px;">完成掛號後才可分享示範憑證。</p>
             <style>#demo-jump-to-staff[hidden]{display:none!important}</style>
             <button type="button" id="demo-jump-to-staff" class="btn-secondary" style="min-height:44px;margin-top:10px;" hidden>在工作區查看同一張示範票</button>
@@ -5612,8 +5621,30 @@
         if (!r || typeof r.status !== 'string' || !r.status || r.slotLabel !== t.date + ' ' + t.session) return null;
         return {status:r.status,checkinCard:r.webArrival==='reserved'};
       }
+      function demoCounterPresentation(t, records, cancelled) {
+        const access = demoTicketExport(t,records,cancelled);
+        return access?.checkinCard && /^LJ-ENT-[0-9A-F]{6}$/.test(t.verifyHash) ? t.verifyHash : '';
+      }
+      const demoCounterDialog = document.getElementById('demo-counter-code-card');
+      const demoCounterValue = document.getElementById('demo-counter-code-value');
+      const demoCounterButton = document.getElementById('demo-show-counter-code');
+      demoCounterButton.addEventListener('click',function () {
+        const code = demoCounterPresentation(state.lastTicket,state.records,state.cancelledNumbers);
+        if (!code) return;
+        demoCounterValue.textContent = code;
+        openModalSafe(demoCounterDialog);
+      });
+      demoCounterDialog.addEventListener('close',function () {
+        demoCounterValue.textContent = '';
+        if (!demoCounterButton.disabled && demoCounterButton.offsetParent) demoCounterButton.focus();
+      });
       function renderDemoTicketExport(t) {
         var access = demoTicketExport(t,state.records,state.cancelledNumbers);
+        demoCounterButton.disabled = !demoCounterPresentation(t,state.records,state.cancelledNumbers);
+        if (demoCounterDialog.open && (demoCounterButton.disabled || demoCounterValue.textContent !== t.verifyHash)) {
+          demoCounterValue.textContent = '';
+          closeModalSafe(demoCounterDialog);
+        }
         document.getElementById('btn-print-ticket').disabled = access?.checkinCard !== true;
         document.getElementById('btn-copy-ticket').disabled = !access;
         document.getElementById('demo-ticket-export-note').textContent = access ?
