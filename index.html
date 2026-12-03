@@ -5952,6 +5952,10 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
       function contactAwaitingAcknowledgement(rec) {
         return rec.demoFollowup?.visitId === rec.id && rec.demoFollowup.choice === 'contact' && rec.demoFollowup.status === 'seen';
       }
+      function canCloseDemoContact(rec) {
+        const item = rec?.demoFollowup;
+        return !!(item && item.visitId === rec.id && item.choice === 'contact' && item.status === 'acknowledged');
+      }
       function canWithdrawDemoContact(rec) {
         var item = rec && rec.demoFollowup;
         return !!(item && item.visitId === rec.id && item.choice === 'contact' && (item.status === 'new' || item.status === 'seen'));
@@ -5970,6 +5974,9 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         if (action === 'acknowledge' && data === rec.id && contactAwaitingAcknowledgement(rec)) {
           rec.demoFollowup = Object.freeze(Object.assign({},rec.demoFollowup,{status:'acknowledged'})); return true;
         }
+        if (action === 'close' && data === rec.id && canCloseDemoContact(rec)) {
+          rec.demoFollowup = Object.freeze(Object.assign({},rec.demoFollowup,{status:'closed'})); return true;
+        }
         return false;
       }
       function renderDemoFollowup(ticket) {
@@ -5980,7 +5987,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         document.getElementById('demo-followup-send').disabled = true;
         document.getElementById('demo-followup-withdraw').hidden = !canWithdrawDemoContact(rec);
         document.getElementById('demo-followup-status').textContent = sent ?
-          demoFollowupLabels.get(sent.choice) + '｜' + (sent.status === 'withdrawn' ? '已撤回，櫃檯不再處理；未傳送通知' : sent.status === 'acknowledged' ? '示範櫃檯已受理，不會實際聯繫' : sent.status === 'seen' ? (sent.choice === 'contact' ? '示範已查看，待櫃檯受理' : '示範人員已查看，尚無回覆') : '已記在本分頁，待示範人員查看') : '';
+          demoFollowupLabels.get(sent.choice) + '｜' + (sent.status === 'withdrawn' ? '已撤回，櫃檯不再處理；未傳送通知' : sent.status === 'closed' ? '示範聯繫需求已結案，沒有實際聯繫' : sent.status === 'acknowledged' ? '示範櫃檯已受理，仍待處理；不會實際聯繫' : sent.status === 'seen' ? (sent.choice === 'contact' ? '示範已查看，待櫃檯受理' : '示範人員已查看，尚無回覆') : '已記在本分頁，待示範人員查看') : '';
       }
       document.getElementById('demo-followup-choice').addEventListener('change',function(event) {
         document.getElementById('demo-followup-send').disabled = !demoFollowupLabels.has(event.currentTarget.value);
@@ -6975,7 +6982,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
  if(!rec.demoRx&&!rec.closedWithoutDemoRx)return "doctor";
  if(rec.demoRx?.stage==="pharmacy-held")return "doctor";
  if(["physician-confirmed","pharmacist-verified"].includes(rec.demoRx?.stage))return "pharmacy";
- if((rec.closedWithoutDemoRx||rec.demoRx?.stage==="dispensed")&&(rec.demoFollowup?.status==="new"||contactAwaitingAcknowledgement(rec)))return "followup";
+ if((rec.closedWithoutDemoRx||rec.demoRx?.stage==="dispensed")&&(rec.demoFollowup?.status==="new"||contactAwaitingAcknowledgement(rec)||canCloseDemoContact(rec)))return "followup";
  return null;
 }
       function clinicReceiptQuery(raw,records,cancelled) {
@@ -7263,7 +7270,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                 label.style.margin = '8px 0 0';
                 label.id = 'demo-followup-staff-' + rec.id;
                 label.tabIndex = -1;
-                label.textContent = demoFollowupLabels.get(rec.demoFollowup.choice) + '｜' + (rec.demoFollowup.status === 'withdrawn' ? '病人已撤回，無需處理' : rec.demoFollowup.status === 'acknowledged' ? '示範已受理，未傳訊息' : contactAwaitingAcknowledgement(rec) ? '已查看，待受理' : rec.demoFollowup.status === 'seen' ? '示範已查看' : '有一則未讀示範回報');
+                label.textContent = demoFollowupLabels.get(rec.demoFollowup.choice) + '｜' + (rec.demoFollowup.status === 'withdrawn' ? '病人已撤回，無需處理' : rec.demoFollowup.status === 'closed' ? '示範已結案，未聯繫' : rec.demoFollowup.status === 'acknowledged' ? '已受理，待結案'  : contactAwaitingAcknowledgement(rec) ? '已查看，待受理' : rec.demoFollowup.status === 'seen' ? '示範已查看' : '有一則未讀示範回報');
                 actions.appendChild(label);
                 if (rec.demoFollowup.status === 'new') {
                   var seen = document.createElement('button');
@@ -7295,6 +7302,32 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                     if (target) target.focus();
                   });
                   actions.appendChild(ack);
+                } else if (canCloseDemoContact(rec)) {
+                  const disclosure = document.createElement('details');
+                  const heading = document.createElement('summary');
+                  heading.textContent = '完成示範聯繫需求';
+                  heading.style.minHeight = '44px';
+                  disclosure.appendChild(heading);
+                  const note = document.createElement('p');
+                  note.textContent = '只結束本張憑證的模擬聯繫需求，不會傳訊息、撥電話或修改就診資料。';
+                  disclosure.appendChild(note);
+                  const close = document.createElement('button');
+                  close.type = 'button';
+                  close.className = 'btn-secondary';
+                  close.style.minHeight = '44px';
+                  close.textContent = '確認結案（示範）';
+                  close.setAttribute('aria-label',close.textContent + '：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
+                  close.addEventListener('click',function () {
+                    if (!updateDemoFollowup(rec,'close',rec.id)) return;
+                    if (state.lastTicket && state.lastTicket.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderDemoFollowup(state.lastTicket);
+                    const wasFiltered = document.getElementById('his-status-filter').value === 'task:followup';
+                    renderHisTable();
+                    const target = document.getElementById('demo-followup-staff-' + rec.id) || document.getElementById('his-status-filter');
+                    if (target) target.focus();
+                    if (wasFiltered) showToast('示範聯繫需求已結案，已從待辦移除。');
+                  });
+                  disclosure.appendChild(close);
+                  actions.appendChild(disclosure);
                 }
               }
             }
@@ -7667,7 +7700,8 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         "pharmacy:physician-confirmed": "待藥師核對",
         "pharmacy:pharmacist-verified": "待示範領取",
         "followup:new": "待查看回報",
-        "followup:seen": "待櫃檯受理聯繫需求"
+        "followup:seen": "待櫃檯受理聯繫需求",
+        "followup:acknowledged": "聯繫需求已受理，待結案"
       };
       var stage = role === "pharmacy" ? rec.demoRx?.stage : role === "followup" ? rec.demoFollowup?.status : "";
       var label = steps[role + ":" + stage];
