@@ -4750,7 +4750,9 @@
 
       <section class="card" aria-labelledby="demo-hold-title" style="margin-bottom:24px;">
         <h3 id="demo-hold-title">指定時段暫停取號</h3>
-        <p>演練一診晚診暫時不收新號。其他示範時段仍可取號；既有記錄保留，不取消也不通知。重新整理會重置。</p>
+        <p>只調整選定日期的一診晚診。其他日期與診次不變；原有示範預約不取消、不改期、不通知。重新整理會重置。</p>
+        <label class="field-label" for="demo-hold-date">指定示範停診日期</label>
+        <input type="date" id="demo-hold-date" class="field-input" style="min-height:44px;">
         <button type="button" class="btn-secondary" id="demo-hold-toggle" aria-pressed="false">暫停一診示範晚診</button>
         <p id="demo-hold-status" role="status">一診晚診：開放示範取號。</p>
       </section>
@@ -5089,7 +5091,7 @@
         room2Current: 19,
         room2Total: 24,
         cancelledNumbers: {1:new Set(),2:new Set()},
-        heldSession: false,
+        heldSessionDate: '',
         aiStats: {
           handled: 142,
           booked: 38,
@@ -5812,8 +5814,11 @@
       function activeTotal(room) {
         return (room === 1 ? state.room1Total : state.room2Total) - state.cancelledNumbers[room].size;
       }
-      function canCreateSample(session, room) {
-        return !(state.heldSession && room === 1 && session === demoHoldSlot);
+      function demoDatedHoldMatches(heldDate, date, room, session) {
+        return !!heldDate && heldDate === date && room === 1 && session === demoHoldSlot;
+      }
+      function canCreateSample(session, room, date) {
+        return !demoDatedHoldMatches(state.heldSessionDate, date, room, session);
       }
 
       function createClinicAppointment(payload) {
@@ -5821,7 +5826,7 @@
                       (payload.reason && payload.reason.indexOf('睡眠') !== -1);
         var room = isRoom2 ? 2 : 1;
         var session = payload.session || (room === 1 ? demoHoldSlot : '晚診 (18:00-21:30)｜二診 李宥蓁主任');
-        if (!canCreateSample(session, room)) return {ok:false,reason:'slot-held'};
+        if (!canCreateSample(session, room, payload.date)) return {ok:false,reason:'slot-held'};
         if (room === 1) {
           state.room1Total += 1;
         } else {
@@ -6009,6 +6014,10 @@
           '日期時段：' + ticket.date + ' ' + ticket.session + '｜項目：' + ticket.reason +
           (canNavigateDemoTicket(ticket,state.records,state.cancelledNumbers)?.demoWrittenCheckin === true ? '｜已標記希望櫃檯用文字說明（示範）' : '') +
           (parentVisit ? '｜前次示範憑證：' + parentVisit.eRxHash : '');
+        if (visit && visit.webArrival === 'reserved' && !state.cancelledNumbers[room].has(ticket.ticketNo) &&
+            demoDatedHoldMatches(state.heldSessionDate, ticket.date, room, ticket.session)) {
+          document.getElementById('ticket-detail-lines').textContent += '｜此示範診次暫停新取號，原預約保留，待櫃檯確認。';
+        }
         document.getElementById('ticket-assigned-no').textContent = '#' + ticket.ticketNo + ' 號';
         document.getElementById('ticket-eta-summary').textContent =
           visit && visit.webArrival ? (visit.webArrival === 'reserved'
@@ -6337,7 +6346,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if (!saved || saved.id !== rec.id || rec.slotLabel !== ticket.date + ' ' + ticket.session) return {status:'invalid'};
         var next = Object.assign({}, saved.ticket, {session:to});
         var newKey = demoBookingKey(next);
-        if (!available(to, rec.room) || existingFormBooking(bookingMap, records, newKey)) return {status:'unavailable'};
+        if (!available(to, rec.room, next.date) || existingFormBooking(bookingMap, records, newKey)) return {status:'unavailable'};
         bookingMap.set(newKey, {id:rec.id,ticket:next});
         bookingMap.delete(oldKey);
         rec.slotLabel = next.date + ' ' + next.session;
@@ -6996,6 +7005,13 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               communication.textContent = '報到提醒（示範）：這張票希望用文字說明。';
               actions.appendChild(communication);
             }
+            if (rec.webArrival === 'reserved' &&
+                rec.slotLabel === state.heldSessionDate + ' ' + demoHoldSlot && state.heldSessionDate &&
+                rec.room === 1 && !state.cancelledNumbers[rec.room].has(rec.seqNo)) {
+              var heldNotice = document.createElement('p');
+              heldNotice.textContent = '原預約保留；此示範診次已暫停新取號，請櫃檯確認後續。';
+              actions.appendChild(heldNotice);
+            }
             if (rec.webArrival === 'reserved') {
               var desk = document.createElement('button');
               desk.type = 'button';
@@ -7578,15 +7594,37 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
   });
 }());
 
+      function syncDemoDatedHold() {
+        var dateInput = document.getElementById('demo-hold-date');
+        var toggle = document.getElementById('demo-hold-toggle');
+        var active = state.heldSessionDate !== '';
+        var valid = dateInput.validity.valid && !!dateInput.value && dateInput.value >= dateInput.min &&
+          new Date(dateInput.value + 'T00:00:00Z').getUTCDay() !== 0;
+        dateInput.disabled = active;
+        toggle.disabled = !active && !valid;
+        toggle.setAttribute('aria-pressed', String(active));
+        toggle.textContent = active ? '恢復這一天的一診示範晚診' : '暫停指定日期的一診示範晚診';
+        document.getElementById('demo-hold-status').textContent = active
+          ? state.heldSessionDate + '｜一診晚診暫停新取號，原預約保留。'
+          : valid ? '目前無日期例外，可設定選定日期。' : '請選擇非週日且未過期的示範日期。';
+        document.getElementById('demo-booking-hold').textContent = active
+          ? state.heldSessionDate + ' 一診晚診暫停新取號；其他日期及診次照常。'
+          : '目前無指定日期暫停。';
+      }
       document.getElementById('demo-hold-toggle').addEventListener('click', function () {
-        state.heldSession = !state.heldSession;
-        this.setAttribute('aria-pressed', String(state.heldSession));
-        this.textContent = state.heldSession ? '恢復一診示範晚診' : '暫停一診示範晚診';
-        var msg = state.heldSession ? '一診晚診：暫停新取號；既有紀錄保留。' : '一診晚診：開放示範取號。';
-        document.getElementById('demo-hold-status').textContent = msg;
-        document.getElementById('demo-booking-hold').textContent = msg;
+        var dateInput = document.getElementById('demo-hold-date');
+        if (this.disabled) return;
+        state.heldSessionDate = state.heldSessionDate ? '' : dateInput.value;
+        syncDemoDatedHold();
+        if (state.lastTicket && state.lastTicket.ticketNo) renderBookingReceipt(state.lastTicket);
+        renderHisTable();
       });
       initBookingDate();
+      var demoHoldDateInput = document.getElementById('demo-hold-date');
+      demoHoldDateInput.min = document.getElementById('book-date').min;
+      demoHoldDateInput.value = document.getElementById('book-date').value;
+      demoHoldDateInput.addEventListener('input', syncDemoDatedHold);
+      syncDemoDatedHold();
       updateTaipeiClock();
       setInterval(updateTaipeiClock, 30000);
       syncQueueReadouts();
