@@ -1333,7 +1333,7 @@
       </section>
 
       <details class="card section-block" id="exercise-finder" style="margin-bottom:20px;padding:16px;">
-        <summary style="cursor:pointer;font-weight:800;">找一個示範流程</summary>
+        <summary style="cursor:pointer;font-weight:800;">找一個示範流程（含過往練習）</summary>
         <p style="margin-top:10px;">第一次看 Demo？依角色或想做的事找到首頁的演練。搜尋不送出，也不儲存，請勿輸入個資。</p>
         <div style="display:flex;flex-wrap:wrap;align-items:end;gap:12px;">
           <div><label for="exercise-role" style="display:block;">演練角色</label><select id="exercise-role" class="field-input"><option value="">全部</option><option value="visit">訪客</option><option value="desk">櫃檯人員</option></select></div>
@@ -1655,6 +1655,27 @@
         <p id="desk-hours-status" role="status">選定想查的日期和時間。</p>
       </section>
 
+      <section class="card section-block" id="visit-prep-questions-demo" aria-labelledby="visit-prep-heading">
+        <h2 id="visit-prep-heading">看診前的提問卡</h2>
+        <p>進診間常忘了要問什麼？先選一個情境，把想問的事整理好，再拿去和醫師討論。</p>
+        <p><strong>僅供展示：</strong>使用固定的虛構範例，不輸入或上傳個人病歷，也不做診斷、分診、用藥建議或報告判讀。</p>
+        <p><label for="visit-prep-scenario">看診情境</label>
+          <select id="visit-prep-scenario">
+            <option value="first">第一次看診</option>
+            <option value="return">回診追蹤</option>
+            <option value="report">帶報告問醫師</option>
+          </select>
+        </p>
+        <div id="visit-prep-card" aria-live="polite" aria-atomic="true"></div>
+        <details>
+          <summary>如果想請 AI 幫忙排順序</summary>
+          <p>可用這句搭配虛構資料練習：「請把下列筆記分成已知資訊、還不確定的事、要問醫師的問題。只整理我提供的內容，不要推測原因、解讀數值、推薦藥物或代替醫師回答。」</p>
+          <p>這個 Demo 不會呼叫 AI 或傳送任何內容。</p>
+        </details>
+      </section>
+      <details class="card section-block" id="legacy-exercise-archive" style="padding:16px;">
+        <summary style="cursor:pointer;font-weight:800;">過往流程練習（選擇展開）</summary>
+        <p>這裡保留先前的活動、文件與行政小練習，與上方診所掛號及院方工作區分開。原有連結仍可直接開啟對應練習。</p>
       <section class="card section-block" id="event-tour-late-join-demo" aria-labelledby="event-tour-late-join-demo-title">
         <h2 id="event-tour-late-join-demo-title">錯過活動導覽的開場，今天還有哪場能加入？</h2>
         <p>服務台先看是否還趕得上集合，再看當場是否有名額。示範導覽每場都由集合說明開始，開始後不安排中途加入。以下是虛構場次，不會真的保留名額。</p>
@@ -1971,24 +1992,6 @@
         <ol id="activity-booklet-fold-layout" aria-label="各紙張的左右頁碼"></ol>
         <p>每面按「左｜右」顯示，最外張先列。保留原稿的閱讀順序，實際送印前再和印務確認雙面設定與空白頁的位置。</p>
         <p><a href="https://helpx.adobe.com/indesign/desktop/print/print-booklets/booklet-types.html">參考：Adobe 小冊子拼版說明</a></p>
-      </section>
-      <section class="card section-block" id="visit-prep-questions-demo" aria-labelledby="visit-prep-heading">
-        <h2 id="visit-prep-heading">看診前的提問卡</h2>
-        <p>進診間常忘了要問什麼？先選一個情境，把想問的事整理好，再拿去和醫師討論。</p>
-        <p><strong>僅供展示：</strong>使用固定的虛構範例，不輸入或上傳個人病歷，也不做診斷、分診、用藥建議或報告判讀。</p>
-        <p><label for="visit-prep-scenario">看診情境</label>
-          <select id="visit-prep-scenario">
-            <option value="first">第一次看診</option>
-            <option value="return">回診追蹤</option>
-            <option value="report">帶報告問醫師</option>
-          </select>
-        </p>
-        <div id="visit-prep-card" aria-live="polite" aria-atomic="true"></div>
-        <details>
-          <summary>如果想請 AI 幫忙排順序</summary>
-          <p>可用這句搭配虛構資料練習：「請把下列筆記分成已知資訊、還不確定的事、要問醫師的問題。只整理我提供的內容，不要推測原因、解讀數值、推薦藥物或代替醫師回答。」</p>
-          <p>這個 Demo 不會呼叫 AI 或傳送任何內容。</p>
-        </details>
       </section>
       <section class="card section-block" id="activity-notice-text-demo" aria-labelledby="activity-notice-text-title">
         <h2 id="activity-notice-text-title">活動公告做成一張圖，還找得到「東門」嗎？</h2>
@@ -3877,6 +3880,35 @@
       </section>
 
       <!-- Specialty & Symptom Explorer (AEO Answer Blocks + Direct Booking Link) -->
+      </details>
+      <script>
+        (function () {
+          var archive = document.getElementById('legacy-exercise-archive');
+          if (!archive) return;
+          function targetFor(hash) {
+            if (typeof hash !== 'string' || hash.length < 2) return null;
+            var id;
+            try { id = decodeURIComponent(hash.slice(1)); } catch (err) { return null; }
+            var target = document.getElementById(id);
+            return target && target !== archive && archive.contains(target) ? target : null;
+          }
+          document.addEventListener('click', function (event) {
+            if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+            var link = event.target.closest && event.target.closest('a[href^="#"]');
+            if (link && targetFor(link.getAttribute('href'))) archive.open = true;
+          });
+          function revealCurrent() {
+            var target = targetFor(window.location.hash);
+            if (!target || archive.open) return;
+            archive.open = true;
+            requestAnimationFrame(function () {
+              if (targetFor(window.location.hash) === target) target.scrollIntoView({block:'start'});
+            });
+          }
+          window.addEventListener('hashchange', revealCurrent);
+          revealCurrent();
+        })();
+      </script>
       <section class="section-block" id="specialties-section">
         <div class="section-header">
           <div>
