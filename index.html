@@ -4278,6 +4278,10 @@
           </details>
           <p id="demo-ai-referral" hidden>你從示範 AI 推薦連結進來。請在這裡選日期與時段並確認；推薦連結不會保留名額，也不是掛號憑證。</p>
           <style>#demo-dental-jump[hidden]{display:none!important}</style>
+          <div id="demo-return-mode" hidden style="margin-bottom:12px;">
+            <p id="demo-return-mode-status" role="status" tabindex="-1"></p>
+            <button type="button" class="btn-secondary" id="demo-return-exit">回到一般模擬掛號</button>
+          </div>
           <label class="field-label" for="demo-book-dept">示範科別</label>
           <select id="demo-book-dept" class="field-input" style="margin-bottom:12px;"><option value="ent">耳鼻喉科</option><option value="dental">牙科</option></select>
           <p id="demo-booking-hold" role="status">一診晚診：開放示範取號。</p>
@@ -4419,7 +4423,7 @@
               <p id="demo-session-status" role="status" tabindex="-1"></p>
             </div>
             <style>#demo-care-reminder[hidden],#demo-care-reminder-play[hidden]{display:none!important}</style>
-            <style>#demo-followup[hidden],#demo-followup-controls[hidden],#demo-followup-withdraw[hidden]{display:none!important}</style>
+            <style>#demo-return-mode[hidden],#demo-return-start[hidden],#demo-followup[hidden],#demo-followup-controls[hidden],#demo-followup-withdraw[hidden]{display:none!important}</style>
             <section id="demo-followup" hidden aria-labelledby="demo-followup-title" style="margin-top:14px;">
               <h4 id="demo-followup-title" style="margin:0 0 6px;">就診後近況（僅示範）</h4>
               <p style="font-size:13px;">只使用預設情境，不收集病況，也不會聯絡診所。</p>
@@ -4432,6 +4436,7 @@
               </div>
               <button type="button" id="demo-followup-withdraw" class="btn-secondary" style="min-height:44px;" hidden>撤回示範聯繫需求</button>
               <p id="demo-followup-status" role="status" tabindex="-1"></p>
+              <button type="button" class="btn-secondary" style="min-height:44px;" id="demo-return-start" hidden>另約一次示範回診</button>
             </section>
             <section id="demo-care-reminder" hidden aria-labelledby="demo-care-reminder-title" style="margin-top:14px;">
               <h4 id="demo-care-reminder-title" style="margin:0 0 6px;">照護提醒（僅示範）</h4>
@@ -5356,7 +5361,9 @@
       // =========================================================================
       // 3. VIEW NAVIGATION & THEME SWITCHING
       // =========================================================================
+      var demoReturnIntent = null;
       function switchView(viewId) {
+        if (demoReturnIntent && viewId !== 'view-booking') exitDemoReturnMode(true);
         state.activeView = viewId;
         var views = document.querySelectorAll('.app-view');
         for (var i = 0; i < views.length; i++) {
@@ -5659,6 +5666,7 @@
       }
 
       document.getElementById('book-date').addEventListener('change', function () {
+        if (demoReturnIntent) return;
         enforceSundayGuardrail(this);
       });
 
@@ -5825,6 +5833,7 @@
           icdCode: payload.formJourney ? '未確認' : icdGuess,
           webArrival: payload.formJourney ? 'reserved' : '',
           demoWrittenCheckin: payload.formJourney === true && payload.demoWrittenCheckin === true,
+          demoReturnFrom: payload.formJourney === true ? payload.demoReturnFrom || '' : '',
           slotLabel: payload.formJourney ? payload.date + ' ' + session : '',
           chiefComplaint: payload.reason + (payload.allergyNote ? '（備註：' + payload.allergyNote + '）' : ''),
           examSummary: '線上預約已完成建檔，待報到後由主治醫師執行專科診察',
@@ -5955,9 +5964,11 @@
           ? visit.status + '・僅示範' : '模擬掛號完成・非真實憑證';
         document.getElementById('ticket-verify-hash').textContent = 'VERIFY: ' + ticket.verifyHash;
         document.getElementById('ticket-title-heading').textContent = ticket.patientName + ' 您好，已完成 ' + (room === 1 ? '一診' : '二診') + ' 預約掛號';
+        const parentVisit = visit && visit.demoReturnFrom && state.records.find(r => r.id === visit.demoReturnFrom);
         document.getElementById('ticket-detail-lines').textContent =
           '日期時段：' + ticket.date + ' ' + ticket.session + '｜項目：' + ticket.reason +
-          (canNavigateDemoTicket(ticket,state.records,state.cancelledNumbers)?.demoWrittenCheckin === true ? '｜已標記希望櫃檯用文字說明（示範）' : '');
+          (canNavigateDemoTicket(ticket,state.records,state.cancelledNumbers)?.demoWrittenCheckin === true ? '｜已標記希望櫃檯用文字說明（示範）' : '') +
+          (parentVisit ? '｜前次示範憑證：' + parentVisit.eRxHash : '');
         document.getElementById('ticket-assigned-no').textContent = '#' + ticket.ticketNo + ' 號';
         document.getElementById('ticket-eta-summary').textContent =
           visit && visit.webArrival ? (visit.webArrival === 'reserved'
@@ -5970,6 +5981,7 @@
           : '目前診間看到 #' + currentNo + ' 號（尚差 ' + waitCount + ' 位，預估約 ' + (waitCount * 5) + ' 分鐘後看診），憑證方式：' + ticket.checkinMode;
         renderCareReminder(ticket);
         renderDemoFollowup(ticket);
+        document.getElementById('demo-return-start').hidden = !demoFollowupRecord(ticket);
         renderJourneyJump(ticket);
         renderDemoSessionEdit(ticket);
       }
@@ -6218,6 +6230,56 @@ function createDentalIntakeDemo(slotList=demoSlots) {
       function renderJourneyJump(ticket) {
         document.getElementById('demo-jump-to-staff').hidden = !canNavigateDemoTicket(ticket,state.records,state.cancelledNumbers);
       }
+// Private planning helper: no dates suggested or booking side effects.
+function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVisit}) {
+  const civil=(v)=>{
+    if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return null;
+    const x=new Date(v+'T00:00:00Z');
+    return Number.isFinite(+x)&&x.toISOString().slice(0,10)===v?x:null;
+  };
+  if(!previous||previous.eligibleAftercare!==true||!previous.visitId||!civil(previous.day))return 'not-eligible';
+  const next=civil(targetDay);
+  if(!next||!civil(today)||targetDay<=previous.day||targetDay<today||next.getUTCDay()===0)return 'choose-later-available-date';
+  if(activeLinkedVisit&&activeLinkedVisit.originVisitId===previous.visitId&&activeLinkedVisit.active===true)return 'reuse-existing';
+  return 'allow-existing-booking-form';
+}
+      function activeDemoReturnFor(rec) {
+        return state.records.find(function (r) {
+          return r.demoReturnFrom === rec.id && !state.cancelledNumbers[r.room].has(r.seqNo);
+        }) || null;
+      }
+      function exitDemoReturnMode(restoreDate) {
+        if (!demoReturnIntent) return;
+        if (restoreDate) document.getElementById('book-date').value = demoReturnIntent.originalDate;
+        demoReturnIntent = null;
+        document.getElementById('demo-return-mode').hidden = true;
+        document.getElementById('demo-return-mode-status').textContent = '';
+      }
+      document.getElementById('demo-return-exit').addEventListener('click', function () {
+        exitDemoReturnMode(true);
+        document.getElementById('book-date').focus();
+      });
+      document.getElementById('demo-book-dept').addEventListener('change', function () {
+        if (this.value !== 'ent') exitDemoReturnMode(true);
+      });
+      document.getElementById('demo-return-start').addEventListener('click', function () {
+        const ticket = state.lastTicket, rec = demoFollowupRecord(ticket);
+        if (!rec || document.getElementById('demo-book-dept').value !== 'ent') return;
+        const existing = activeDemoReturnFor(rec);
+        if (existing) {
+          const linked = getDemoTicketSnapshot(existing,activeFormBookings,state.records,state.cancelledNumbers);
+          if (linked) { exitDemoReturnMode(true); state.lastTicket = linked; renderBookingReceipt(linked); focusJourneyTarget(document.getElementById('ticket-title-heading')); }
+          return;
+        }
+        if (demoReturnIntent) return document.getElementById('book-date').focus();
+        const date = document.getElementById('book-date');
+        demoReturnIntent = Object.freeze({ticket:ticket,visitId:rec.id,originalDate:date.value});
+        date.value = '';
+        document.getElementById('sunday-guard-banner').style.display = 'none';
+        document.getElementById('demo-return-mode').hidden = false;
+        document.getElementById('demo-return-mode-status').textContent = '另約示範回診：請自行選擇日期與時段。未建立掛號，也不會帶入原就診主訴。';
+        date.focus();
+      });
       function demoBookingKey(ticket) {
         return JSON.stringify([ticket.patientName, ticket.phone, ticket.idLast4, ticket.date, ticket.session]);
       }
@@ -6302,10 +6364,25 @@ function createDentalIntakeDemo(slotList=demoSlots) {
         }
         var dateVal = document.getElementById('book-date').value;
         var sessionVal = document.getElementById('book-session').value;
+        const returnTicket = demoReturnIntent && demoReturnIntent.ticket;
+        const returnOrigin = returnTicket && demoFollowupRecord(returnTicket);
+        if (demoReturnIntent) {
+          const linked = returnOrigin && activeDemoReturnFor(returnOrigin);
+          const gate = checkFollowupBookingIntent({previous:returnOrigin && {eligibleAftercare:true,visitId:returnOrigin.id,day:returnTicket.date},targetDay:dateVal,today:document.getElementById('book-date').min,activeLinkedVisit:linked && {originVisitId:linked.demoReturnFrom,active:true}});
+          if (gate !== 'allow-existing-booking-form' || returnOrigin.id !== demoReturnIntent.visitId) {
+            const status = document.getElementById('demo-return-mode-status');
+            status.textContent = gate === 'reuse-existing' ? '這次就診已有一張後續示範掛號。' : '請選原就診日期之後且非週日的有效日期，沒有建立掛號。';
+            status.focus(); return;
+          }
+        }
         // A reason or source change is not a new appointment for the same sample and slot.
         var bookingKey = JSON.stringify([nameVal, phoneVal, last4Val, dateVal, sessionVal]);
         var prior = existingFormBooking(activeFormBookings, state.records, bookingKey);
         if (prior) {
+          if (returnOrigin) {
+            const status = document.getElementById('demo-return-mode-status');
+            status.textContent = '這個時段已有另一張掛號，請選其他時段；未變更已有掛號。'; status.focus(); return;
+          }
           state.lastTicket = Object.assign({}, prior.ticket);
           renderBookingReceipt(state.lastTicket);
           renderLookupResults(last4Val);
@@ -6318,15 +6395,17 @@ function createDentalIntakeDemo(slotList=demoSlots) {
           idLast4: last4Val,
           date: dateVal,
           session: sessionVal,
-          reason: document.getElementById('book-reason-input').value,
-          checkinMode: document.getElementById('book-visit-type').value,
-          allergyNote: document.getElementById('book-allergy-note').value.trim(),
+          reason: returnOrigin ? '自行另約示範回診（行政情境）' : document.getElementById('book-reason-input').value,
+          checkinMode: returnOrigin ? '示範複診｜櫃檯核對' : document.getElementById('book-visit-type').value,
+          allergyNote: returnOrigin ? '' : document.getElementById('book-allergy-note').value.trim(),
+          demoReturnFrom: returnOrigin ? returnOrigin.id : '',
           formJourney: true,
           demoWrittenCheckin: document.getElementById('book-demo-written-checkin').checked,
-          source: entryRoute.ai ? 'AI 推薦導流（示範）' : '官網智慧預約系統'
+          source: returnOrigin ? '前次就診連結（示範）' : entryRoute.ai ? 'AI 推薦導流（示範）' : '官網智慧預約系統'
         });
         if (!res.ok) { showToast('一診示範晚診已暫停新取號，請選其他示範時段。'); return; }
         activeFormBookings.set(bookingKey, {id:res.recordId, ticket:Object.assign({}, state.lastTicket)});
+        if (returnOrigin) { exitDemoReturnMode(false); focusJourneyTarget(document.getElementById('ticket-title-heading')); }
         showToast('掛號成功！配發' + (res.room === 1 ? '一診' : '二診') + ' #' + res.assignedNo + ' 號（本頁模擬，非真實掛號）');
       });
 
@@ -6391,6 +6470,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
               document.getElementById('ticket-status-pill').textContent = '這張模擬號碼已取消';
               renderCareReminder(state.lastTicket);
               renderDemoFollowup(state.lastTicket);
+              document.getElementById('demo-return-start').hidden = true;
               renderJourneyJump(state.lastTicket);
               renderDemoSessionEdit(state.lastTicket);
             }
