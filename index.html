@@ -4764,7 +4764,7 @@
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px;">
           <h3 style="margin:0; font-size:19px;">HL7 FHIR R4 雲端門診病歷、預約與專科檢查總表</h3>
           <div style="display:flex; flex-wrap:wrap; gap:10px;">
-            <input type="search" id="his-search-input" class="field-input" style="width:240px; min-height:42px;" placeholder="搜尋姓名、ICD-10、主訴或末四碼...">
+            <input type="search" id="his-search-input" class="field-input" style="width:240px; min-height:42px;" aria-label="搜尋示範工作清單，可貼上完整檢核碼" placeholder="搜尋姓名、末四碼或完整檢核碼">
             <select id="his-status-filter" class="field-input" style="width:180px; min-height:42px;" aria-label="篩選看診狀態">
               <option value="all">全部狀態</option>
               <optgroup label="現在可處理的示範待辦">
@@ -6794,10 +6794,21 @@ function createDentalIntakeDemo(slotList=demoSlots) {
  if((rec.closedWithoutDemoRx||rec.demoRx?.stage==="dispensed")&&(rec.demoFollowup?.status==="new"||contactAwaitingAcknowledgement(rec)))return "followup";
  return null;
 }
+      function clinicReceiptQuery(raw,records,cancelled) {
+        const key=String(raw||'').normalize('NFKC').trim().toUpperCase();
+        if(!/^(?:VERIFY\s*:|LJ-ENT(?:-|$))/.test(key))return null;
+        const code=key.replace(/^VERIFY\s*:\s*/,'');
+        if(!/^LJ-ENT-[0-9A-F]{6}$/.test(code))return {state:'incomplete',record:null};
+        const matching=records.filter(r=>r.webArrival&&(r.room===1||r.room===2)&&r.eRxHash===code&&
+          !cancelled[r.room].has(r.seqNo));
+        return matching.length===1?{state:'match',record:matching[0]}:
+          {state:matching.length?'ambiguous':'missing',record:null};
+      }
       function renderHisTable() {
         var tbody = document.getElementById('his-records-tbody');
         if (!tbody) return;
         var q = (document.getElementById('his-search-input').value || '').trim().toLowerCase();
+        var receiptSearch = clinicReceiptQuery(q,state.records,state.cancelledNumbers);
         var filter = document.getElementById('his-status-filter'), st = filter.value;
         var role = st.startsWith('task:') ? st.slice(5) : null;
         var restoreId = role && tbody.contains(document.activeElement)
@@ -6806,7 +6817,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
         var filtered = state.records.filter(function (r) {
           var matchSt = role ? clinicNextRole(r, (r.room===1||r.room===2)&&state.cancelledNumbers[r.room].has(r.seqNo),
             role==='doctor'&&doctorCanStartAppointment(r))===role : st === 'all' || r.status === st;
-          var matchQ = !q ||
+          var matchQ = receiptSearch ? receiptSearch.record===r : !q ||
             r.patientName.toLowerCase().indexOf(q) !== -1 ||
             r.icdCode.toLowerCase().indexOf(q) !== -1 ||
             r.chiefComplaint.toLowerCase().indexOf(q) !== -1 ||
@@ -6815,11 +6826,14 @@ function createDentalIntakeDemo(slotList=demoSlots) {
         });
 
         tbody.innerHTML = '';
-        if(role&&!filtered.length){
+        if((role||receiptSearch)&&!filtered.length){
           var emptyRow = tbody.insertRow();
           var emptyCell = emptyRow.insertCell();
           emptyCell.colSpan = 7;
-          emptyCell.textContent = '這個篩選目前沒有可處理的示範待辦。';
+          emptyCell.textContent = receiptSearch ?
+            ({incomplete:'請貼上完整的示範檢核碼。',ambiguous:'這個檢核碼對到多張示範票，先核對診別，不自動選票。',
+              missing:'找不到這個檢核碼的有效示範票。',match:'找到示範票，但不在目前篩選。可改選全部狀態。'})[receiptSearch.state] :
+            '這個篩選目前沒有可處理的示範待辦。';
         }
         if(restoreId&&!filtered.some(function(r){return 'demo-staff-ticket-'+r.id===restoreId;})) {
           requestAnimationFrame(function(){if(document.activeElement===document.body)filter.focus();});
