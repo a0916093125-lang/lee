@@ -6042,12 +6042,22 @@ function assignDemoDentalChair(record, chairs, choice) {
   return {ok:true,chairs:chairs.map(c=>c===selected?Object.freeze({...c,status:'allocated',assignedCode:record.code}):c)};
 }
 
+// Confirm physical seating in the fictional workflow; no clinical action occurs.
+function seatDemoDentalAppointment(record, chairs, chairId, shownCode) {
+  if(!record || record.team!=='dental-demo' || record.status!=='arrived' || record.code!==shownCode ||
+     !/^DEMO-DENTAL-\d{3}$/.test(shownCode) || !Array.isArray(chairs) ||
+     new Set(chairs.map(c=>c.id)).size!==chairs.length ||
+     chairs.filter(c=>c.assignedCode===shownCode).length!==1)return null;
+  const seat=chairs.find(c=>c.id===chairId && c.team==='dental-demo' && c.status==='allocated' && c.assignedCode===shownCode);
+  return seat ? chairs.map(c=>c===seat?Object.freeze({...c,status:'seated'}):c) : null;
+}
+
 // Private prototype: release one simulated chair after staff handoff, never auto-ready it.
 function endDemoChairSession(chairs, chairId, shownCode, action) {
   if(!Array.isArray(chairs)||new Set(chairs.map(c=>c.id)).size!==chairs.length) return null;
   const seat=chairs.find(c=>c.id===chairId&&c.team==='dental-demo');
   if(!seat)return null;
-  if(action==='release' && seat.status==='allocated' && seat.assignedCode===shownCode && /^DEMO-DENTAL-\d{3}$/.test(shownCode)) {
+  if(action==='release' && ['allocated','seated'].includes(seat.status) && seat.assignedCode===shownCode && /^DEMO-DENTAL-\d{3}$/.test(shownCode)) {
     return chairs.map(c=>c===seat?Object.freeze({...c,status:'reset-pending',assignedCode:null,lastCode:shownCode}):c);
   }
   if(action==='mark-ready' && seat.status==='reset-pending' && seat.lastCode===shownCode && /^DEMO-DENTAL-\d{3}$/.test(shownCode)) {
@@ -6093,7 +6103,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
         const intake=createDentalIntakeDemo(slots);
         let receipt='';
         let chairs=[{id:'A',team,status:'reset-pending'},{id:'B',team,status:'ready'}];
-        const labels={'reset-pending':'待確認可用',ready:'可安排',allocated:'已保留'};
+        const labels={'reset-pending':'待確認可用',ready:'可安排',allocated:'已保留',seated:'已入座'};
         const chairOf=code=>chairs.find(c=>c.assignedCode===code);
         const released=new Map();
         const backToWaiting=new Set();
@@ -6109,7 +6119,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
           feedback.focus();
         }
         const fmt=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
-        const line=rec=>rec.code+'｜'+rec.day+' '+fmt(rec.start)+'–'+fmt(rec.end)+'｜'+(rec.visit==='first'?'初診':'回診')+'｜'+(released.has(rec.code)?'本次診椅安排已結束（示範）':chairOf(rec.code)?'工作人員已保留診椅，請等現場引導':rec.status==='arrived'?(backToWaiting.has(rec.code)?'已回候診，原報到有效':'櫃檯已確認報到，未取叫號號碼'):'待櫃檯核對報到');
+        const line=rec=>rec.code+'｜'+rec.day+' '+fmt(rec.start)+'–'+fmt(rec.end)+'｜'+(rec.visit==='first'?'初診':'回診')+'｜'+(released.has(rec.code)?'本次診椅安排已結束（示範）':chairOf(rec.code)?(chairOf(rec.code).status==='seated'?'工作人員已確認入座，請等醫療人員（示範）':'工作人員已保留診椅，請等現場引導'):rec.status==='arrived'?(backToWaiting.has(rec.code)?'已回候診，原報到有效':'櫃檯已確認報到，未取叫號號碼'):'待櫃檯核對報到');
         function renderReceipt() {
           const rec=intake.getVisible(team).find(r=>r.code===receipt);
           status.textContent=rec?line(rec):'';
@@ -6149,17 +6159,30 @@ function createDentalIntakeDemo(slotList=demoSlots) {
             } else if(rec.status==='arrived') {
               const assigned=chairOf(rec.code);
               if(assigned) {
-                const seat=document.createElement('p');seat.textContent='工作區紀錄：診椅 '+assigned.id+' 已保留給這張示範憑證。';row.append(seat);
-                const choiceInfo=document.createElement('p');choiceInfo.textContent='病人尚未入座，可暫退候診並保留報到；本次安排不再繼續時，才結束安排。';row.append(choiceInfo);
-                row.append(chairBtn('暫退候診：'+rec.code,()=>{
-                  const active=intake.getVisible(team).find(current=>current.code===rec.code);
-                  if(active?.status!=='arrived'||released.has(rec.code)||chairOf(rec.code)!==assigned)return;
-                  const next=endDemoChairSession(chairs,assigned.id,rec.code,'release');
-                  if(!next)return;
-                  chairs=next;
-                  backToWaiting.add(rec.code);
-                  publishChairState(rec.code+' 已回到候診（報到保留），診椅 '+assigned.id+' 待工作人員確認。');
-                }));
+                const seat=document.createElement('p');
+                seat.textContent='診椅 '+assigned.id+'：'+(assigned.status==='seated'?'示範病人已入座，尚未開始處置。':'已保留給這張示範憑證，尚未入座。');
+                row.append(seat);
+                if(assigned.status==='allocated') {
+                  row.append(chairBtn('確認入座：'+rec.code,()=>{
+                    const active=intake.getVisible(team).find(r=>r.code===rec.code);
+                    if(released.has(rec.code)||chairOf(rec.code)!==assigned)return;
+                    const next=seatDemoDentalAppointment(active,chairs,assigned.id,rec.code);
+                    if(!next)return;
+                    chairs=next;
+                    publishChairState(rec.code+' 已確認入座；不會自動開始處置。');
+                  }));
+                  const choiceInfo=document.createElement('p');
+                  choiceInfo.textContent='尚未入座可暫退候診，原報到保留。';row.append(choiceInfo);
+                  row.append(chairBtn('暫退候診：'+rec.code,()=>{
+                    const active=intake.getVisible(team).find(current=>current.code===rec.code);
+                    if(active?.status!=='arrived'||released.has(rec.code)||chairOf(rec.code)!==assigned||assigned.status!=='allocated')return;
+                    const next=endDemoChairSession(chairs,assigned.id,rec.code,'release');
+                    if(!next)return;
+                    chairs=next;
+                    backToWaiting.add(rec.code);
+                    publishChairState(rec.code+' 已回到候診（報到保留），診椅 '+assigned.id+' 待工作人員確認。');
+                  }));
+                }
                 row.append(chairBtn('結束診椅 '+assigned.id+' 安排：'+rec.code,()=>{
                   if(released.has(rec.code))return;
                   const next=endDemoChairSession(chairs,assigned.id,rec.code,'release');
