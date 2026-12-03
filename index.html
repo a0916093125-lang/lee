@@ -5691,6 +5691,28 @@
         var visit = state.records.find(function (rec) { return rec.room === room && rec.seqNo === no && rec.webArrival; });
         return !visit || visit.webArrival === 'arrived';
       }
+const noShowSessions = [["早診 (08:30-12:00)｜一診 李承翰院長","12:00",1],["午診 (14:30-17:30)｜二診 李宥蓁主任","17:30",2],["晚診 (18:00-21:30)｜一診 李承翰院長","21:30",1],["晚診 (18:00-21:30)｜二診 李宥蓁主任","21:30",2]];
+function missedAppointmentEligibility(rec, nowMs, cancelled) {
+  if (!rec || rec.webArrival !== 'reserved' || rec.demoVisit || rec.demoRx || rec.nurseReady ||
+      !Number.isFinite(nowMs) || (rec.room !== 1 && rec.room !== 2) || !Number.isInteger(rec.seqNo) || rec.seqNo < 1 ||
+      !(cancelled?.[rec.room] instanceof Set) || cancelled[rec.room].has(rec.seqNo)) return 'not-pending';
+  const match = /^(\d{4}-\d{2}-\d{2}) (.+)$/.exec(rec.slotLabel || '');
+  if (!match) return 'unknown-slot';
+  const date = Date.parse(match[1]+'T00:00:00Z');
+  if (!Number.isFinite(date) || new Date(date).toISOString().slice(0,10)!==match[1]) return 'unknown-slot';
+  const def = noShowSessions.find(([value,end,room]) => match[2] === value && rec.room === room);
+  if (!def) return 'unknown-slot';
+  const sessionEnds = Date.parse(match[1]+'T'+def[1]+':00+08:00');
+  if (nowMs < sessionEnds) return 'not-ended';
+  return 'ask-desk-confirm';
+}
+function recordDeskNoShow(rec, nowMs, records, cancelled) {
+  if (!records.includes(rec) || missedAppointmentEligibility(rec,nowMs,cancelled)!=='ask-desk-confirm') return false;
+  rec.webArrival='no-show';
+  rec.status='未到診・示範已結案';
+  rec.examSummary='櫃檯已登記本張示範憑證未到診，沒有報到或看診。';
+  return true;
+}
       function deskCheckIn(rec) {
         if (!rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'reserved' ||
             (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo)) return false;
@@ -6011,7 +6033,7 @@
         }
         document.getElementById('ticket-assigned-no').textContent = '#' + ticket.ticketNo + ' 號';
         document.getElementById('ticket-eta-summary').textContent =
-          visit && visit.webArrival ? (visit.webArrival === 'reserved'
+          visit && visit.webArrival ? (visit.webArrival === 'no-show' ? '櫃檯已將這張示範預約登記為未到診，不再叫號。' : visit.webArrival === 'reserved'
             ? '抵達後由櫃檯核對這張憑證，才會進入候診。'
             : visit.demoVisit === 'in-room' ? '醫師已接手這張示範票。'
             : visit.demoRx ? demoPharmacyStatus(visit) + '。'
@@ -6481,6 +6503,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         var keyword = String(raw || '').normalize('NFKC').trim();
         var exact = clinicReceiptQuery(keyword,records,cancelled);
         if (exact?.state === 'match') {
+          if (exact.record.webArrival === 'no-show') return {rows:[exact.record],canCancel:false,message:'這張示範憑證已登記未到診，可查看原憑證。'};
           var reserved = exact.record.webArrival === 'reserved';
           return {rows:[exact.record],canCancel:reserved,message:reserved
             ? '已核對同一張憑證。尚未報到，可以取消。'
@@ -7015,7 +7038,11 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               heldNotice.textContent = '原預約保留；此示範診次已暫停新取號，請櫃檯確認後續。';
               actions.appendChild(heldNotice);
             }
-            if (rec.webArrival === 'reserved') {
+            if (rec.webArrival === 'no-show') {
+              var closedNotice = document.createElement('span');
+              closedNotice.textContent = '未到診紀錄保留，僅供查閱。';
+              actions.appendChild(closedNotice);
+            } else if (rec.webArrival === 'reserved') {
               var desk = document.createElement('button');
               desk.type = 'button';
               desk.className = 'btn-secondary';
@@ -7031,6 +7058,22 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                 showToast('櫃檯已核對 #' + rec.seqNo + ' 號示範憑證。' + (rec.status === '已報到・過號' ? '請使用過號回叫。' : '已列入候診。'));
               });
               actions.appendChild(desk);
+              if (missedAppointmentEligibility(rec,Date.now(),state.cancelledNumbers)==='ask-desk-confirm') {
+                const group=document.createElement('details'), label=document.createElement('summary'), explanation=document.createElement('p'), confirm=document.createElement('button');
+                label.textContent='櫃檯：登記未到診';
+                label.style.minHeight='44px';
+                explanation.textContent=rec.slotLabel+'｜#'+rec.seqNo+'。確認本人未報到時才登記；原示範憑證保留。';
+                confirm.type='button';confirm.className='btn-secondary';confirm.style.minHeight='44px';
+                confirm.textContent='確認本張示範票未到診';
+                confirm.addEventListener('click',function(){
+                  if(!group.open || !recordDeskNoShow(rec,Date.now(),state.records,state.cancelledNumbers)) return;
+                  if(state.lastTicket?.verifyHash===rec.eRxHash) renderBookingReceipt(state.lastTicket);
+                  syncQueueReadouts();renderLookupResults(document.getElementById('lookup-query-input').value);renderHisTable();
+                  focusJourneyTarget(document.getElementById('demo-staff-ticket-'+rec.id)?.firstElementChild || document.getElementById('his-status-filter'));
+                  showToast('已保留 #'+rec.seqNo+' 號未到診紀錄，不會再叫號。');
+                });
+                group.append(label,explanation,confirm);actions.appendChild(group);
+              }
             } else if (!rec.nurseReady) {
               var prepare = document.createElement('button');
               prepare.type = 'button';
@@ -7311,6 +7354,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if (mode === 'new') return {action:'allow-new'};
         if (mode !== 'existing' || !rawCode) return {action:'blocked'};
         const found = clinicReceiptQuery(rawCode,records,cancelled);
+        if(found?.state==='match' && found.record.webArrival==='no-show')return {action:'blocked',reason:'no-show'};
         return found?.state === 'match' ? {action:'open-existing',record:found.record} :
           {action:'blocked',reason:found?.state || 'incomplete'};
       }
@@ -7338,7 +7382,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if(walkRoute.value!=='existing')return;
         const result=resolveWalkinRoute(walkRoute.value,walkChoice.value,state.records,state.cancelledNumbers);
         if(result.action!=='open-existing'){
-          walkStatus.textContent=result.reason==='ambiguous'?'檢核碼對到多張示範票，請先核對；未發新號。':
+          walkStatus.textContent=result.reason==='no-show'?'原示範憑證已登記未到診；未重新報到或發號。':result.reason==='ambiguous'?'檢核碼對到多張示範票，請先核對；未發新號。':
             walkChoice.value?'找不到有效示範憑證，未發新號。':'請先選病人出示的示範檢核碼。';
           walkStatus.focus();return;
         }
