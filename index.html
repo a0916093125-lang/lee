@@ -4360,6 +4360,10 @@
                 </select>
               </div>
             </div>
+            <div id="demo-book-hold-guide" hidden>
+              <p id="demo-book-hold-message" role="status"></p>
+              <button type="button" class="btn-secondary" id="demo-book-hold-choice" hidden>選一診早診（不會掛號）</button>
+            </div>
             <div id="sunday-guard-banner" style="display:none; margin-bottom:16px; padding:12px 14px; border-radius:10px; background:var(--accent-amber-soft); color:var(--accent-amber); font-size:13px; font-weight:700;">
               貼心防呆提醒：您原選日期為週日休診日，系統已自動為您順延至最近開診週一，避免白跑一趟！
             </div>
@@ -5710,6 +5714,7 @@
         if (matchedRoom === '2') {
           sessionSel.selectedIndex = 3;
         }
+        updateDemoHeldBookingChoice();
       }
 
       var reasonCards = document.querySelectorAll('#booking-reason-cards .choice-card');
@@ -5720,6 +5725,33 @@
       }
 
       var demoHoldSlot = '晚診 (18:00-21:30)｜一診 李承翰院長';
+      function demoHeldBookingChoice(heldDate, day, selected, options, when) {
+        if (!demoDatedHoldMatches(heldDate, day, 1, selected)) return {held:false, alternate:''};
+        const alternate = alternateDemoSession({room:1,session:selected},options);
+        return {held:true,alternate:alternate && clinicRescheduleWindow(day,alternate,1,when)==='open' ? alternate : ''};
+      }
+      function updateDemoHeldBookingChoice() {
+        const day=document.getElementById('book-date'), slot=document.getElementById('book-session');
+        const panel=document.getElementById('demo-book-hold-guide'), message=document.getElementById('demo-book-hold-message');
+        const button=document.getElementById('demo-book-hold-choice');
+        const view=demoHeldBookingChoice(state.heldSessionDate,day.value,slot.value,demoSessionOptions(),Date.now());
+        panel.hidden=!view.held;
+        message.textContent = !view.held ? '' : view.alternate ?
+          '這天的一診晚診暫停新取號；可選同日一診早診，或自行選其他日期。尚未掛號。' :
+          '這天的一診晚診暫停新取號，沒有其他能核對的一診時段；請自行選其他日期。尚未掛號。';
+        button.hidden=!view.alternate;
+        return view;
+      }
+      document.getElementById('demo-book-hold-choice').addEventListener('click', function(){
+        const view=updateDemoHeldBookingChoice();
+        if (!view.alternate) return;
+        const select=document.getElementById('book-session');
+        select.value=view.alternate;
+        updateDemoHeldBookingChoice();
+        select.focus();
+      });
+      document.getElementById('book-date').addEventListener('change',updateDemoHeldBookingChoice);
+      document.getElementById('book-session').addEventListener('change',updateDemoHeldBookingChoice);
       function queueCanCall(room, no) {
         if (state.cancelledNumbers[room].has(no)) return false;
         var visit = state.records.find(function (rec) { return rec.room === room && rec.seqNo === no && rec.webArrival; });
@@ -8076,6 +8108,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if (this.disabled) return;
         state.heldSessionDate = state.heldSessionDate ? '' : dateInput.value;
         syncDemoDatedHold();
+        updateDemoHeldBookingChoice();
         if (state.lastTicket && state.lastTicket.ticketNo) renderBookingReceipt(state.lastTicket);
         renderHisTable();
       });
