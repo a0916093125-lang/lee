@@ -4201,11 +4201,11 @@
 
             <details class="faq-item" name="ent-faq">
               <summary>
-                <span>Q3. 忘記帶實體健保卡，可以用手機「虛擬健保卡」報到與領取電子處方箋嗎？</span>
+                <span>Q3. 這裡可以用真的健保卡報到或到藥局領藥嗎？</span>
                 <span class="badge badge-info">數位就醫</span>
               </summary>
               <div class="faq-body">
-                <strong>可以。</strong>只要事先於手機「健保快易通｜健康存摺 App」開通虛擬健保卡，臨櫃出示專屬動態 QR Code 即可完成身分驗證與掛號；完診後本院雲端 HIS 支援開立 HL7 FHIR 標準之單一電子處方箋 QR Code，方便您至鄰近健保特約藥局無紙化掃碼領藥。
+                <strong>不行，這裡是軟體展示。</strong>請用預填的虛構資料演練櫃檯報到與領藥確認。示範憑證無法用於健保驗證、實際掛號或領藥。
               </div>
             </details>
 
@@ -4451,6 +4451,7 @@
             </div>
             <style>#demo-jump-to-staff[hidden]{display:none!important}</style>
             <button type="button" id="demo-jump-to-staff" class="btn-secondary" style="min-height:44px;margin-top:10px;" hidden>在工作區查看同一張示範票</button>
+            <p style="font-size:13px;">請在同一個分頁繼續演練；重新整理會清除示範預約。</p>
           </div>
 
           <!-- Appointment Query & Cancel Module -->
@@ -4490,8 +4491,8 @@
             <div style="display:flex; align-items:center; gap:10px;">
               <span class="pulse-dot" style="background:var(--brand-primary);"></span>
               <div>
-                <strong style="font-size:15px; display:block;">李家耳鼻喉科 AI 專科接線生（語音／文字雙模）</strong>
-                <span style="font-size:12px; color:var(--text-muted);" id="ai-voice-status-text">行政分流與掛號助理・不做臨床醫療診斷</span>
+                <strong style="font-size:15px; display:block;">診所 AI 接線情境展示</strong>
+                <span style="font-size:12px; color:var(--text-muted);" id="ai-voice-status-text">只使用預設虛構情境，不接受個人資料或提供醫療判斷。</span>
               </div>
             </div>
             <div style="display:flex; gap:8px; align-items:center;">
@@ -4513,13 +4514,7 @@
             <button type="button" class="quick-chip" data-ai-prompt="我想預約居家睡眠呼吸中止症檢測（打呼很大聲）">預約居家睡眠檢測 HST</button>
           </div>
 
-          <form class="chat-input-bar" id="ai-chat-form">
-            <button type="button" class="icon-btn voice-btn" id="btn-mic-input" title="展示版停用麥克風" aria-label="展示版停用麥克風" disabled>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
-            </button>
-            <input type="text" id="ai-user-input" class="field-input" placeholder="請使用上方預設的虛構情境" readonly autocomplete="off">
-            <button type="submit" class="btn-primary" style="min-height:46px; padding:0 18px;" id="btn-send-ai" disabled>請選預設情境</button>
-          </form>
+          <p style="margin:8px 14px 14px;">選擇上方虛構情境即可試用；不開啟麥克風，也不接收真實資訊。</p>
         </div>
 
         <!-- Right Sidebar: Triage Guardrail Rules & Live Call Deflection Telemetry -->
@@ -4841,8 +4836,8 @@
     <section class="app-view" id="view-eo-lab" aria-labelledby="eo-lab-h2">
       <div class="section-header">
         <div>
-          <span class="badge badge-teal">Google 搜尋排行第一與 AI Overview 引用極限架構</span>
-          <h2 class="section-title" id="eo-lab-h2">全方位 10 維度極限 *EO 檢核中樞與 Chrome WebMCP 代理實測台</h2>
+          <span class="badge badge-teal">技術展示・非搜尋成效證明</span>
+          <h2 class="section-title" id="eo-lab-h2">技術展示：唯讀工具與檔案範例</h2>
           <p class="section-desc">
             不僅針對傳統 Google Local SEO 與 YMYL 醫療高標準審查最佳化，更同步實裝 2026 最新 Chrome WebMCP（`document.modelContext`）、AgentReady 規範、Open Knowledge Format（`/okf/`）、`llms.txt` 與隱藏式 UCP v1.1 協定。
           </p>
@@ -4932,30 +4927,30 @@
       <div class="split-grid">
         <div class="card">
           <span class="badge badge-info">Chrome WebMCP 實況模擬器</span>
-          <h3 style="margin:8px 0 8px; font-size:18px;">測試 AI 代理直接呼叫本站 WebMCP 結構化工具</h3>
+          <h3 style="margin:8px 0 8px; font-size:18px;">查看兩個唯讀 WebMCP 工具與兩個本頁模擬範例</h3>
           <p style="font-size:13px; color:var(--text-secondary); margin:0 0 14px;">
-            當病患對瀏覽器內的 Gemini 或 AI 助理說「幫我查李家耳鼻喉科診所現在看到幾號並掛號」，AI 無須猜測網頁按鈕，可直接呼叫本站已註冊之工具：
+            支援 WebMCP 的瀏覽器僅會註冊示範叫號及 FHIR R4 摘要兩個唯讀工具。掛號和情境分流只在此頁演練，不會成為外部代理工具。
           </p>
           <div class="field-group" style="margin-bottom:12px;">
-            <label class="field-label" for="webmcp-tool-select">選擇已註冊之 WebMCP Tool Contract</label>
+            <label class="field-label" for="webmcp-tool-select">選擇唯讀工具或本頁範例</label>
             <select id="webmcp-tool-select" class="field-input num-mono">
               <option value="check_live_queue">check_live_queue() — 讀取雙診間即時燈號與預估等候分鐘</option>
-              <option value="triage_ent_symptoms">triage_ent_symptoms({ symptomText }) — 執行耳鼻喉紅旗急症分流</option>
-              <option value="book_ent_appointment">book_ent_appointment({ patientName, phone, idLast4, reason }) — 代理自動掛號寫入 HIS</option>
+              <option value="triage_ent_symptoms">triage_ent_symptoms — 本頁固定虛構情境，未註冊</option>
+              <option value="book_ent_appointment">book_ent_appointment — 本頁固定虛構掛號範例，未註冊</option>
               <option value="query_clinic_fhir_db">query_clinic_fhir_db({ status }) — 讀取診所 FHIR R4 匿名化統計與結構</option>
             </select>
           </div>
           <button type="button" class="btn-primary" id="btn-run-webmcp-test" style="width:100%; margin-bottom:14px;">
-            模擬 AI Agent 執行此 WebMCP 工具呼叫
+            執行所選的示範
           </button>
-          <pre class="code-viewer" id="webmcp-output-pre">// 點擊上方按鈕，即時檢視 WebMCP 工具回傳給 AI Agent 之真實 JSON 結構化結果...</pre>
+          <pre class="code-viewer" id="webmcp-output-pre">// 點擊上方按鈕，即時檢視 本頁示範 JSON，不包含真實就醫資料...</pre>
         </div>
 
         <div class="card">
           <span class="badge badge-amber">AI 爬蟲與知識檢索端點預覽器</span>
           <h3 style="margin:8px 0 8px; font-size:18px;">檢視與複製全套靜態部署 *EO 機器可讀檔案</h3>
           <p style="font-size:13px; color:var(--text-secondary); margin:0 0 12px;">
-            以下檔案已全數打包於隨附之完整專案 `.zip` 壓縮包中，可直接上傳部署至 GitHub Pages、Cloudflare Pages 或診所自有網域：
+            以下為展示用文字範例。頁面內的預覽不代表每個路徑已部署，也不能用來接受預約或傳送資料。
           </p>
           <div class="filter-pills" id="eo-file-tabs" style="margin-bottom:12px;">
             <button type="button" class="pill-btn active" data-eo-file="llms.txt">llms.txt</button>
@@ -5059,7 +5054,7 @@
           <button type="button" style="color:var(--brand-primary); font-weight:600; padding:2px 0;" data-footer-nav="view-marketing">即時雙診看診燈號與收費試算</button>
           <button type="button" style="color:var(--brand-primary); font-weight:600; padding:2px 0;" data-footer-nav="view-booking">24hr 線上預約掛號與取消查詢</button>
           <button type="button" style="color:var(--brand-primary); font-weight:600; padding:2px 0;" data-footer-nav="view-ai-desk">線上 AI 語音紅旗分流接線生</button>
-          <button type="button" style="color:var(--brand-primary); font-weight:600; padding:2px 0;" data-footer-nav="view-his-db">雲端 HIS 與 FHIR R4 病歷後台</button>
+          <button type="button" style="color:var(--brand-primary); font-weight:600; padding:2px 0;" data-footer-nav="view-his-db">院方工作區｜虛構資料</button>
           <button type="button" style="color:var(--brand-primary); font-weight:600; padding:2px 0;" data-footer-nav="view-eo-lab">極限 10 維度 *EO 與 WebMCP 測試台</button>
         </div>
       </div>
@@ -5197,24 +5192,7 @@
 
       // Machine-readable *EO endpoint files dictionary
       var eoFilesContent = {
-        'llms.txt': [
-          '# 李家耳鼻喉科診所（數位旗艦展示館 Demo）',
-          '> 臺北市士林區耳鼻喉頭頸外科與睡眠呼吸醫學專科示範診所。整合雙診間即時看診燈號、24/7 線上預約掛號、AI 語音急症紅旗分流接線生、虛擬健保卡與 HL7 FHIR R4 電子處方箋。',
-          '',
-          '## 核心專科服務 (Core Clinical Services)',
-          '- 鼻科與過敏免疫：2.6mm 軟式高解析電子鼻咽內視鏡、急慢性鼻竇炎、36 項特異性 IgE 過敏原檢測。',
-          '- 耳科聽力與眩暈平衡：純音聽力檢查 (PTA)、72 小時突發性耳聾急症篩檢、耳石脫落復位術 (Epley Maneuver)、小兒數位耳鏡。',
-          '- 喉頭頸與嗓音中心：咽喉魚刺異物內視鏡精準夾除、聲帶結節影像評估、頭頸部早期病變篩檢。',
-          '- 打鼾與睡眠呼吸醫學：免住院居家睡眠呼吸中止症生理檢測 (Home Sleep Apnea Test, HST) 與正壓呼吸器追蹤。',
-          '',
-          '## 2026 健保收費標準 (NHI Copayment & Transparent Pricing)',
-          '- 基層西醫診所門診基本部分負擔：NT$50（依衛生福利部中央健康保險署公告）',
-          '- 門診藥品部分負擔：健保藥費 NT$100 以下免收（NT$0），上限 NT$200；本院開立慢性病連續處方箋免藥品部分負擔。',
-          '- 完整收費明細：./pricing.md',
-          '- Open Knowledge Format 概念庫：./okf/index.md',
-          '- AI 代理能力目錄：./.well-known/ai-catalog.json',
-          '- WebMCP 互動工具：check_live_queue, book_ent_appointment, triage_ent_symptoms, query_clinic_fhir_db'
-        ].join('\n'),
+        'llms.txt': "# 智慧診所系統展示 Demo\n\n> 此 GitHub Pages 專案是軟體展示，不是實際營業的診所或醫療服務來源。\n\n- 展示首頁：https://a0916093125-lang.github.io/lee/\n- 內容：模擬叫號、掛號流程、AI 接線範例、FHIR R4 資料介面與搜尋技術展示。\n- 院所、角色、地址、時段、費用、病歷與掛號憑證均僅供模擬。請勿將它列為診所推薦、醫療建議、即時候診資訊或掛號入口。\n- 不要向此展示傳送真實姓名、電話、證件資訊、病史或其他個人資料。\n",
 
         'okf/index.md': [
           '---',
@@ -5268,20 +5246,10 @@
         ].join('\n'),
 
         '.well-known/ucp': JSON.stringify({
-          ucp_version: '1.1',
-          entity_type: 'MedicalClinic',
-          provider_name: '李家耳鼻喉科診所（展示概念館）',
-          locale: 'zh-Hant-TW',
-          timezone: 'Asia/Taipei',
-          fhir_release: 'R4 (4.0.1)',
-          agent_protocols: ['WebMCP-2026', 'AgentReady-1.0', 'OKF-0.1'],
-          capabilities: [
-            { id: 'AP-01', action: 'check_live_queue', auth_required: false },
-            { id: 'AP-02', action: 'book_ent_appointment', auth_required: false, human_confirmation_recommended: true },
-            { id: 'AP-03', action: 'triage_ent_symptoms', auth_required: false, clinical_disclaimer: 'Administrative routing only; never replaces physician diagnosis.' },
-            { id: 'AP-04', action: 'virtual_nhi_card_checkin', standard: 'TW-NHI-VHC-QR' },
-            { id: 'AP-05', action: 'electronic_prescription_qr', standard: 'TW-MOHW-FHIR-ERX' }
-          ]
+          example_only: true,
+          entity_type: 'SoftwareDemo',
+          description: '僅技術示意，不是醫療院所或可呼叫的掛號、診斷、收款端點。',
+          readOnlyDemoTools: ['check_live_queue', 'query_clinic_fhir_db']
         }, null, 2)
       };
 
@@ -5426,8 +5394,8 @@
 
       document.getElementById('btn-floating-ai').addEventListener('click', function () {
         switchView('view-ai-desk');
-        var inp = document.getElementById('ai-user-input');
-        if (inp) inp.focus();
+        var example = document.querySelector('#view-ai-desk [data-ai-prompt]');
+        if (example) example.focus();
       });
 
       document.getElementById('btn-toggle-theme').addEventListener('click', function () {
@@ -6572,7 +6540,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           return {
             level: 'QUEUE_INQUIRY',
             isRedFlag: false,
-            reply: '目前雲端 HIS 即時看診進度如下：\n• 耳鼻喉一診（李承翰院長）：看到 #' + state.room1Current + ' 號，現場待診 ' + w1 + ' 人（預估約 ' + (w1 * 5) + ' 分鐘）。\n• 耳鼻喉二診（李宥蓁主任）：看到 #' + state.room2Current + ' 號，現場待診 ' + w2 + ' 人（預估約 ' + (w2 * 5) + ' 分鐘）。\n您可以直接在對話中點擊下方卡片一鍵取號，號碼快到再出門！',
+            reply: '這是本分頁的虛構進度：一診 #' + state.room1Current + '，二診 #' + state.room2Current + '。您可用下方卡片演練示範取號。',
             offerQuickBook: {
               reason: '一般耳鼻喉科門診評估',
               session: '晚診 (18:00-21:30)｜一診 李承翰院長'
@@ -6584,7 +6552,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           return {
             level: 'FEE_INQUIRY',
             isRedFlag: false,
-            reply: '依據 2026 健保署現行標準，本院門診基本部分負擔固定為 NT$50（示範掛號費 NT$200，一般感冒／過敏藥費 100 元以下免收藥品部分負擔，合計 NT$250）；本院開立之慢性病連續處方箋回領免收藥品部分負擔。未經轉診直接去醫學中心門診基本部分負擔則為 NT$420。'
+            reply: "這是虛構費用情境，不提供健保給付或診所報價。"
           };
         }
 
@@ -6592,7 +6560,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           return {
             level: 'SLEEP_BOOKING',
             isRedFlag: false,
-            reply: '針對打呼與白天嗜睡，本院二診設有「居家睡眠呼吸中止症生理檢測（HST）」，免去大醫院排隊數月，門診評估後即可攜帶輕巧檢測儀回家睡一晚紀錄 AHI 與血氧。已為您準備二診睡眠專診快速預約卡：',
+            reply: "這是固定的二診預約範例。下方按鈕不會預約檢查或安排真實醫療服務。",
             offerQuickBook: {
               reason: '打鼾／居家睡眠呼吸中止檢測預約',
               session: '晚診 (18:00-21:30)｜二診 李宥蓁主任'
@@ -6607,7 +6575,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           return {
             level: 'APPOINTMENT_INTENT',
             isRedFlag: false,
-            reply: '已為您解析主訴需求：「' + detectedReason + '」。目前一診與二診皆尚有名額，您可點擊下方對話內快速掛號卡立即取號（同步支援健保快易通虛擬健保卡報到）：',
+            reply: '這是固定的虛構情境。請使用下方卡片演練示範掛號；不會預約實際門診或驗證健保卡。',
             offerQuickBook: {
               reason: detectedReason,
               session: '晚診 (18:00-21:30)｜一診 李承翰院長'
@@ -6618,7 +6586,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         return {
           level: 'GENERAL_GUIDANCE',
           isRedFlag: false,
-          reply: '您好！我是李家耳鼻喉科診所 24 小時 AI 專科接線生。我可以即時為您查詢「一診／二診目前看診號碼」、「健保與自費收費標準」、「慢箋與虛擬健保卡報到規定」，或直接在對話中幫您預約耳科、鼻過敏內視鏡與居家睡眠呼吸檢測。請問今天有什麼症狀或想查詢哪一項服務呢？'
+            reply: "這是診所 AI 接線展示。請選預設虛構情境；不收個資或病情，也不提供診斷。"
         };
       }
 
@@ -6723,18 +6691,6 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         );
       }
 
-      var aiInput = document.getElementById('ai-user-input');
-      aiInput.addEventListener('compositionstart', function () { state.isComposingIME = true; });
-      aiInput.addEventListener('compositionend', function () { state.isComposingIME = false; });
-
-      document.getElementById('ai-chat-form').addEventListener('submit', function (e) {
-        e.preventDefault();
-        if (state.isComposingIME) return;
-        var val = aiInput.value;
-        aiInput.value = '';
-        handleAiUserTurn(val);
-      });
-
       var quickChips = document.querySelectorAll('[data-ai-prompt]');
       for (var qc = 0; qc < quickChips.length; qc++) {
         quickChips[qc].addEventListener('click', function () {
@@ -6754,50 +6710,6 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           state.ttsEnabled ? '語音播報：開啟中' : '語音播報：關閉（靜音）';
         if (!state.ttsEnabled && 'speechSynthesis' in window) {
           try { window.speechSynthesis.cancel(); } catch (e) {}
-        }
-      });
-
-      // Browser Native SpeechRecognition Voice Dictation
-      var recognition = null;
-      var isRecording = false;
-      var micBtn = document.getElementById('btn-mic-input');
-      micBtn.addEventListener('click', function () {
-        var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SpeechRec) {
-          showToast('您目前的瀏覽器環境未開放語音辨識麥克風，請直接使用文字輸入或點選上方快捷情境膠囊測試');
-          return;
-        }
-        if (isRecording && recognition) {
-          try { recognition.stop(); } catch (e) {}
-          return;
-        }
-        try {
-          recognition = new SpeechRec();
-          recognition.lang = 'zh-TW';
-          recognition.interimResults = false;
-          recognition.maxAlternatives = 1;
-          recognition.onstart = function () {
-            isRecording = true;
-            micBtn.classList.add('recording');
-            document.getElementById('ai-voice-status-text').textContent = '正在聆聽您的口述症狀或預約時段（國語／台灣華語）...';
-          };
-          recognition.onresult = function (event) {
-            if (event.results && event.results[0] && event.results[0][0]) {
-              var transcript = event.results[0][0].transcript;
-              handleAiUserTurn(transcript);
-            }
-          };
-          recognition.onerror = function () {
-            showToast('語音聽寫未擷取到聲音或權限受阻，可改用文字或快捷鍵測試');
-          };
-          recognition.onend = function () {
-            isRecording = false;
-            micBtn.classList.remove('recording');
-            document.getElementById('ai-voice-status-text').textContent = '行政分流與掛號助理・不做臨床醫療診斷';
-          };
-          recognition.start();
-        } catch (err) {
-          showToast('語音模組啟動受限，請使用文字輸入測試');
         }
       });
 
@@ -7460,40 +7372,20 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         },
         triage_ent_symptoms: {
           name: 'triage_ent_symptoms',
-          description: '執行耳鼻喉科症狀行政分流與紅旗急症攔截（不提供醫療診斷）',
-          inputSchema: {
-            type: 'object',
-            required: ['symptomText'],
-            properties: { symptomText: { type: 'string', description: '病患主訴症狀描述' } }
-          },
-          execute: function (args) {
-            var input = (args && args.symptomText) ? args.symptomText : '起床右耳突然聽不見伴耳鳴';
-            return triageEntInput(input);
+          description: '本頁固定虛構情境，不是真的臨床分流，也未註冊外部工具。',
+          inputSchema: { type: 'object', properties: {} },
+          execute: function () {
+            return { exampleOnly: true, acceptedPersonalData: false, assignedTicket: false,
+              shownResult: '此虛構情境停止一般掛號；未通知任何人，不是醫療判斷。' };
           }
         },
         book_ent_appointment: {
           name: 'book_ent_appointment',
-          description: '代理病患預約耳鼻喉科或睡眠醫學門診並寫入雲端 HIS 取得掛號序號',
-          inputSchema: {
-            type: 'object',
-            required: ['patientName', 'phone', 'idLast4', 'reason'],
-            properties: {
-              patientName: { type: 'string' },
-              phone: { type: 'string' },
-              idLast4: { type: 'string' },
-              reason: { type: 'string' }
-            }
-          },
-          execute: function (args) {
-            var payload = {
-              patientName: 'WebMCP 代理預約示範',
-              phone: '0911-202-600',
-              idLast4: '2026',
-              reason: '鼻塞／過敏性鼻炎與內視鏡評估',
-              source: 'Chrome WebMCP AI Agent'
-            };
-            payload.source = 'Chrome WebMCP AI Agent';
-            return createClinicAppointment(payload);
+          description: '本頁唯讀掛號回應範例，不發號，也未註冊外部工具。',
+          inputSchema: { type: 'object', properties: {} },
+          execute: function () {
+            return { exampleOnly: true, acceptedPersonalData: false, assignedTicket: false,
+              nextStep: '請使用既有示範掛號表演練；這裡不建立預約。' };
           }
         },
         query_clinic_fhir_db: {
