@@ -1475,7 +1475,6 @@
           <li data-exercise-roles="visit desk" data-exercise-tags="共用查詢機 平板 閒置 清除 離席"><a href="#kiosk-session-demo">共用查詢機：離席清除演練</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="等候 號碼 追蹤 提醒"><a href="#ticket-watch-demo">只看我的示範號碼</a></li>
           <li data-exercise-roles="visit" data-exercise-tags="逐行閱讀 閱讀輔助 全文 專注 說明"><a href="#line-reader-demo">逐行閱讀輔助</a></li>
-          <li data-exercise-roles="desk" data-exercise-tags="喇叭 聲道 聲音 播放 耳機"><a href="#speaker-check-demo">喇叭輸出自檢</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="打包 箱口 裝箱 托盤 尺寸 平轉 餘量"><a href="#pack-clearance-demo">活動用品裝箱尺寸試排</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="抄寫 檢查碼 末碼 領取單 前導零 轉置"><a href="#stub-digit-demo">手抄領取單檢查碼</a></li>
           <li data-exercise-roles="desk" data-exercise-tags="鍵盤 Tab 焦點 無障礙 順序 操作 跳步"><a href="#focus-order-lab-demo">鍵盤焦點順序演練</a></li>
@@ -1495,10 +1494,6 @@
         <li data-exercise-roles="desk" data-exercise-tags="海報 QR 掃描 連結 網址 付印"><a href="#poster-link-demo">海報付印前核對 QR 網址</a></li>
         <li data-exercise-roles="visitor desk" data-exercise-tags="時差 時區 跨日 日期 洛杉磯 夏令 線上活動"><a href="#clock-pair-demo">線上說明時間兩地日期對照</a></li>
         <li data-exercise-roles="desk" data-exercise-tags="志工 活動 開桌 備料 前置 依賴"><a href="#prep-dependency-demo">活動服務桌開桌順序</a></li>
-        <li data-exercise-roles="visitor desk" data-exercise-tags="上架 更新 新增 版本 變更 歷史"><a href="#demo-changes">兩個紀錄點間新增的功能</a></li>
-        <li data-exercise-roles="desk" data-exercise-tags="圖片 替代文字 無圖 無障礙 ALT 指引"><a href="#image-copy-demo">圖片指引文字預覽</a></li>
-        <li data-exercise-roles="desk" data-exercise-tags="印刷 列印 張數 雙面 分份 裝訂 講義 缺紙"><a href="#handout-batch-demo">活動講義用紙試算</a></li>
-          <li data-exercise-roles="desk" data-exercise-tags="AI 答覆 查核 驗證 來源 矛盾 審稿"><a href="#answer-evidence-demo">AI 行政答覆的逐句查核</a></li>
         </ul>
       </details>
 
@@ -3690,102 +3685,15 @@
         <p id="prep-sequence-status" role="status">尚未確認任何項目。</p>
       </section>
 
-      <section class="card section-block" id="demo-changes" aria-labelledby="demo-changes-title">
-        <h2 id="demo-changes-title">上次來過之後，Demo 多了什麼？</h2>
-        <p>選兩個已驗證的上架紀錄點，列出這段期間真正新增的功能，點名稱即可試玩。本批涵蓋 12 月 1 日第 24～33 項，不把修正或內部測試算進去。</p>
-        <label for="demo-changes-since">上次看到哪裡？</label>
-        <select class="field-input" id="demo-changes-since">
-            <option value="23">已上架第 23 項時</option>
-            <option value="26">已上架第 26 項時</option>
-            <option value="29" selected>已上架第 29 項時</option>
-            <option value="33">已上架第 33 項時</option>
-        </select>
-        <label for="demo-changes-until">比較到哪裡？</label>
-        <select class="field-input" id="demo-changes-until">
-            <option value="26">已上架第 26 項時</option>
-            <option value="29">已上架第 29 項時</option>
-            <option value="33" selected>已上架第 33 項時</option>
-        </select>
-        <p id="demo-changes-status" role="status"></p>
-        <ul id="demo-changes-list" aria-label="這段期間新增的功能"></ul>
-      </section>
+      
 
-      <section class="card section-block" id="image-copy-demo" aria-labelledby="image-copy-title">
-        <h2 id="image-copy-title">圖片看不到時：指引文字預覽</h2>
-        <p>網站編輯想放一張領取指示圖。切換寫法並隱藏圖片，看看訪客只讀文字時，還能不能知道去哪裡領取。這是固定範例，不是螢幕閱讀器模擬或全站無障礙檢測。</p>
-        <label for="image-copy-case">選擇指引的寫法</label>
-        <select class="field-input" id="image-copy-case">
-          <option value="vague">A：替代文字只描述圖形</option>
-          <option value="meaningful">B：替代文字傳達領取方式</option>
-          <option value="adjacent">C：領取方式直接寫在正文</option>
-        </select>
-        <label><input id="image-copy-hide" type="checkbox"> 隱藏圖片，只看文字版本</label>
-        <figure id="image-copy-picture" style="margin:0.8rem 0">
-          <svg role="img" aria-label="示範圖：活動地圖請到入口右側的服務桌領取" viewBox="0 0 340 92" width="340" height="92" style="max-width:100%;height:auto;color:#17304d">
-            <rect x="0" y="0" width="340" height="92" rx="8" fill="#eaf3ff"/>
-            <text x="16" y="34" fill="currentColor" font-size="20">活動地圖領取</text>
-            <text x="16" y="65" fill="currentColor" font-size="18">入口右側的服務桌</text>
-            <path d="M265 46h46m-14-14 14 14-14 14" fill="none" stroke="currentColor" stroke-width="5"/>
-          </svg>
-        </figure>
-        <p id="image-copy-text"></p>
-        <p id="image-copy-status" role="status"></p>
-        <p><a href="https://www.w3.org/WAI/tutorials/images/informative/">W3C：有資訊的圖片怎麼寫文字替代</a></p>
-      </section>
+      
 
-      <section class="card section-block" id="handout-batch-demo" aria-labelledby="handout-title">
-        <h2 id="handout-title">活動講義：分份印製用紙試算</h2>
-        <p>準備櫃檯公開講義時，逐份裝訂的單數頁講義，不能把上一份的末頁背面算給下一份。先算用紙，再看紙匣裡夠不夠。只試算，不接列印機，也不讀取講義內容。</p>
-        <form id="handout-form" novalidate>
-          <label for="handout-pages">每份講義頁數</label>
-          <input class="field-input" id="handout-pages" type="number" inputmode="numeric" min="1" max="500" value="3">
-          <label for="handout-copies">印幾份（每份單獨裝訂）</label>
-          <input class="field-input" id="handout-copies" type="number" inputmode="numeric" min="1" max="1000" value="20">
-          <label for="handout-stock">手邊剩幾張紙</label>
-          <input class="field-input" id="handout-stock" type="number" inputmode="numeric" min="0" max="100000" value="35">
-          <label for="handout-sides">印刷方式</label>
-          <select class="field-input" id="handout-sides">
-            <option value="2">雙面</option>
-            <option value="1">單面</option>
-          </select>
-          <button class="btn-primary" type="submit">試算這一批</button>
-        </form>
-        <p id="handout-result" role="status">設定張數與裝訂方式後再計算。</p>
-        <p>每面印一頁，不含試印、卡紙、額外封面或裝訂耗材。初始數字為虛構範例。</p>
-      </section>
+      
 
-      <section class="card section-block" id="answer-evidence-demo" aria-labelledby="answer-evidence-title">
-        <h2 id="answer-evidence-title">AI 行政答覆的逐句查核</h2>
-        <p>櫃檯審稿時，不能因為一句有來源，就連下一句也當成真的。使用固定虛構答覆和設施紀錄，區分「有依據」「相矛盾」「找不到依據」。不連接 AI、不發送答覆、不核對醫療內容。</p>
-        <label for="answer-evidence-case">要核對的答覆草稿</label>
-        <select class="field-input" id="answer-evidence-case">
-          <option value="mixed">草稿 A：訪客置物與上網</option>
-          <option value="valid">草稿 B：置物櫃在哪裡</option>
-          <option value="disputed">草稿 C：兩份紀錄說法不一</option>
-        </select>
-        <button type="button" class="btn-primary" id="answer-evidence-run">對照每句來源</button>
-        <p id="answer-evidence-status" role="status">選定一份虛構草稿再查核。</p>
-        <ul id="answer-evidence-results" aria-label="逐句查核結果"></ul>
-        <details><summary>看三份虛構設施紀錄</summary>
-          <ol>
-            <li id="answer-evidence-a">設施卡 A：置物櫃位在入口旁。</li>
-            <li id="answer-evidence-b">開放設備表 B：置物櫃不可過夜使用。</li>
-            <li id="answer-evidence-c">另一份設備表 C：寫成可過夜，與 B 相衝突，只用於草稿 C 情境。</li>
-          </ol>
-        </details>
-      </section>
+      
 
-      <section class="card section-block" id="speaker-check-demo" aria-labelledby="speaker-check-title">
-        <h2 id="speaker-check-title">喇叭輸出自檢</h2>
-        <p>管理員可在展示前分別送出左、右聲道短音，排查輸出接錯。按下才播放，請先將設備音量調低；不使用麥克風、不錄音，也不改叫號或設備設定。</p>
-        <p>單聲道設備可能合併左右。網頁只確認送出訊號，聽到哪一側仍需現場判斷。</p>
-        <p><label><input id="speaker-check-silent" type="checkbox"> 靜音演練：只驗證網頁流程，不出聲</label></p>
-        <div style="display:flex;flex-wrap:wrap;gap:10px;">
-          <button type="button" class="btn-secondary" id="speaker-check-left">測試左聲道</button>
-          <button type="button" class="btn-secondary" id="speaker-check-right">測試右聲道</button>
-        </div>
-        <p id="speaker-check-status" role="status">未開始測試。</p>
-      </section>
+      
 
       <section class="card section-block" id="line-reader-demo" aria-labelledby="line-reader-title">
         <style>#line-reader-demo [hidden]{display:none !important;}#line-reader-demo button[aria-disabled=true]{opacity:.65;cursor:default;}</style>
@@ -9030,141 +8938,11 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
   next.addEventListener("click",function(){if(active&&index<lines.length-1){index++;paint();}});
 }());
 </script>
-<script>
-(function(){
-  "use strict";
-  var get=function(k){return document.getElementById("speaker-check-"+k);};
-  var silent=get("silent"),out=get("status"),busy=false;
-  async function tone(pan,label){
-    if(busy)return;
-    var Audio=window.AudioContext||window.webkitAudioContext;
-    if(!Audio){out.textContent="此瀏覽器不支援網頁音訊測試。";return;}
-    var ctx,timer,muted=silent.checked;
-    busy=true;out.textContent="準備"+label+"聲道測試。";
-    try{
-      ctx=new Audio();
-      if(!ctx.createStereoPanner)throw new Error("channels unsupported");
-      await Promise.race([ctx.resume(),new Promise(function(_,reject){timer=setTimeout(function(){reject(new Error("timeout"));},1300);})]);
-      clearTimeout(timer);
-      if(ctx.state!=="running")throw new Error("audio unavailable");
-      var t=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain(),side=ctx.createStereoPanner();
-      osc.type="sine";osc.frequency.value=523.25;side.pan.value=pan;
-      gain.gain.setValueAtTime(0,t);
-      gain.gain.linearRampToValueAtTime(muted?0:0.035,t+0.035);
-      gain.gain.linearRampToValueAtTime(0,t+0.22);
-      osc.connect(gain);gain.connect(side);side.connect(ctx.destination);
-      var ended=new Promise(function(done){osc.onended=done;timer=setTimeout(done,750);});
-      osc.start(t);osc.stop(t+0.23);
-      out.textContent=muted?"已送出"+label+"聲道的靜音演練，沒有播放可聽聲音。":"已送出"+label+"聲道的測試短音。請自行確認實際輸出。";
-      await ended;
-    }catch(e){out.textContent="未完成"+label+"聲道測試：此瀏覽器或目前的音訊狀態不支援。";}
-    finally{clearTimeout(timer);if(ctx&&ctx.state!=="closed"){try{await ctx.close();}catch(_){} }busy=false;}
-  }
-  get("left").addEventListener("click",function(){return tone(-1,"左");});
-  get("right").addEventListener("click",function(){return tone(1,"右");});
-}());
-</script>
-<script>
-(function(){
- "use strict";
- var get=function(k){return document.getElementById("answer-evidence-"+k);};
- var select=get("case"),out=get("status"),rows=get("results");
- var draft={mixed:[["loc","entry","置物櫃在入口旁。"],["overnight","yes","置物櫃可以過夜使用。"],["wifi","free","訪客網路免費使用。"]],valid:[["loc","entry","置物櫃在入口旁。"]],disputed:[["overnight","yes","置物櫃可以過夜使用。"]]};
- var records=[["loc","entry","a","設施卡 A"],["overnight","no","b","開放設備表 B"],["overnight","yes","c","另一份設備表 C"]];
- function check(c,scenario){
-   var hits=records.filter(function(row){return row[0]===c[0]&&(row[2]!=="c"||scenario==="disputed");});
-   var values=new Set(hits.map(function(row){return row[1];}));
-   return {tag:!hits.length?"找不到依據":values.size>1?"來源互相矛盾":values.has(c[1])?"有依據":"與來源相矛盾", hits:hits};
- }
- select.addEventListener("change",function(){rows.replaceChildren();out.textContent="草稿已切換，請重新查核。";});
- get("run").addEventListener("click",function(){
-   rows.replaceChildren();
-   if(!Object.prototype.hasOwnProperty.call(draft,select.value)){out.textContent="請選擇有效的示範草稿。";return;}
-   var passed=0;
-   draft[select.value].forEach(function(c){
-     var r=check(c,select.value),li=document.createElement("li");
-     if(r.tag==="有依據")passed++;
-     li.textContent=r.tag+"｜"+c[2];
-     r.hits.forEach(function(rec){
-       var a=document.createElement("a");a.href="#answer-evidence-"+rec[2];a.textContent=rec[3];
-       a.addEventListener("click",function(){get(rec[2]).closest("details").open=true;});
-       li.append(" ",a);
-     });
-     rows.appendChild(li);
-   });
-   var total=draft[select.value].length;
-   out.textContent=passed+"／"+total+" 句有依據。"+(passed===total?"只完成本次虛構來源核對，沒有發送。":"請先改寫或補證據，不能把整篇當作已核實。");
- });
-}());
-</script>
-<script>
-(function(){
-  "use strict";
-  var get=function(key){return document.getElementById("handout-"+key);};
-  var fields=["pages","copies","stock","sides"].map(get);
-  var output=get("result");
-  function plan(pages,copies,stock,sides){
-    return {sheets:Math.ceil(pages/sides)*copies, blank:sides===2&&pages%2?copies:0,
-      per:Math.ceil(pages/sides), remaining:stock-Math.ceil(pages/sides)*copies};
-  }
-  function clear(){output.textContent="設定張數與裝訂方式後再計算。";}
-  fields.forEach(function(field){field.addEventListener("input",clear);field.addEventListener("change",clear);});
-  get("form").addEventListener("submit",function(event){
-    event.preventDefault();
-    var values=fields.map(function(f){return f.value.trim();});
-    var n=values.map(Number);
-    if(!values.every(function(v){return /^[0-9]+$/.test(v);}) || n[0]<1 || n[0]>500 || n[1]<1 || n[1]>1000 || n[2]<0 || n[2]>100000 || (n[3]!==1&&n[3]!==2)){
-      output.textContent="請填有效整數：每份 1～500 頁、印 1～1000 份、存紙 0～100000 張。";
-      return;
-    }
-    var result=plan.apply(null,n);
-    output.textContent="共需 "+result.sheets+" 張紙（每份 "+result.per+" 張）。"+
-      (result.blank?"每份最後一張背面留白，共 "+result.blank+" 個留白面。":"沒有因裝訂分份而留白的背面。")+
-      (result.remaining<0?"現有紙量不足，還差 "+(-result.remaining)+" 張。":result.remaining===0?"現有紙量剛好用完。":"印完預計剩 "+result.remaining+" 張紙。");
-  });
-}());
-</script>
-<script>
-(function(){
-  var get=function(k){return document.getElementById("image-copy-"+k);};
-  var type=get("case"), hide=get("hide"), picture=get("picture"), info=get("text"), note=get("status");
-  var examples={
-    vague:["圖片替代文字：一個箭頭和一個方框。","沒有補充文字。","只寫形狀，還不知道要在哪裡領取。"],
-    meaningful:["圖片替代文字：活動地圖請到入口右側的服務桌領取。","沒有補充文字。","替代文字交代了領取物品和位置。"],
-    adjacent:["圖片不另外朗讀，避免重複。","正文：活動地圖請到入口右側的服務桌領取。","正文已包含相同資訊，圖只作輔助。"]
-  };
-  function render(){
-    var row=examples[type.value];
-    if(!row) return;
-    picture.hidden=hide.checked;
-    info.textContent=row[0]+" "+row[1];
-    note.textContent=(hide.checked?"圖片已隱藏。":"圖片已顯示。")+row[2];
-  }
-  type.addEventListener("change", render);
-  hide.addEventListener("change", render);
-  render();
-}());
-</script>
-<script>
-(function(){
-  var changes=[[24,"例外服務時段查詢","desk-hours-demo"],[25,"共用查詢機離席清除","kiosk-session-demo"],[26,"櫃檯流程耗時拆解","desk-timing-demo"],[27,"電子看板配色對比","sign-contrast-demo"],[28,"領取活動資料前確認","desk-ready-demo"],[29,"一句一句閱讀","line-reader-demo"],[30,"喇叭左右聲道自檢","speaker-check-demo"],[31,"AI 行政答覆逐句查核","answer-evidence-demo"],[32,"活動講義分份用紙試算","handout-batch-demo"],[33,"圖片指引文字預覽","image-copy-demo"]];
-  var byID=function(k){return document.getElementById("demo-changes-"+k);};
-  var since=byID("since"), until=byID("until"), status=byID("status"), list=byID("list");
-  function render(){
-    var base=Number(since.value), head=Number(until.value);
-    list.replaceChildren();
-    if(base>head){status.textContent="起點比終點新，請重新選擇。";return;}
-    var diff=changes.filter(function(row){return row[0]>base&&row[0]<=head;});
-    if(!diff.length){status.textContent="這兩個紀錄點之間沒有新增項目。";return;}
-    status.textContent="從第 "+base+" 項後到第 "+head+" 項，新上架 "+diff.length+" 項。";
-    diff.forEach(function(row){
-      var li=document.createElement("li"), a=document.createElement("a");
-      a.href="#"+row[2];a.textContent="#"+row[0]+" "+row[1];li.append(a);list.append(li);
-    });
-  }
-  since.addEventListener("change",render);until.addEventListener("change",render);render();
-}());
-</script>
+
+
+
+
+
 <script>
 (function(){
  var section=document.getElementById("prep-dependency-demo");
