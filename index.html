@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>智慧診所系統展示 Demo｜叫號、預約與 AI 接線模擬</title>
-  <meta name="description" content="非實際醫療院所。以虛構資料展示雙診間叫號、掛號操作、AI 接線情境及 FHIR R4 介面；不提供真實看診、掛號或醫療建議。">
+  <meta name="description" content="以同一張虛構憑證演練診所掛號、櫃檯報到、看診交接、領藥和追蹤。非實際診所，不提供真實掛號、診療或用藥建議。">
   <meta name="robots" content="noindex, follow">
   <link rel="canonical" href="https://a0916093125-lang.github.io/lee/">
   <meta property="og:type" content="website">
@@ -12,14 +12,14 @@
   <meta property="og:locale" content="zh_TW">
   <meta property="og:site_name" content="智慧診所系統展示 Demo">
   <meta property="og:title" content="智慧診所系統展示 Demo｜叫號、預約與 AI 接線模擬">
-  <meta property="og:description" content="非實際醫療院所。以虛構資料展示雙診間叫號、掛號操作、AI 接線情境及 FHIR R4 介面；不提供真實看診、掛號或醫療建議。">
+  <meta property="og:description" content="以同一張虛構憑證演練診所掛號、櫃檯報到、看診交接、領藥和追蹤。非實際診所，不提供真實掛號、診療或用藥建議。">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#0F766E">
   <link rel="alternate" type="text/markdown" href="./llms.txt" title="LLM Context Summary">
 
   <!-- Software demo, not a healthcare provider -->
   <script type="application/ld+json" id="schema-jsonld">
-  {"@context":"https://schema.org","@type":"WebApplication","name":"智慧診所系統展示 Demo","url":"https://a0916093125-lang.github.io/lee/","inLanguage":"zh-Hant-TW","description":"非實際醫療院所。以虛構資料展示雙診間叫號、掛號操作、AI 接線情境及 FHIR R4 介面；不提供真實看診、掛號或醫療建議。"}
+  {"@context":"https://schema.org","@type":"WebApplication","name":"智慧診所系統展示 Demo","url":"https://a0916093125-lang.github.io/lee/","inLanguage":"zh-Hant-TW","description":"以同一張虛構憑證演練診所掛號、櫃檯報到、看診交接、領藥和追蹤。非實際診所，不提供真實掛號、診療或用藥建議。"}
   </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1293,16 +1293,16 @@
 
           <div class="trust-metrics-strip">
             <div class="metric-mini">
-              <strong class="num-mono">NT$50</strong>
-              <span>基層門診部分負擔</span>
+              <strong>兩科演練</strong>
+              <span>耳鼻喉科與牙科</span>
             </div>
             <div class="metric-mini">
-              <strong class="num-mono">24/7</strong>
-              <span>AI 急症分流與預約</span>
+              <strong>同一份表單</strong>
+              <span>官網與 AI 接線均可進入</span>
             </div>
             <div class="metric-mini">
-              <strong class="num-mono">FHIR R4</strong>
-              <span>電子處方箋互通</span>
+              <strong>同一張憑證</strong>
+              <span>從報到到領藥示範</span>
             </div>
           </div>
         </aside>
@@ -1328,7 +1328,7 @@
           <p>這會重新開始下方的叫號演練，不建立預約。</p>
         </div>
         <p><a href="#demo-journey">試用兩科共用的取號與叫號演練</a> · <a href="#route-demo">試用共用無階梯動線</a></p>
-        <p>原有掛號模擬與 AI 接線仍是耳鼻喉科範例。本區不建立預約或儲存資料。只有點「用這個時段開始取號演練」才會帶入所選情境。</p>
+        <p>此區只供獨立取號練習，不建立預約。若要讓同一張示範憑證進入院方工作區，請使用上方「開始示範掛號」或從 AI 接線進入共用表單。</p>
         <noscript><p>耳鼻喉科：初診 15、回診 10 分鐘；牙科：初診 30、回診 20 分鐘。以上皆為虛構設定。</p></noscript>
       </section>
 
@@ -5029,22 +5029,22 @@
   <footer class="site-footer">
     <div class="footer-inner">
       <div>
-        <strong style="font-size:16px; color:var(--text-primary); display:block; margin-bottom:8px;">李家耳鼻喉科診所（數位旗艦展示概念館）</strong>
+        <strong style="font-size:16px; color:var(--text-primary); display:block; margin-bottom:8px;">智慧診所系統展示 Demo</strong>
         <p style="margin:0 0 10px;">
           本站展示診所工作流程與 FHIR R4、WebMCP 的介面概念，不代表已取得醫療許可、法規認證或接通真實系統。
         </p>
         <p style="margin:0; font-size:12px; color:var(--text-muted);">
-          聲明：本頁面所有院所名稱、人員角色、電話與病歷數據均為展示軟體架構之模擬示範資料，正式上線時由 SSOT 設定檔一鍵替換為診所真實核准開業登錄資訊。
+          角色、排程及就診記錄均為虛構。本站不接受個資、病史或真實預約，也不會聯絡醫護或藥局。
         </p>
       </div>
       <div>
         <strong style="color:var(--text-primary); display:block; margin-bottom:8px;">快速功能捷徑</strong>
         <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-start;">
-          <button type="button" style="color:var(--brand-primary); font-weight:600; padding:2px 0;" data-footer-nav="view-marketing">即時雙診看診燈號與收費試算</button>
-          <button type="button" style="color:var(--brand-primary); font-weight:600; padding:2px 0;" data-footer-nav="view-booking">24hr 線上預約掛號與取消查詢</button>
+          <button type="button" style="color:var(--brand-primary); font-weight:600; padding:2px 0;" data-footer-nav="view-marketing">示範叫號與費用範例</button>
+          <button type="button" style="color:var(--brand-primary); font-weight:600; padding:2px 0;" data-footer-nav="view-booking">示範掛號、查詢與取消</button>
           <button type="button" style="color:var(--brand-primary); font-weight:600; padding:2px 0;" data-footer-nav="view-ai-desk">AI 行政接線情境（模擬）</button>
           <button type="button" style="color:var(--brand-primary); font-weight:600; padding:2px 0;" data-footer-nav="view-his-db">院方工作區｜虛構資料</button>
-          <button type="button" style="color:var(--brand-primary); font-weight:600; padding:2px 0;" data-footer-nav="view-eo-lab">極限 10 維度 *EO 與 WebMCP 測試台</button>
+          <button type="button" style="color:var(--brand-primary); font-weight:600; padding:2px 0;" data-footer-nav="view-eo-lab">搜尋與資料介面示範</button>
         </div>
       </div>
       <div>
