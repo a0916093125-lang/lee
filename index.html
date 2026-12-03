@@ -6095,13 +6095,13 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
       }
       function renderBookingReceipt(ticket) {
         var room = ticket.room;
-        var currentNo = room === 1 ? state.room1Current : state.room2Current;
-        var waitCount = Math.max(1, roomWaiting(room, ticket.ticketNo));
-        var visit = state.records.find(function (rec) { return rec.room === room && rec.seqNo === ticket.ticketNo; });
-        document.getElementById('ticket-status-pill').textContent = visit && visit.webArrival
-          ? visit.status + '・僅示範' : '模擬掛號完成・非真實憑證';
+        var isCancelled = (room === 1 || room === 2) && state.cancelledNumbers[room].has(ticket.ticketNo);
+        var visit = canNavigateDemoTicket(ticket,state.records,state.cancelledNumbers);
+        document.getElementById('ticket-status-pill').textContent = isCancelled
+          ? '這張模擬號碼已取消' : visit ? visit.status + '・僅示範' : '無法核對這張示範憑證';
         document.getElementById('ticket-verify-hash').textContent = 'VERIFY: ' + ticket.verifyHash;
-        document.getElementById('ticket-title-heading').textContent = ticket.patientName + ' 您好，已完成 ' + (room === 1 ? '一診' : '二診') + ' 預約掛號';
+        document.getElementById('ticket-title-heading').textContent = isCancelled ? '示範預約已取消' :
+          visit ? ticket.patientName + ' 您好，已完成 ' + (room === 1 ? '一診' : '二診') + ' 預約掛號' : '無法核對示範憑證';
         const parentVisit = visit && visit.demoReturnFrom && state.records.find(r => r.id === visit.demoReturnFrom);
         document.getElementById('ticket-detail-lines').textContent =
           '日期時段：' + ticket.date + ' ' + ticket.session + '｜項目：' + ticket.reason +
@@ -6123,7 +6123,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
             : visit.closedWithoutDemoRx ? '示範已結案，沒有處方，不需到藥房。'
             : visit.demoVisit === 'finished' ? '示範看診已結束，待醫師確認是否開立示範處方。'
             : '櫃檯已確認報到，請留意叫號。')
-          : '目前診間看到 #' + currentNo + ' 號（尚差 ' + waitCount + ' 位，預估約 ' + (waitCount * 5) + ' 分鐘後看診），憑證方式：' + ticket.checkinMode;
+          : isCancelled ? '這張示範預約已取消，不會再叫號。' : '此憑證不顯示候診狀態，請返回查詢核對。';
         refreshPatientQueueReceipt(ticket.room);
         renderCareReminder(ticket);
         renderDemoFollowup(ticket);
