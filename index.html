@@ -4437,7 +4437,7 @@
               <p id="demo-session-status" role="status" tabindex="-1"></p>
             </div>
             <style>#demo-care-reminder[hidden],#demo-care-reminder-play[hidden]{display:none!important}</style>
-            <style>#demo-return-mode[hidden],#demo-return-start[hidden],#demo-followup[hidden],#demo-followup-controls[hidden],#demo-followup-withdraw[hidden]{display:none!important}</style>
+            <style>#demo-return-mode[hidden],#demo-return-start[hidden],#demo-followup[hidden],#demo-followup-controls[hidden],#demo-followup-withdraw[hidden],#demo-followup-contact-after-update[hidden]{display:none!important}</style>
             <section id="demo-followup" hidden aria-labelledby="demo-followup-title" style="margin-top:14px;">
               <h4 id="demo-followup-title" style="margin:0 0 6px;">就診後近況（僅示範）</h4>
               <p style="font-size:13px;">只使用預設情境，不收集病況，也不會聯絡診所。</p>
@@ -4448,6 +4448,7 @@
                 </select>
                 <button type="button" class="btn-secondary" style="min-height:44px;" id="demo-followup-send" disabled>送出示範回報</button>
               </div>
+              <button type="button" id="demo-followup-contact-after-update" class="btn-secondary" style="min-height:44px;" hidden>另送示範聯繫需求</button>
               <button type="button" id="demo-followup-withdraw" class="btn-secondary" style="min-height:44px;" hidden>撤回示範聯繫需求</button>
               <p id="demo-followup-status" role="status" tabindex="-1"></p>
               <button type="button" class="btn-secondary" style="min-height:44px;" id="demo-return-start" hidden>另約一次示範回診</button>
@@ -5964,10 +5965,18 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         var item = rec && rec.demoFollowup;
         return !!(item && item.visitId === rec.id && item.choice === 'contact' && (item.status === 'new' || item.status === 'seen'));
       }
+      function canRequestDemoContactAfterUpdate(rec) {
+        var item = rec && rec.demoFollowup;
+        return !!(item && item.visitId === rec.id && item.choice === 'update' && item.status === 'seen' && !rec.demoPreviousFollowup);
+      }
       function updateDemoFollowup(rec, action, data) {
         if (!eligibleDemoFollowup(rec)) return false;
         if (action === 'submit' && !rec.demoFollowup && demoFollowupLabels.has(data)) {
           rec.demoFollowup = Object.freeze({ visitId:rec.id, choice:data, status:'new' }); return true;
+        }
+        if (action === 'request-contact' && data === rec.id && canRequestDemoContactAfterUpdate(rec)) {
+          rec.demoPreviousFollowup = rec.demoFollowup;
+          rec.demoFollowup = Object.freeze({ visitId:rec.id, choice:'contact', status:'new' }); return true;
         }
         if (action === 'seen' && data === rec.id && rec.demoFollowup && rec.demoFollowup.visitId === rec.id && rec.demoFollowup.status === 'new') {
           rec.demoFollowup = Object.freeze(Object.assign({},rec.demoFollowup,{status:'seen'})); return true;
@@ -5989,9 +5998,11 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         document.getElementById('demo-followup-controls').hidden = !rec || !!sent;
         document.getElementById('demo-followup-choice').value = '';
         document.getElementById('demo-followup-send').disabled = true;
+        document.getElementById('demo-followup-contact-after-update').hidden = !canRequestDemoContactAfterUpdate(rec);
         document.getElementById('demo-followup-withdraw').hidden = !canWithdrawDemoContact(rec);
-        document.getElementById('demo-followup-status').textContent = sent ?
-          demoFollowupLabels.get(sent.choice) + '｜' + (sent.status === 'withdrawn' ? '已撤回，櫃檯不再處理；未傳送通知' : sent.status === 'closed' ? '示範聯繫需求已結案，沒有實際聯繫' : sent.status === 'acknowledged' ? '示範櫃檯已受理，仍待處理；不會實際聯繫' : sent.status === 'seen' ? (sent.choice === 'contact' ? '示範已查看，待櫃檯受理' : '示範人員已查看，尚無回覆') : '已記在本分頁，待示範人員查看') : '';
+        var previousText = rec && rec.demoPreviousFollowup?.visitId === rec.id ? '先前的近況回報已查看。' : '';
+        document.getElementById('demo-followup-status').textContent = previousText + (sent ?
+          demoFollowupLabels.get(sent.choice) + '｜' + (sent.status === 'withdrawn' ? '已撤回，櫃檯不再處理；未傳送通知' : sent.status === 'closed' ? '示範聯繫需求已結案，沒有實際聯繫' : sent.status === 'acknowledged' ? '示範櫃檯已受理，仍待處理；不會實際聯繫' : sent.status === 'seen' ? (sent.choice === 'contact' ? '示範已查看，待櫃檯受理' : '示範人員已查看，尚無回覆') : '已記在本分頁，待示範人員查看') : '');
       }
       document.getElementById('demo-followup-choice').addEventListener('change',function(event) {
         document.getElementById('demo-followup-send').disabled = !demoFollowupLabels.has(event.currentTarget.value);
@@ -5999,6 +6010,13 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
       document.getElementById('demo-followup-send').addEventListener('click',function () {
         var rec = demoFollowupRecord(state.lastTicket);
         if (!updateDemoFollowup(rec,'submit',document.getElementById('demo-followup-choice').value)) return;
+        renderDemoFollowup(state.lastTicket);
+        renderHisTable();
+        document.getElementById('demo-followup-status').focus();
+      });
+      document.getElementById('demo-followup-contact-after-update').addEventListener('click',function () {
+        var rec = demoFollowupRecord(state.lastTicket);
+        if (!rec || !updateDemoFollowup(rec,'request-contact',rec.id)) return;
         renderDemoFollowup(state.lastTicket);
         renderHisTable();
         document.getElementById('demo-followup-status').focus();
