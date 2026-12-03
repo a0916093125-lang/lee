@@ -4406,6 +4406,7 @@
             <p style="font-size:14px; color:var(--text-secondary); margin:0 0 14px;" id="ticket-detail-lines">
               本頁只示範掛號憑證，不連接診所排程，不會建立真實預約。
             </p>
+            <p id="demo-last-reschedule" hidden></p>
             <div style="display:grid; grid-template-columns:110px 1fr; gap:14px; align-items:center; padding:14px; border-radius:12px; background:var(--bg-subtle);">
               <!-- Dynamic SVG QR representation -->
               <div id="ticket-qr-box" style="width:104px; height:104px; background:#FFFFFF; border-radius:8px; padding:8px; display:flex; align-items:center; justify-content:center; border:1px solid var(--border-subtle);" aria-label="虛擬健保卡與掛號報到二維條碼示意">
@@ -6139,6 +6140,9 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
           '日期時段：' + ticket.date + ' ' + ticket.session + '｜項目：' + ticket.reason +
           (canNavigateDemoTicket(ticket,state.records,state.cancelledNumbers)?.demoWrittenCheckin === true ? '｜已標記希望櫃檯用文字說明（示範）' : '') +
           (parentVisit ? '｜前次示範憑證：' + parentVisit.eRxHash : '');
+        const lastRescheduleLine = document.getElementById('demo-last-reschedule');
+        lastRescheduleLine.textContent = demoLastRescheduleText(visit);
+        lastRescheduleLine.hidden = !lastRescheduleLine.textContent;
         if (visit && visit.webArrival === 'reserved' && !state.cancelledNumbers[room].has(ticket.ticketNo) &&
             demoDatedHoldMatches(state.heldSessionDate, ticket.date, room, ticket.session)) {
           document.getElementById('ticket-detail-lines').textContent += '｜此示範診次暫停新取號，原預約保留，待櫃檯確認。';
@@ -6502,7 +6506,14 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         bookingMap.set(newKey, {id:rec.id,ticket:next});
         bookingMap.delete(oldKey);
         rec.slotLabel = next.date + ' ' + next.session;
+        rec.demoLastReschedule = Object.freeze({visitId:rec.id,date:next.date,from:ticket.session,to:next.session});
         return {status:'changed',ticket:next};
+      }
+      function demoLastRescheduleText(rec) {
+        const change = rec && rec.demoLastReschedule;
+        if (!change || change.visitId !== rec.id || rec.slotLabel !== change.date + ' ' + change.to ||
+            change.from === change.to || !change.from) return '';
+        return '最近一次示範改期：原時段 ' + change.from + '；現行時段 ' + change.to;
       }
       function demoSessionOptions() {
         return Array.from(document.getElementById('book-session').options).map(function (option) { return option.value; });
@@ -7212,7 +7223,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           if (rec.webArrival) {
             tr.id = 'demo-staff-ticket-' + rec.id;
             [ (rec.room === 1 ? '一診' : '二診') + ' #' + rec.seqNo, rec.patientName + '（末四碼 ' + rec.idLast4 + '）',
-              rec.source + '｜' + rec.slotLabel, '未確認', rec.examSummary + ' 過敏：' + rec.allergy,
+              rec.source + '｜' + rec.slotLabel + (demoLastRescheduleText(rec) ? '｜' + demoLastRescheduleText(rec) : ''), '未確認', rec.examSummary + ' 過敏：' + rec.allergy,
               rec.status + (closeout ? '｜收班核對：'+demoCloseoutStage(rec,reviewDay,reviewSlot,nowMs,state.cancelledNumbers) : '') + (rec.nurseReady ? '｜護理交接完成' : '') + '｜' + rec.eRxHash + (rec.demoRx ? '｜' + demoPharmacyStatus(rec) : '')
             ].forEach(function (text) {
               var cell = document.createElement('td');
