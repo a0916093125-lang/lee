@@ -1154,9 +1154,6 @@
         <button type="button" class="nav-tab" data-view-target="view-his-db" id="tab-btn-his">
           院方工作區
         </button>
-        <button type="button" class="nav-tab" data-view-target="view-eo-lab" id="tab-btn-eo">
-          搜尋技術展示
-        </button>
       </nav>
 
       <div class="header-actions">
@@ -1308,7 +1305,7 @@
         </aside>
       </div>
 
-      <section class="card section-block" id="specialty-entry-demo" aria-labelledby="specialty-entry-title">
+      <section class="card section-block" id="specialty-entry-demo" aria-labelledby="specialty-entry-title" style="display:none!important" hidden inert>
         <span class="badge badge-teal">診所服務體驗 Demo</span>
         <h2 id="specialty-entry-title">同一套流程，選耳鼻喉科或牙科</h2>
         <p>選一個虛構科別，看看同樣的預約、報到和等候流程，如何讀取不同的排班設定。分鐘數只供這個 Demo，不代表實際看診時間或醫療建議。</p>
@@ -1332,7 +1329,7 @@
         <noscript><p>耳鼻喉科：初診 15、回診 10 分鐘；牙科：初診 30、回診 20 分鐘。以上皆為虛構設定。</p></noscript>
       </section>
 
-      <details class="card section-block" id="exercise-finder" style="margin-bottom:20px;padding:16px;">
+      <details class="card section-block" id="exercise-finder" style="display:none!important;margin-bottom:20px;padding:16px;" hidden inert>
         <summary style="cursor:pointer;font-weight:800;">找一個示範流程（含過往練習）</summary>
         <p style="margin-top:10px;">第一次看 Demo？依角色或想做的事找到首頁的演練。搜尋不送出，也不儲存，請勿輸入個資。</p>
         <div style="display:flex;flex-wrap:wrap;align-items:end;gap:12px;">
@@ -1497,7 +1494,7 @@
         </ul>
       </details>
 
-      <section class="card section-block" id="demo-journey" aria-labelledby="demo-journey-title">
+      <section class="card section-block" id="demo-journey" aria-labelledby="demo-journey-title" style="display:none!important" hidden inert>
         <span class="badge badge-teal">獨立練習區</span>
         <h2 id="demo-journey-title">走一遍：從取號到叫號</h2>
         <p>用同一張虛構號碼牌，看訪客、櫃檯和候診看板三邊怎麼同步。不用輸入資料，也不影響其他示範。</p>
@@ -1533,7 +1530,7 @@
         <ol id="route-steps" hidden style="padding-inline-start:24px;"></ol>
       </section>
 
-      <section class="card section-block" id="demo-feedback" aria-labelledby="feedback-title">
+      <section class="card section-block" id="demo-feedback" aria-labelledby="feedback-title" style="display:none!important" hidden inert>
         <h2 id="feedback-title">訪客意見箱演練</h2>
         <p>輪流扮演五位虛構訪客，指出最需要改善的行政環節。只呈現整批統計，不顯示個別選項。不填姓名、不上傳，不是實際意見表。</p>
         <label for="feedback-choice" style="display:block;">想改善哪個環節？</label>
@@ -1563,7 +1560,7 @@
           <button id="phrase-open" type="button" class="btn-primary" aria-haspopup="dialog">顯示雙語卡</button>
         </div>
       </section>
-      <section class="card section-block" id="slot-swap-demo" aria-labelledby="slot-swap-title">
+      <section class="card section-block" id="slot-swap-demo" aria-labelledby="slot-swap-title" style="display:none!important" hidden inert>
         <h2 id="slot-swap-title">預約改期演練</h2>
         <p>有預約卻臨時不能來？新時段確認有名額才會換掉原時段。只使用虛構名額，不更改任何掛號。</p>
         <p><strong>目前保留：</strong><span id="slot-swap-current">示範週一 09:20</span></p>
@@ -1577,7 +1574,7 @@
         <p id="slot-swap-status" role="status">尚未改期。</p>
       </section>
 
-      <section class="card section-block" id="desk-loan-demo" aria-labelledby="desk-loan-title">
+      <section class="card section-block" id="desk-loan-demo" aria-labelledby="desk-loan-title" style="display:none!important" hidden inert>
         <h2 id="desk-loan-title">櫃檯借用品歸還演練</h2>
         <p>用借用單號追蹤共用物品，換班時可看出已到期但未歸還的品項。全程虛構，不登記借用人、不保留資料。</p>
         <p>演練時間：<strong id="desk-loan-clock">09:00</strong>。每張示範單借用 30 分鐘。</p>
@@ -1591,7 +1588,7 @@
         <ul id="desk-loan-list" aria-label="示範借用單及歸還狀態"></ul>
       </section>
 
-      <section class="card section-block" id="desk-doc-demo" aria-labelledby="desk-doc-title">
+      <section class="card section-block" id="desk-doc-demo" aria-labelledby="desk-doc-title" style="display:none!important" hidden inert>
         <h2 id="desk-doc-title">櫃檯文件版本核對</h2>
         <p>拿到紙本先比對角落的版本號，避免發出過期、未生效或尚未核定的文件。僅使用虛構的行政資料，不上傳或發送文件。</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;">
@@ -1602,7 +1599,7 @@
         </div>
         <p id="desk-doc-status" role="status">請選擇紙本版本再核對。</p>
       </section>
-      <section class="card section-block" id="seat-fit-demo" aria-labelledby="seat-fit-title">
+      <section class="card section-block" id="seat-fit-demo" aria-labelledby="seat-fit-title" style="display:none!important" hidden inert>
         <h2 id="seat-fit-title">候診區同行座位試排</h2>
         <p>用虛構座位圖，看同行者能否坐在一起。使用輪椅時，尋找空的輪椅位和相鄰座位。只做試排，不保留座位、不更動候診順位。</p>
         <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;">
@@ -1615,7 +1612,7 @@
         <ul id="seat-fit-map" aria-label="虛構候診座位圖"></ul>
       </section>
 
-      <section class="card section-block" id="desk-share-demo" aria-labelledby="desk-share-title">
+      <section class="card section-block" id="desk-share-demo" aria-labelledby="desk-share-title" style="display:none!important" hidden inert>
         <h2 id="desk-share-title">營運摘要分享前預覽</h2>
         <p>同一份櫃檯紀錄，不同讀者只看必要欄位。選擇虛構樣本和讀者，再比對實際預覽。不輸入、複製或發送資料。</p>
         <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;">
@@ -1628,7 +1625,7 @@
         <small>少於 5 次時隱藏公開數字，是本演練的規則，不代表充分匿名化或核准發布。</small>
       </section>
 
-      <section class="card section-block" id="desk-receive-demo" aria-labelledby="desk-receive-title">
+      <section class="card section-block" id="desk-receive-demo" aria-labelledby="desk-receive-title" style="display:none!important" hidden inert>
         <h2 id="desk-receive-title">行政用品到貨核對</h2>
         <p>兩箱件數加起來一樣，也可能送錯品項。用虛構訂單和到貨箱逐項對照。只預覽，不下單、不簽收，也不調整庫存。</p>
         <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;">
@@ -1639,7 +1636,7 @@
         <ul id="desk-receive-items" aria-label="到貨差異明細"></ul>
       </section>
 
-      <section class="card section-block" id="desk-hours-demo" aria-labelledby="desk-hours-title">
+      <section class="card section-block" id="desk-hours-demo" aria-labelledby="desk-hours-title" style="display:none!important" hidden inert>
         <h2 id="desk-hours-title">櫃檯例外時段查詢</h2>
         <p>訪客出發前查指定日期與抵達時間。臨時調整要優先於每週時段，尚待確認不能顯示開放。只用 2030 年 6 月 3～14 日的虛構櫃檯資料，不是門診資訊。</p>
         <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;">
@@ -1668,7 +1665,7 @@
           <p>這個 Demo 不會呼叫 AI 或傳送任何內容。</p>
         </details>
       </section>
-      <details class="card section-block" id="legacy-exercise-archive" style="padding:16px;">
+      <details class="card section-block" id="legacy-exercise-archive" style="display:none!important;padding:16px;" hidden inert>
         <summary style="cursor:pointer;font-weight:800;">過往流程練習（選擇展開）</summary>
         <p>這裡保留先前的活動、文件與行政小練習，與上方診所掛號及院方工作區分開。原有連結仍可直接開啟對應練習。</p>
       <section class="card section-block" id="event-tour-late-join-demo" aria-labelledby="event-tour-late-join-demo-title">
@@ -3792,7 +3789,7 @@
       <script>
         (function () {
           var archive = document.getElementById('legacy-exercise-archive');
-          if (!archive) return;
+          if (!archive || archive.hidden) return;
           function targetFor(hash) {
             if (typeof hash !== 'string' || hash.length < 2) return null;
             var id;
@@ -4772,7 +4769,7 @@
     <!-- =====================================================================
          VIEW 5: EXTREME 10-DIMENSION *EO COMMAND CENTER + WEBMCP LIVE TESTER
          ===================================================================== -->
-    <section class="app-view" id="view-eo-lab" aria-labelledby="eo-lab-h2">
+    <section class="app-view" id="view-eo-lab" aria-labelledby="eo-lab-h2" style="display:none!important" hidden inert>
       <div class="section-header">
         <div>
           <span class="badge badge-teal">技術展示・非搜尋成效證明</span>
@@ -5009,7 +5006,6 @@
           <button type="button" style="color:var(--brand-primary); font-weight:600; padding:2px 0;" data-footer-nav="view-booking">示範掛號、查詢與取消</button>
           <button type="button" style="color:var(--brand-primary); font-weight:600; padding:2px 0;" data-footer-nav="view-ai-desk">AI 行政接線情境（模擬）</button>
           <button type="button" style="color:var(--brand-primary); font-weight:600; padding:2px 0;" data-footer-nav="view-his-db">院方工作區｜虛構資料</button>
-          <button type="button" style="color:var(--brand-primary); font-weight:600; padding:2px 0;" data-footer-nav="view-eo-lab">搜尋與資料介面示範</button>
         </div>
       </div>
       <div>
@@ -5288,6 +5284,7 @@
       var demoReturnIntent = null;
       var demoAiBookingHandoff = false;
       function switchView(viewId) {
+        if (viewId === 'view-eo-lab') viewId = 'view-marketing';
         demoAiBookingHandoff = false;
         if (demoReturnIntent && viewId !== 'view-booking') exitDemoReturnMode(true);
         state.activeView = viewId;
