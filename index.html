@@ -4408,7 +4408,7 @@
               <div>
                 <div style="font-size:12px; color:var(--text-muted);">配發門診掛號序號</div>
                 <div class="num-mono" style="font-size:34px; font-weight:800; color:var(--brand-primary); line-height:1.1;" id="ticket-assigned-no">#37 號</div>
-                <div style="font-size:13px; color:var(--text-secondary); margin-top:4px;" id="ticket-eta-summary">
+                <div style="font-size:13px; color:var(--text-secondary); margin-top:4px;" id="ticket-eta-summary" aria-live="polite" aria-atomic="true">
                   建議抵達時段：20:15–20:30（過號將依現場看兩位補一位規則安排）
                 </div>
               </div>
@@ -5716,6 +5716,7 @@
       }
       var queueDeskLate = {};
       var queueRecalledNow = {};
+      var queuePendingRecall = {};
       var queueFinishRecall = {};
       function doctorCanStartAppointment(rec) {
         if (!rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'arrived' || !rec.nurseReady || rec.demoVisit ||
@@ -5955,6 +5956,29 @@
         renderHisTable();
         document.getElementById('demo-followup-status').focus();
       });
+      function patientQueueGuidance(no,current,recalled,pending,roomLabel) {
+        if (no === recalled) return '正在回叫您的示範號碼，請留意' + roomLabel + '指引。';
+        if (pending.includes(no)) return '已列入示範過號回叫，請在候診區等候。';
+        if (no === current && recalled === null) return '已呼叫您的示範號碼，請留意' + roomLabel + '指引。';
+        if (no < current) return '一般叫號已超過您的示範號碼；如未看診，請向櫃檯確認。';
+        return '櫃檯已確認報到，請在候診區留意' + roomLabel + '叫號。';
+      }
+      function refreshPatientQueueReceipt(room) {
+        var ticket = state.lastTicket;
+        if (!ticket || (ticket.room !== 1 && ticket.room !== 2) || (room && ticket.room !== room)) return;
+        var output = document.getElementById('ticket-eta-summary');
+        var visit = canNavigateDemoTicket(ticket,state.records,state.cancelledNumbers);
+        var text;
+        if (state.cancelledNumbers[ticket.room].has(ticket.ticketNo)) {
+          text = '這張示範預約已取消，不會再叫號。';
+        } else if (visit && visit.webArrival === 'arrived' && !visit.demoVisit && !visit.demoRx && !visit.closedWithoutDemoRx) {
+          var current = ticket.room === 1 ? state.room1Current : state.room2Current;
+          var recalled = queueRecalledNow[ticket.room] ? queueRecalledNow[ticket.room]() : null;
+          var pending = queuePendingRecall[ticket.room] ? queuePendingRecall[ticket.room]() : [];
+          text = patientQueueGuidance(visit.seqNo,current,recalled,pending,ticket.room === 1 ? '一診' : '二診');
+        }
+        if (text && output.textContent !== text) output.textContent = text;
+      }
       function renderBookingReceipt(ticket) {
         var room = ticket.room;
         var currentNo = room === 1 ? state.room1Current : state.room2Current;
@@ -5977,8 +6001,9 @@
             : visit.demoRx ? demoPharmacyStatus(visit) + '。'
             : visit.closedWithoutDemoRx ? '示範已結案，沒有處方，不需到藥房。'
             : visit.demoVisit === 'finished' ? '示範看診已結束，待醫師確認是否開立示範處方。'
-            : (visit.seqNo <= currentNo ? '櫃檯已確認報到，請看診間通知。' : '櫃檯已確認報到，已列入候診。'))
+            : '櫃檯已確認報到，請留意叫號。')
           : '目前診間看到 #' + currentNo + ' 號（尚差 ' + waitCount + ' 位，預估約 ' + (waitCount * 5) + ' 分鐘後看診），憑證方式：' + ticket.checkinMode;
+        refreshPatientQueueReceipt(ticket.room);
         renderCareReminder(ticket);
         renderDemoFollowup(ticket);
         document.getElementById('demo-return-start').hidden = !demoFollowupRecord(ticket);
@@ -6468,6 +6493,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
             state.cancelledNumbers[removed.room].add(removed.seqNo);
             if (state.lastTicket.room === removed.room && state.lastTicket.ticketNo === removed.seqNo) {
               document.getElementById('ticket-status-pill').textContent = '這張模擬號碼已取消';
+              refreshPatientQueueReceipt(removed.room);
               renderCareReminder(state.lastTicket);
               renderDemoFollowup(state.lastTicket);
               document.getElementById('demo-return-start').hidden = true;
@@ -6800,6 +6826,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
             + (active !== null ? " 正在回叫 " + active + " 號。" : (pending.length && !canRecall() ? " 請先推進一般叫號。" : ""));
           board.hidden = active === null;
           board.textContent = active === null ? "" : label + "過號回叫：" + active + " 號（一般叫號進度不變）";
+          refreshPatientQueueReceipt(room);
         }
         mark.addEventListener("click", function () {
           var no = current();
@@ -6817,6 +6844,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           });
         });
         queueRecalledNow[room] = function () { return active; };
+        queuePendingRecall[room] = function () { return pending.slice(); };
         queueFinishRecall[room] = function (no) { if (active === no) { active = null; render(); } };
         queueDeskLate[room] = function (no) {
           if (no >= current() || pending.indexOf(no) >= 0 || handled.has(no) || state.cancelledNumbers[room].has(no)) return;
