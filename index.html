@@ -4419,7 +4419,7 @@
               <p id="demo-session-status" role="status" tabindex="-1"></p>
             </div>
             <style>#demo-care-reminder[hidden],#demo-care-reminder-play[hidden]{display:none!important}</style>
-            <style>#demo-followup[hidden],#demo-followup-controls[hidden]{display:none!important}</style>
+            <style>#demo-followup[hidden],#demo-followup-controls[hidden],#demo-followup-withdraw[hidden]{display:none!important}</style>
             <section id="demo-followup" hidden aria-labelledby="demo-followup-title" style="margin-top:14px;">
               <h4 id="demo-followup-title" style="margin:0 0 6px;">就診後近況（僅示範）</h4>
               <p style="font-size:13px;">只使用預設情境，不收集病況，也不會聯絡診所。</p>
@@ -4430,6 +4430,7 @@
                 </select>
                 <button type="button" class="btn-secondary" style="min-height:44px;" id="demo-followup-send" disabled>送出示範回報</button>
               </div>
+              <button type="button" id="demo-followup-withdraw" class="btn-secondary" style="min-height:44px;" hidden>撤回示範聯繫需求</button>
               <p id="demo-followup-status" role="status" tabindex="-1"></p>
             </section>
             <section id="demo-care-reminder" hidden aria-labelledby="demo-care-reminder-title" style="margin-top:14px;">
@@ -5898,6 +5899,10 @@
       function contactAwaitingAcknowledgement(rec) {
         return rec.demoFollowup?.visitId === rec.id && rec.demoFollowup.choice === 'contact' && rec.demoFollowup.status === 'seen';
       }
+      function canWithdrawDemoContact(rec) {
+        var item = rec && rec.demoFollowup;
+        return !!(item && item.visitId === rec.id && item.choice === 'contact' && (item.status === 'new' || item.status === 'seen'));
+      }
       function updateDemoFollowup(rec, action, data) {
         if (!eligibleDemoFollowup(rec)) return false;
         if (action === 'submit' && !rec.demoFollowup && demoFollowupLabels.has(data)) {
@@ -5905,6 +5910,9 @@
         }
         if (action === 'seen' && data === rec.id && rec.demoFollowup && rec.demoFollowup.visitId === rec.id && rec.demoFollowup.status === 'new') {
           rec.demoFollowup = Object.freeze(Object.assign({},rec.demoFollowup,{status:'seen'})); return true;
+        }
+        if (action === 'withdraw' && data === rec.id && canWithdrawDemoContact(rec)) {
+          rec.demoFollowup = Object.freeze(Object.assign({},rec.demoFollowup,{status:'withdrawn'})); return true;
         }
         if (action === 'acknowledge' && data === rec.id && contactAwaitingAcknowledgement(rec)) {
           rec.demoFollowup = Object.freeze(Object.assign({},rec.demoFollowup,{status:'acknowledged'})); return true;
@@ -5917,8 +5925,9 @@
         document.getElementById('demo-followup-controls').hidden = !rec || !!sent;
         document.getElementById('demo-followup-choice').value = '';
         document.getElementById('demo-followup-send').disabled = true;
+        document.getElementById('demo-followup-withdraw').hidden = !canWithdrawDemoContact(rec);
         document.getElementById('demo-followup-status').textContent = sent ?
-          demoFollowupLabels.get(sent.choice) + '｜' + (sent.status === 'acknowledged' ? '示範櫃檯已受理，不會實際聯繫' : sent.status === 'seen' ? (sent.choice === 'contact' ? '示範已查看，待櫃檯受理' : '示範人員已查看，尚無回覆') : '已記在本分頁，待示範人員查看') : '';
+          demoFollowupLabels.get(sent.choice) + '｜' + (sent.status === 'withdrawn' ? '已撤回，櫃檯不再處理；未傳送通知' : sent.status === 'acknowledged' ? '示範櫃檯已受理，不會實際聯繫' : sent.status === 'seen' ? (sent.choice === 'contact' ? '示範已查看，待櫃檯受理' : '示範人員已查看，尚無回覆') : '已記在本分頁，待示範人員查看') : '';
       }
       document.getElementById('demo-followup-choice').addEventListener('change',function(event) {
         document.getElementById('demo-followup-send').disabled = !demoFollowupLabels.has(event.currentTarget.value);
@@ -5926,6 +5935,13 @@
       document.getElementById('demo-followup-send').addEventListener('click',function () {
         var rec = demoFollowupRecord(state.lastTicket);
         if (!updateDemoFollowup(rec,'submit',document.getElementById('demo-followup-choice').value)) return;
+        renderDemoFollowup(state.lastTicket);
+        renderHisTable();
+        document.getElementById('demo-followup-status').focus();
+      });
+      document.getElementById('demo-followup-withdraw').addEventListener('click',function () {
+        var rec = demoFollowupRecord(state.lastTicket);
+        if (!rec || !updateDemoFollowup(rec,'withdraw',rec.id)) return;
         renderDemoFollowup(state.lastTicket);
         renderHisTable();
         document.getElementById('demo-followup-status').focus();
@@ -7000,7 +7016,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
                 label.style.margin = '8px 0 0';
                 label.id = 'demo-followup-staff-' + rec.id;
                 label.tabIndex = -1;
-                label.textContent = demoFollowupLabels.get(rec.demoFollowup.choice) + '｜' + (rec.demoFollowup.status === 'acknowledged' ? '示範已受理，未傳訊息' : contactAwaitingAcknowledgement(rec) ? '已查看，待受理' : rec.demoFollowup.status === 'seen' ? '示範已查看' : '有一則未讀示範回報');
+                label.textContent = demoFollowupLabels.get(rec.demoFollowup.choice) + '｜' + (rec.demoFollowup.status === 'withdrawn' ? '病人已撤回，無需處理' : rec.demoFollowup.status === 'acknowledged' ? '示範已受理，未傳訊息' : contactAwaitingAcknowledgement(rec) ? '已查看，待受理' : rec.demoFollowup.status === 'seen' ? '示範已查看' : '有一則未讀示範回報');
                 actions.appendChild(label);
                 if (rec.demoFollowup.status === 'new') {
                   var seen = document.createElement('button');
