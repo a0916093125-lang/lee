@@ -6324,6 +6324,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
 
       // Deduplicate successful submissions from either entrance to this form.
       var activeFormBookings = new Map();
+      var demoCancellationReceipts = new Map();
       function canNavigateDemoTicket(ticket, records, cancelled) {
         if (!ticket || (ticket.room !== 1 && ticket.room !== 2) || cancelled[ticket.room].has(ticket.ticketNo)) return null;
         return records.find(function (r) { return r.webArrival && r.room === ticket.room && r.seqNo === ticket.ticketNo && r.eRxHash === ticket.verifyHash; }) || null;
@@ -6533,7 +6534,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           return {rows:[],canCancel:false,message: exact.state === 'incomplete'
             ? '請填寫整段示範檢核碼。' : exact.state === 'ambiguous'
             ? '這組檢核碼對到多張紀錄，請由櫃檯複查；未變更任何預約。'
-            : '找不到可核對的示範憑證，可能已取消或不在目前分頁。'};
+            : '找不到可核對的示範憑證，可能不在目前分頁。'};
         }
         if (!keyword) return {rows:[],canCancel:false,message:'請輸入示範檢核碼，或用虛構末四碼查閱。'};
         if (!/^\d{4}$/.test(keyword)) return {rows:[],canCancel:false,message:'請使用示範檢核碼或四位範例碼，不要輸入姓名或電話。'};
@@ -6556,6 +6557,13 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         return ticket ? Object.assign({}, ticket) : null;
       }
 
+      function findDemoCancellation(raw, activeLookup, items) {
+        if (activeLookup?.state !== 'missing') return null;
+        const key = String(raw||'').normalize('NFKC').trim().toUpperCase().replace(/^VERIFY\s*:\s*/,'');
+        if(!/^LJ-ENT-[0-9A-F]{6}$/.test(key))return null;
+        return items.get(key) || null;
+      }
+
       function renderLookupResults(keyword) {
         var box = document.getElementById('lookup-results-box');
         var q = (keyword || '').trim().toLowerCase();
@@ -6563,7 +6571,9 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         box.replaceChildren();
         var note = document.createElement('p');
         note.setAttribute('role','status');
-        note.textContent = matches.message;
+        const cancelledReceipt = findDemoCancellation(q,clinicReceiptQuery(q,state.records,state.cancelledNumbers),demoCancellationReceipts);
+        note.textContent = cancelledReceipt ? '已取消｜'+(cancelledReceipt.room===1?'一診':'二診')+' #'+cancelledReceipt.no+
+          ' 號｜原時段：'+cancelledReceipt.day+' '+cancelledReceipt.session+'。僅供核對；查詢不會建立或變更預約。' : matches.message;
         box.appendChild(note);
         if (!matches.rows.length) return;
         matches.rows.slice(0,4).forEach(function (rec) {
@@ -6624,9 +6634,16 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
       function cancelAppointmentById(recordId) {
         for (var i = 0; i < state.records.length; i++) {
           if (state.records[i].id === recordId) {
-            if (state.records[i].webArrival === 'arrived') return;
+            var target = state.records[i];
+            if (target.webArrival !== 'reserved') return;
+            const raw = document.getElementById('lookup-query-input').value;
+            const saved = sameTabReceipt(raw,target.id,state.records,state.cancelledNumbers,activeFormBookings);
+            if(!saved)return;
             var removed = state.records.splice(i, 1)[0];
             state.cancelledNumbers[removed.room].add(removed.seqNo);
+            demoCancellationReceipts.set(saved.verifyHash,Object.freeze({
+              room:saved.room,no:saved.ticketNo,day:saved.date,session:saved.session
+            }));
             if (state.lastTicket.room === removed.room && state.lastTicket.ticketNo === removed.seqNo) {
               document.getElementById('ticket-status-pill').textContent = '這張模擬號碼已取消';
               refreshPatientQueueReceipt(removed.room);
