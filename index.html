@@ -5775,6 +5775,16 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         rec.nurseReady = true;
         return true;
       }
+      function canWithdrawNurseHandoff(rec) {
+        return !!(rec && state.records.includes(rec) && rec.webArrival === 'arrived' && rec.nurseReady === true &&
+          !rec.demoVisit && !rec.demoRx && !rec.closedWithoutDemoRx && (rec.room === 1 || rec.room === 2) &&
+          !state.cancelledNumbers[rec.room].has(rec.seqNo));
+      }
+      function withdrawNurseHandoff(rec) {
+        if (!canWithdrawNurseHandoff(rec)) return false;
+        rec.nurseReady = false;
+        return true;
+      }
       var queueDeskLate = {};
       var queueRecalledNow = {};
       var queuePendingRecall = {};
@@ -7199,6 +7209,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               prepare.type = 'button';
               prepare.className = 'btn-secondary';
               prepare.style.minHeight = '44px';
+              prepare.id = 'demo-nurse-prepare-' + rec.id;
               prepare.textContent = '護理確認已準備';
               prepare.setAttribute('aria-label', '護理確認已準備：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
               prepare.addEventListener('click', function () {
@@ -7243,6 +7254,31 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               done.textContent = rec.demoRx ? demoPharmacyStatus(rec) + '｜' + rec.demoRx.id : rec.closedWithoutDemoRx ? '無處方結案，不進藥房流程' : rec.demoVisit === 'finished' ? '已結束看診，待醫師確認有無示範處方' :
                 rec.demoVisit === 'in-room' ? '醫師已接手' : '已交接給醫師，尚未看診';
               actions.appendChild(done);
+              if (canWithdrawNurseHandoff(rec)) {
+                var withdrawal = document.createElement('details');
+                var undoTitle = document.createElement('summary');
+                undoTitle.style.minHeight = '44px';
+                undoTitle.textContent = '護理：撤回行政交接';
+                withdrawal.appendChild(undoTitle);
+                var undoNote = document.createElement('p');
+                undoNote.textContent = '只退回護理準備，不取消報到，也不改叫號。醫師接手後不能撤回。';
+                withdrawal.appendChild(undoNote);
+                var undoNurse = document.createElement('button');
+                undoNurse.type = 'button';
+                undoNurse.className = 'btn-secondary';
+                undoNurse.style.minHeight = '44px';
+                undoNurse.textContent = '確認退回護理準備';
+                undoNurse.setAttribute('aria-label', undoNurse.textContent + '：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
+                undoNurse.addEventListener('click',function () {
+                  if (!withdrawal.open || !withdrawNurseHandoff(rec)) return;
+                  renderHisTable();
+                  var focus = document.getElementById('demo-nurse-prepare-' + rec.id) || document.getElementById('his-status-filter');
+                  if (focus) focus.focus();
+                  showToast('#' + rec.seqNo + ' 號已退回護理準備，報到及叫號維持原狀。');
+                });
+                withdrawal.appendChild(undoNurse);
+                actions.appendChild(withdrawal);
+              }
               var nextVisit = rec.demoVisit === 'in-room' ? 'finish' : doctorCanStartAppointment(rec) ? 'start' : '';
               if (nextVisit) {
                 var physician = document.createElement('button');
