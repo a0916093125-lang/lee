@@ -5775,6 +5775,26 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         rec.examSummary = '櫃檯已更正報到，原示範預約仍有效。';
         return true;
       }
+      function mayRecordWaitingDeparture(rec,records,cancelled,current,pending,active) {
+        return !!(rec && records.includes(rec) && (rec.room===1||rec.room===2) &&
+          cancelled?.[rec.room] instanceof Set && !cancelled[rec.room].has(rec.seqNo) &&
+          rec.webArrival==='arrived' && rec.status==='候診中' && !rec.demoVisit && !rec.demoRx && !rec.closedWithoutDemoRx &&
+          Number.isInteger(rec.seqNo) && Number.isInteger(current) && rec.seqNo>current &&
+          Array.isArray(pending) && !pending.includes(rec.seqNo) && active!==rec.seqNo);
+      }
+      function deskMayRecordWaitingDeparture(rec) {
+        if(!rec || (rec.room!==1&&rec.room!==2)) return false;
+        const room=rec.room, current=room===1?state.room1Current:state.room2Current;
+        return mayRecordWaitingDeparture(rec,state.records,state.cancelledNumbers,current,
+          queuePendingRecall[room]?.()||[],queueRecalledNow[room]?.()??null);
+      }
+      function deskRecordWaitingDeparture(rec,confirmedId) {
+        if (!deskMayRecordWaitingDeparture(rec) || confirmedId!==rec.id) return false;
+        rec.webArrival='left-before-visit';
+        rec.status='已報到・看診前離開';
+        rec.examSummary='櫃檯記錄示範離場；本次未看診。';
+        return true;
+      }
       function nursePrepareAppointment(rec) {
         if (!rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'arrived' || rec.nurseReady ||
             (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo)) return false;
@@ -6114,7 +6134,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         }
         document.getElementById('ticket-assigned-no').textContent = '#' + ticket.ticketNo + ' 號';
         document.getElementById('ticket-eta-summary').textContent =
-          visit && visit.webArrival ? (visit.webArrival === 'no-show' ? '櫃檯已將這張示範預約登記為未到診，不再叫號。' : visit.webArrival === 'reserved'
+          visit && visit.webArrival ? (visit.webArrival === 'left-before-visit' ? '櫃檯已記錄看診前離開；不再列入候診，原示範憑證仍可核對。' : visit.webArrival === 'no-show' ? '櫃檯已將這張示範預約登記為未到診，不再叫號。' : visit.webArrival === 'reserved'
             ? (clinicArrivalDateGate(visit,Date.now())==='future' ? '請在預約日期到櫃檯核對本張示範憑證。' : '抵達後由櫃檯核對這張憑證，才會進入候診。')
             : visit.demoVisit === 'in-room' ? '醫師已接手這張示範票。'
             : visit.demoRx ? demoPharmacyStatus(visit) + '。'
@@ -6601,6 +6621,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         var keyword = String(raw || '').normalize('NFKC').trim();
         var exact = clinicReceiptQuery(keyword,records,cancelled);
         if (exact?.state === 'match') {
+          if (exact.record.webArrival === 'left-before-visit') return {rows:[exact.record],canCancel:false,message:'這張示範憑證已記錄看診前離開，原資料僅供查閱。'};
           if (exact.record.webArrival === 'no-show') return {rows:[exact.record],canCancel:false,message:'這張示範憑證已登記未到診，可查看原憑證。'};
           var reserved = exact.record.webArrival === 'reserved';
           return {rows:[exact.record],canCancel:reserved,message:reserved
@@ -7198,7 +7219,32 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               heldNotice.textContent = '原預約保留；此示範診次已暫停新取號，請櫃檯確認後續。';
               actions.appendChild(heldNotice);
             }
-            if (rec.webArrival === 'no-show') {
+            if (deskMayRecordWaitingDeparture(rec)) {
+              const group=document.createElement('details'), label=document.createElement('summary'), note=document.createElement('p'), button=document.createElement('button');
+              label.textContent='櫃檯：記錄看診前離開';
+              label.style.minHeight='44px';
+              note.textContent='僅在病人確認離開後登記；原憑證保留，不會再次叫號、補位或傳送通知。';
+              button.type='button';
+              button.className='btn-secondary';
+              button.style.minHeight='44px';
+              button.textContent='確認這張示範票已離場';
+              button.setAttribute('aria-label',button.textContent+'：'+(rec.room===1?'一診':'二診')+' '+rec.seqNo+' 號');
+              button.addEventListener('click',function(){
+                if(!deskRecordWaitingDeparture(rec,rec.id)) return;
+                if(state.lastTicket?.verifyHash===rec.eRxHash) renderBookingReceipt(state.lastTicket);
+                renderLookupResults(document.getElementById('lookup-query-input').value);
+                syncQueueReadouts();
+                renderHisTable();
+                focusJourneyTarget(document.getElementById('demo-staff-ticket-'+rec.id)?.firstElementChild||document.getElementById('his-status-filter'));
+                showToast('已記錄看診前離開，沒有再發號。');
+              });
+              group.append(label,note,button);actions.appendChild(group);
+            }
+            if (rec.webArrival === 'left-before-visit') {
+              var leftNotice = document.createElement('span');
+              leftNotice.textContent='已報到後離開，原示範憑證僅供查閱。';
+              actions.appendChild(leftNotice);
+            } else if (rec.webArrival === 'no-show') {
               var closedNotice = document.createElement('span');
               closedNotice.textContent = '未到診紀錄保留，僅供查閱。';
               actions.appendChild(closedNotice);
@@ -7620,6 +7666,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if (mode !== 'existing' || !rawCode) return {action:'blocked'};
         const found = clinicReceiptQuery(rawCode,records,cancelled);
         if(found?.state==='match' && found.record.webArrival==='no-show')return {action:'blocked',reason:'no-show'};
+        if(found?.state==='match' && found.record.webArrival==='left-before-visit')return {action:'blocked',reason:'left-before-visit'};
         return found?.state === 'match' ? {action:'open-existing',record:found.record} :
           {action:'blocked',reason:found?.state || 'incomplete'};
       }
@@ -7647,7 +7694,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if(walkRoute.value!=='existing')return;
         const result=resolveWalkinRoute(walkRoute.value,walkChoice.value,state.records,state.cancelledNumbers);
         if(result.action!=='open-existing'){
-          walkStatus.textContent=result.reason==='no-show'?'原示範憑證已登記未到診；未重新報到或發號。':result.reason==='ambiguous'?'檢核碼對到多張示範票，請先核對；未發新號。':
+          walkStatus.textContent=result.reason==='left-before-visit'?'原示範票已登記離場；未重新報到或發號。':result.reason==='no-show'?'原示範憑證已登記未到診；未重新報到或發號。':result.reason==='ambiguous'?'檢核碼對到多張示範票，請先核對；未發新號。':
             walkChoice.value?'找不到有效示範憑證，未發新號。':'請先選病人出示的示範檢核碼。';
           walkStatus.focus();return;
         }
