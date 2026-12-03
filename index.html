@@ -5708,6 +5708,17 @@
         if (rec.seqNo < current && queueDeskLate[rec.room]) queueDeskLate[rec.room](rec.seqNo);
         return true;
       }
+      function deskCorrectEarlyCheckIn(rec) {
+        if (!rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'arrived' ||
+            rec.nurseReady || rec.demoVisit || rec.demoRx || rec.closedWithoutDemoRx ||
+            (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo)) return false;
+        var current = rec.room === 1 ? state.room1Current : state.room2Current;
+        if (rec.status !== '候診中' || !Number.isInteger(rec.seqNo) || rec.seqNo <= current) return false;
+        rec.webArrival = 'reserved';
+        rec.status = '已預約・待報到';
+        rec.examSummary = '櫃檯已更正報到，原示範預約仍有效。';
+        return true;
+      }
       function nursePrepareAppointment(rec) {
         if (!rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'arrived' || rec.nurseReady ||
             (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo)) return false;
@@ -7016,6 +7027,33 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                 showToast('護理已完成 #' + rec.seqNo + ' 號的示範行政交接，尚未看診。');
               });
               actions.appendChild(prepare);
+              if (rec.status === '候診中' && rec.seqNo > (rec.room === 1 ? state.room1Current : state.room2Current)
+                  && !rec.demoVisit && !rec.demoRx && !rec.closedWithoutDemoRx &&
+                  !state.cancelledNumbers[rec.room].has(rec.seqNo)) {
+                var correct = document.createElement('details');
+                var correctionLabel = document.createElement('summary');
+                correctionLabel.textContent = '櫃檯：更正誤報到';
+                correctionLabel.style.minHeight = '44px';
+                correct.appendChild(correctionLabel);
+                var correctionText = document.createElement('p');
+                correctionText.textContent = '只退回待報到，保留原時段及憑證。已叫號或護理接手後不能更正。';
+                correct.appendChild(correctionText);
+                var undoArrival = document.createElement('button');
+                undoArrival.type = 'button';
+                undoArrival.className = 'btn-secondary';
+                undoArrival.style.minHeight = '44px';
+                undoArrival.textContent = '確認退回待報到';
+                undoArrival.addEventListener('click', function () {
+                  if (!deskCorrectEarlyCheckIn(rec)) return;
+                  if (state.lastTicket.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
+                  syncQueueReadouts();
+                  renderLookupResults(document.getElementById('lookup-query-input').value);
+                  renderHisTable();
+                  showToast('已退回 #' + rec.seqNo + ' 號待報到，保留原示範預約。');
+                });
+                correct.appendChild(undoArrival);
+                actions.appendChild(correct);
+              }
             } else {
               var done = document.createElement('span');
               done.id = 'demo-nurse-ready-' + rec.id;
