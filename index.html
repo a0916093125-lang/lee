@@ -5697,19 +5697,27 @@
         return !visit || visit.webArrival === 'arrived';
       }
 const noShowSessions = [["早診 (08:30-12:00)｜一診 李承翰院長","12:00",1],["午診 (14:30-17:30)｜二診 李宥蓁主任","17:30",2],["晚診 (18:00-21:30)｜一診 李承翰院長","21:30",1],["晚診 (18:00-21:30)｜二診 李宥蓁主任","21:30",2]];
+function clinicSessionEndMs(day, slot, room) {
+  if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const date = Date.parse(day+'T00:00:00Z');
+  const def = noShowSessions.find(([value,end,section]) => slot === value && room === section);
+  if (!def || !Number.isFinite(date) || new Date(date).toISOString().slice(0,10)!==day) return null;
+  const end = Date.parse(day+'T'+def[1]+':00+08:00');
+  return Number.isFinite(end) ? end : null;
+}
+function clinicRescheduleWindow(day,slot,room,nowMs) {
+  const end = clinicSessionEndMs(day,slot,room);
+  if (end === null || !Number.isFinite(nowMs)) return 'unverified';
+  return nowMs >= end ? 'ended' : 'open';
+}
 function missedAppointmentEligibility(rec, nowMs, cancelled) {
   if (!rec || rec.webArrival !== 'reserved' || rec.demoVisit || rec.demoRx || rec.nurseReady ||
       !Number.isFinite(nowMs) || (rec.room !== 1 && rec.room !== 2) || !Number.isInteger(rec.seqNo) || rec.seqNo < 1 ||
       !(cancelled?.[rec.room] instanceof Set) || cancelled[rec.room].has(rec.seqNo)) return 'not-pending';
   const match = /^(\d{4}-\d{2}-\d{2}) (.+)$/.exec(rec.slotLabel || '');
   if (!match) return 'unknown-slot';
-  const date = Date.parse(match[1]+'T00:00:00Z');
-  if (!Number.isFinite(date) || new Date(date).toISOString().slice(0,10)!==match[1]) return 'unknown-slot';
-  const def = noShowSessions.find(([value,end,room]) => match[2] === value && rec.room === room);
-  if (!def) return 'unknown-slot';
-  const sessionEnds = Date.parse(match[1]+'T'+def[1]+':00+08:00');
-  if (nowMs < sessionEnds) return 'not-ended';
-  return 'ask-desk-confirm';
+  const window = clinicRescheduleWindow(match[1],match[2],rec.room,nowMs);
+  return window === 'unverified' ? 'unknown-slot' : window === 'open' ? 'not-ended' : 'ask-desk-confirm';
 }
 function recordDeskNoShow(rec, nowMs, records, cancelled) {
   if (!records.includes(rec) || missedAppointmentEligibility(rec,nowMs,cancelled)!=='ask-desk-confirm') return false;
@@ -6413,12 +6421,14 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if (!roomMark || !ticket.session.includes(roomMark) || !options.includes(ticket.session)) return '';
         return options.find(function (value) { return value !== ticket.session && value.includes(roomMark); }) || '';
       }
-      function changeDemoSession(ticket, to, options, bookingMap, records, cancelled, available) {
+      function changeDemoSession(ticket, to, options, bookingMap, records, cancelled, available, nowMs=Date.now()) {
         var rec = canNavigateDemoTicket(ticket, records, cancelled);
         if (!rec || rec.webArrival !== 'reserved' || !to || to !== alternateDemoSession(ticket, options)) return {status:'invalid'};
         var oldKey = demoBookingKey(ticket);
         var saved = bookingMap.get(oldKey);
         if (!saved || saved.id !== rec.id || rec.slotLabel !== ticket.date + ' ' + ticket.session) return {status:'invalid'};
+        var window = clinicRescheduleWindow(ticket.date,to,rec.room,nowMs);
+        if (window !== 'open') return {status:window};
         var next = Object.assign({}, saved.ticket, {session:to});
         var newKey = demoBookingKey(next);
         if (!available(to, rec.room, next.date) || existingFormBooking(bookingMap, records, newKey)) return {status:'unavailable'};
@@ -6435,10 +6445,19 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         var alternate = rec && rec.webArrival === 'reserved' ? alternateDemoSession(ticket,demoSessionOptions()) : '';
         var control = document.getElementById('demo-session-edit');
         control.hidden = !alternate;
-        document.getElementById('demo-session-preview').open = false;
+        var preview = document.getElementById('demo-session-preview');
+        var window = alternate ? clinicRescheduleWindow(ticket.date,alternate,rec.room,Date.now()) : 'unverified';
+        preview.open = false;
+        preview.hidden = window !== 'open';
+        document.getElementById('demo-session-confirm').disabled = window !== 'open';
         document.getElementById('demo-session-alternate').textContent =
-          alternate ? ticket.date + ' ' + alternate + '。同一天、同一診間，保留原示範號碼。' : '';
-        document.getElementById('demo-session-status').textContent = '';
+          window === 'open' ? ticket.date + ' ' + alternate + '。同一天、同一診間，保留原示範號碼。' : '';
+        document.getElementById('demo-session-status').textContent =
+          alternate && window !== 'open' ? clinicRescheduleWindowMessage(window) : '';
+      }
+      function clinicRescheduleWindowMessage(window) {
+        return window === 'ended' ? '可更換的同日示範時段已結束，原預約保留。' :
+          '無法確認可更換時段，原預約保留。';
       }
       document.getElementById('demo-session-confirm').addEventListener('click', function () {
         if (!document.getElementById('demo-session-preview').open) return;
@@ -6451,9 +6470,11 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           renderLookupResults(result.ticket.idLast4);
           renderHisTable();
         }
+        if (result && (result.status === 'ended' || result.status === 'unverified')) renderDemoSessionEdit(ticket);
         var status = document.getElementById('demo-session-status');
         status.textContent = result && result.status === 'changed' ? '已更換示範時段，檢核碼不變。' :
-          result && result.status === 'unavailable' ? '新時段已暫停或已有預約，原預約保留。' : '這張預約目前不能更換時段。';
+          result && result.status === 'unavailable' ? '新時段已暫停或已有預約，原預約保留。' :
+          result && (result.status === 'ended' || result.status === 'unverified') ? clinicRescheduleWindowMessage(result.status) : '這張預約目前不能更換時段。';
         status.focus();
       });
       function focusJourneyTarget(target) {
