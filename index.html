@@ -4782,6 +4782,7 @@
             <select id="his-status-filter" class="field-input" style="width:180px; min-height:42px;" aria-label="篩選看診狀態">
               <option value="all">全部狀態</option>
               <option value="held:review" hidden disabled>暫停診次：待報到的原預約</option>
+              <option value="session:review">收班核對：這個診次尚未完成的事項</option>
               <optgroup label="現在可處理的示範待辦">
                 <option value="task:desk">櫃檯：待核對報到</option>
                 <option value="task:nurse">護理：待準備</option>
@@ -4800,6 +4801,11 @@
           </div>
         </div>
 
+        <div id="demo-closeout-scope" hidden style="margin-bottom:12px;">
+          <label style="display:block;">示範診次日期 <input type="date" id="demo-closeout-date" class="field-input" style="max-width:100%;min-height:44px;"></label>
+          <label style="display:block;">示範診別與時段 <select id="demo-closeout-slot" class="field-input" style="max-width:100%;min-height:44px;"><option value="">請選診次</option></select></label>
+          <p id="demo-closeout-status" role="status"></p>
+        </div>
         <div class="table-scroll-wrap">
           <table class="clean-table" aria-label="診所雲端病歷與掛號資料庫">
             <thead>
@@ -7108,6 +7114,19 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         impact.textContent = selected ? ((active ? '此診次保留 ' : '如暫停此診次，會保留 ') + count +
           ' 張未報到的原預約。這不是取消或改期。') : '';
       }
+      function demoCloseoutStage(rec,day,slot,nowMs,cancelled) {
+        if (!rec?.webArrival || rec.slotLabel !== day+' '+slot || !Number.isInteger(rec.seqNo) || rec.seqNo<1 ||
+          !(cancelled?.[rec.room] instanceof Set) || cancelled[rec.room].has(rec.seqNo) ||
+          clinicRescheduleWindow(day,slot,rec.room,nowMs)!=='ended') return '';
+        if (rec.webArrival==='reserved') return '待報到核對';
+        if (rec.webArrival!=='arrived' || rec.closedWithoutDemoRx) return '';
+        if (!rec.demoVisit || rec.demoVisit==='in-room') return '就診流程未完成';
+        if (rec.demoVisit!=='finished') return '';
+        if (!rec.demoRx) return '待醫師結案';
+        if (rec.demoRx.stage==='pharmacy-held') return '待醫師再確認';
+        if (['physician-confirmed','pharmacist-verified'].includes(rec.demoRx.stage)) return '待藥房核對或領取';
+        return '';
+      }
       function renderHisTable() {
         var tbody = document.getElementById('his-records-tbody');
         if (!tbody) return;
@@ -7116,11 +7135,19 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         var receiptSearch = clinicReceiptQuery(q,state.records,state.cancelledNumbers);
         var filter = document.getElementById('his-status-filter'), st = filter.value;
         var role = st.startsWith('task:') ? st.slice(5) : null;
+        const closeout = st==='session:review';
+        const scope = document.getElementById('demo-closeout-scope'), slotSelect = document.getElementById('demo-closeout-slot');
+        scope.hidden = !closeout;
+        if (closeout && slotSelect.options.length===1) noShowSessions.forEach(([value])=>slotSelect.add(new Option(value,value)));
+        const reviewDay = document.getElementById('demo-closeout-date').value, reviewSlot=slotSelect.value;
+        const nowMs = Date.now(), reviewDef = noShowSessions.find(def=>reviewSlot===def[0]);
+        const reviewWindow = reviewDef && clinicRescheduleWindow(reviewDay,reviewSlot,reviewDef[2],nowMs);
+        const closeoutStatus = document.getElementById('demo-closeout-status');
         var restoreId = role && tbody.contains(document.activeElement)
           ? document.activeElement.closest('tr')?.id : '';
 
         var filtered = state.records.filter(function (r) {
-          var matchSt = role ? clinicNextRole(r, (r.room===1||r.room===2)&&state.cancelledNumbers[r.room].has(r.seqNo),
+          var matchSt = closeout ? !!demoCloseoutStage(r,reviewDay,reviewSlot,nowMs,state.cancelledNumbers) : role ? clinicNextRole(r, (r.room===1||r.room===2)&&state.cancelledNumbers[r.room].has(r.seqNo),
             role==='doctor'&&doctorCanStartAppointment(r))===role : st==='held:review' ?
             isDatedHoldReservation(r,state.heldSessionDate,demoHoldSlot,state.cancelledNumbers) : st === 'all' || r.status === st;
           var matchQ = receiptSearch ? receiptSearch.record===r : !q ||
@@ -7131,8 +7158,12 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           return matchSt && matchQ;
         });
 
+        closeoutStatus.textContent = !closeout ? '' :
+          !reviewDay || !reviewDef || reviewWindow==='unverified' ? '先選日期與診次。只核對當堂虛構工作，不會變更掛號或替任何人結案。' :
+          reviewWindow!=='ended' ? '此示範診次尚未結束；到時段結束後再核對。' :
+          '這個診次' + (q ? '符合目前搜尋的' : '') + '未完成事項：' + filtered.length + ' 張。這不是批次結案。';
         tbody.innerHTML = '';
-        if((role||receiptSearch||st==='held:review')&&!filtered.length){
+        if((!closeout && (role||receiptSearch||st==='held:review'))&&!filtered.length){
           var emptyRow = tbody.insertRow();
           var emptyCell = emptyRow.insertCell();
           emptyCell.colSpan = 7;
@@ -7150,7 +7181,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
             tr.id = 'demo-staff-ticket-' + rec.id;
             [ (rec.room === 1 ? '一診' : '二診') + ' #' + rec.seqNo, rec.patientName + '（末四碼 ' + rec.idLast4 + '）',
               rec.source + '｜' + rec.slotLabel, '未確認', rec.examSummary + ' 過敏：' + rec.allergy,
-              rec.status + (rec.nurseReady ? '｜護理交接完成' : '') + '｜' + rec.eRxHash + (rec.demoRx ? '｜' + demoPharmacyStatus(rec) : '')
+              rec.status + (closeout ? '｜收班核對：'+demoCloseoutStage(rec,reviewDay,reviewSlot,nowMs,state.cancelledNumbers) : '') + (rec.nurseReady ? '｜護理交接完成' : '') + '｜' + rec.eRxHash + (rec.demoRx ? '｜' + demoPharmacyStatus(rec) : '')
             ].forEach(function (text) {
               var cell = document.createElement('td');
               cell.textContent = text;
@@ -7577,6 +7608,8 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
 
       document.getElementById('his-search-input').addEventListener('input', renderHisTable);
       document.getElementById('his-status-filter').addEventListener('change', renderHisTable);
+      document.getElementById('demo-closeout-date').addEventListener('change', renderHisTable);
+      document.getElementById('demo-closeout-slot').addEventListener('change', renderHisTable);
 
       document.getElementById('btn-close-fhir-modal').addEventListener('click', function () {
         closeModalSafe(document.getElementById('fhir-detail-modal'));
