@@ -4458,10 +4458,10 @@
     <section class="app-view" id="view-ai-desk" aria-labelledby="ai-desk-h2">
       <div class="section-header">
         <div>
-          <span class="badge badge-teal">95% 耳鼻喉專科詞彙理解・急症紅旗自動分流</span>
-          <h2 class="section-title" id="ai-desk-h2">24 小時線上 AI 語音／文字雙模接線客服工作台</h2>
+          <span class="badge badge-teal">固定情境・行政接線展示</span>
+          <h2 class="section-title" id="ai-desk-h2">診所 AI 行政接線（模擬）</h2>
           <p class="section-desc">
-            針對耳鼻喉科尖峰滿線痛點設計：全天候即時回應看診燈號、健保收費、慢箋領藥並支援「對話內一鍵掛號」；遇突發性耳聾、呼吸困難或鎖喉急症自動啟動紅旗警示與真人護理師優先接手。
+            選一個預設情境，查看本分頁的示範叫號或前往同一份掛號表單。接線不會直接取號、判斷病情或通知醫護。
           </p>
         </div>
       </div>
@@ -4489,7 +4489,7 @@
 
           <div class="quick-prompts-bar" aria-label="常見病患來電情境一鍵測試">
             <button type="button" class="quick-chip" data-ai-prompt="現在一診跟二診看到幾號？要等多久？">現在看到幾號？</button>
-            <button type="button" class="quick-chip" data-ai-prompt="幫我預約明天晚診看鼻塞流鼻水跟內視鏡">對話直接掛號（鼻塞晚診）</button>
+            <button type="button" class="quick-chip" data-ai-prompt="幫我預約明天晚診看鼻塞流鼻水跟內視鏡">從接線前往掛號表單</button>
             <button type="button" class="quick-chip" data-ai-prompt="今天早上起床右耳突然聽不見而且一直耳鳴怎麼辦？">紅旗急症測試：單側突發聽不見</button>
             <button type="button" class="quick-chip" data-ai-prompt="剛剛吃晚餐喉嚨卡到魚刺還有一點呼吸困難喘不過氣">紅旗急症測試：魚刺＋呼吸困難</button>
             <button type="button" class="quick-chip" data-ai-prompt="請問看感冒或過敏的健保部分負擔跟掛號費總共多少錢？">查詢健保收費明細</button>
@@ -4502,36 +4502,28 @@
         <!-- Right Sidebar: Triage Guardrail Rules & Live Call Deflection Telemetry -->
         <aside style="display:flex; flex-direction:column; gap:18px;">
           <div class="card">
-            <span class="badge badge-danger">臨床安全護欄（Triage Escalation）</span>
-            <h3 style="margin:8px 0 10px; font-size:18px;">耳鼻喉科 4 大紅旗急症自動攔截機制</h3>
-            <p style="font-size:13px; color:var(--text-secondary); margin:0 0 12px;">
-              參照 2026 國際耳鼻喉科 AI 接線標準（Brilo AI / AlleyPin AI PRM 架構），AI 嚴守「行政分流不越權診斷」原則，偵測以下徵象立即升級真人醫護：
-            </p>
-            <ul style="margin:0; padding-left:18px; font-size:13px; color:var(--text-secondary); display:flex; flex-direction:column; gap:8px;">
-              <li><strong>呼吸道阻塞／急性會厭炎徵象：</strong>吞嚥鎖喉流口水、喘鳴音、呼吸困難 → 立即指示撥打 119 或赴急診，不排一般門診等候。</li>
-              <li><strong>72 小時內突發性耳聾：</strong>單側聽力驟降合併高頻耳鳴 → 標記當日優先聽力檢查號次並通報跟診護理師。</li>
-              <li><strong>中樞型危險眩暈警訊：</strong>劇烈暈眩合併口齒不清、單側手腳麻木無力或複視 → 立即警示腦血管急診評估。</li>
-              <li><strong>活動性大量鼻出血：</strong>前鼻翼加壓 15 分鐘仍血流不止或倒流嗆咳 → 啟動急診／現場優先止血通道。</li>
-            </ul>
+            <span class="badge badge-danger">示範範圍</span>
+            <h3 style="margin:8px 0 10px; font-size:18px;">接線不提供病情判斷</h3>
+            <p>預設安全情境只展示在哪裡停止一般掛號，不會安排就醫、加號或聯絡醫護。</p>
           </div>
 
           <div class="card">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <h3 style="margin:0; font-size:17px;">AI 總機即時營運分流儀表板</h3>
-              <span class="badge badge-success num-mono" id="ai-deflection-rate">自動承接率 82.4%</span>
+              <h3 style="margin:0; font-size:17px;">本分頁演練計數</h3>
+              <span class="badge badge-success num-mono" id="ai-deflection-rate">不代表真實使用量</span>
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;">
               <div class="metric-mini">
-                <strong class="num-mono" id="stat-ai-handled">142</strong>
-                <span>今日 AI 已處理諮詢</span>
+                <strong class="num-mono" id="stat-ai-handled">0</strong>
+                <span>已選的示範問題</span>
               </div>
               <div class="metric-mini">
-                <strong class="num-mono" id="stat-ai-booked">38</strong>
-                <span>對話直接完成掛號</span>
+                <strong class="num-mono" id="stat-ai-booked">0</strong>
+                <span>接線轉入掛號表單</span>
               </div>
               <div class="metric-mini">
-                <strong class="num-mono" id="stat-redflag-count" style="color:var(--semantic-danger);">2</strong>
-                <span>紅旗急症優先轉介</span>
+                <strong class="num-mono" id="stat-redflag-count" style="color:var(--semantic-danger);">0</strong>
+                <span>預設安全情境次數</span>
               </div>
               <div class="metric-mini">
                 <strong class="num-mono" id="stat-nurse-queue">0</strong>
@@ -5085,9 +5077,9 @@
         cancelledNumbers: {1:new Set(),2:new Set()},
         heldSessionDate: '',
         aiStats: {
-          handled: 142,
-          booked: 38,
-          redFlags: 2,
+          handled: 0,
+          booked: 0,
+          redFlags: 0,
           nurseQueue: 0
         },
         nurseEscalations: [],
@@ -5329,7 +5321,9 @@
       // 3. VIEW NAVIGATION & THEME SWITCHING
       // =========================================================================
       var demoReturnIntent = null;
+      var demoAiBookingHandoff = false;
       function switchView(viewId) {
+        demoAiBookingHandoff = false;
         if (demoReturnIntent && viewId !== 'view-booking') exitDemoReturnMode(true);
         state.activeView = viewId;
         var views = document.querySelectorAll('.app-view');
@@ -6435,7 +6429,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           demoReturnFrom: returnOrigin ? returnOrigin.id : '',
           formJourney: true,
           demoWrittenCheckin: document.getElementById('book-demo-written-checkin').checked,
-          source: returnOrigin ? '前次就診連結（示範）' : entryRoute.ai ? 'AI 推薦導流（示範）' : '官網智慧預約系統'
+          source: returnOrigin ? '前次就診連結（示範）' : demoAiBookingHandoff ? 'AI 接線轉入（示範）' : entryRoute.ai ? 'AI 推薦導流（示範）' : '官網智慧預約系統'
         });
         if (!res.ok) { showToast('一診示範晚診已暫停新取號，請選其他示範時段。'); return; }
         activeFormBookings.set(bookingKey, {id:res.recordId, ticket:Object.assign({}, state.lastTicket)});
@@ -6639,30 +6633,21 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if (opts.offerQuickBook) {
           var card = document.createElement('div');
           card.style.cssText = 'margin-top:8px; padding:12px 14px; border-radius:12px; background:var(--bg-surface); border:1px solid var(--brand-border); display:flex; flex-direction:column; gap:8px; max-width:360px;';
-          card.innerHTML = '<div style="font-size:13px; font-weight:700; color:var(--brand-primary);">對話內快速掛號確認卡</div>' +
-            '<div style="font-size:13px; color:var(--text-secondary);">項目：' + opts.offerQuickBook.reason + '<br>時段：' + opts.offerQuickBook.session + '</div>';
+          var heading = document.createElement('strong');
+          heading.textContent = '掛號表單才會取號';
+          card.appendChild(heading);
           var confirmBtn = document.createElement('button');
           confirmBtn.type = 'button';
           confirmBtn.className = 'btn-primary';
-          confirmBtn.style.cssText = 'min-height:40px; padding:8px 14px; font-size:13px;';
-          confirmBtn.textContent = '產生虛構號碼（非真實掛號）';
+          confirmBtn.style.minHeight = '44px';
+          confirmBtn.textContent = '前往掛號表單（尚未取號）';
           confirmBtn.addEventListener('click', function () {
-            var booked = createClinicAppointment({
-              patientName: 'AI 線上預約病患',
-              phone: '0912-888-168',
-              idLast4: String(Math.floor(1000 + Math.random() * 9000)),
-              date: document.getElementById('book-date').value,
-              session: opts.offerQuickBook.session,
-              reason: opts.offerQuickBook.reason,
-              checkinMode: '複診＋虛擬健保卡 QR 無接觸報到',
-              source: '24hr AI 語音文字接線生'
-            });
-            if (!booked.ok) { showToast('一診示範晚診已暫停新取號。'); return; }
+            switchView('view-booking');
+            demoAiBookingHandoff = true;
             state.aiStats.booked += 1;
             document.getElementById('stat-ai-booked').textContent = String(state.aiStats.booked);
-            confirmBtn.disabled = true;
-            confirmBtn.textContent = '已完成取號：' + (booked.room === 1 ? '一診' : '二診') + ' #' + booked.assignedNo + ' 號 ✓';
-            appendAiMessage('assistant', '【模擬取號｜非真實掛號】' + (booked.room === 1 ? '一診' : '二診') + ' #' + booked.assignedNo + ' 號。沒有聯絡任何院所。');
+            focusJourneyTarget(document.getElementById('booking-h2'));
+            showToast('請在掛號表單選科別和時段後確認。接線沒有保留名額或發號。');
           });
           card.appendChild(confirmBtn);
           row.appendChild(card);
