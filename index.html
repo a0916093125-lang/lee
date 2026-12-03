@@ -4461,9 +4461,10 @@
               <p id="demo-care-reminder-result" role="status" aria-live="polite"></p>
             </section>
             <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:14px;">
-              <button type="button" class="btn-secondary" style="flex:1; min-height:42px; font-size:14px;" id="btn-print-ticket">列印示範報到小卡</button>
-              <button type="button" class="btn-secondary" style="flex:1; min-height:42px; font-size:14px;" id="btn-copy-ticket">複製掛號資訊</button>
+              <button type="button" class="btn-secondary" style="flex:1; min-height:42px; font-size:14px;" id="btn-print-ticket" disabled>列印示範報到小卡</button>
+              <button type="button" class="btn-secondary" style="flex:1; min-height:42px; font-size:14px;" id="btn-copy-ticket" disabled>複製示範憑證摘要</button>
             </div>
+            <p id="demo-ticket-export-note" style="font-size:13px;">完成掛號後才可分享示範憑證。</p>
             <style>#demo-jump-to-staff[hidden]{display:none!important}</style>
             <button type="button" id="demo-jump-to-staff" class="btn-secondary" style="min-height:44px;margin-top:10px;" hidden>在工作區查看同一張示範票</button>
             <p style="font-size:13px;">請在同一個分頁繼續演練；重新整理會清除示範預約。</p>
@@ -5587,6 +5588,19 @@
       document.getElementById('calc-drug-tier').addEventListener('change', updateNhiCalculator);
       document.getElementById('calc-selfpay-item').addEventListener('change', updateNhiCalculator);
 
+      function demoTicketExport(t,records,cancelled) {
+        var r = canNavigateDemoTicket(t,records,cancelled);
+        if (!r || typeof r.status !== 'string' || !r.status || r.slotLabel !== t.date + ' ' + t.session) return null;
+        return {status:r.status,checkinCard:r.webArrival==='reserved'};
+      }
+      function renderDemoTicketExport(t) {
+        var access = demoTicketExport(t,state.records,state.cancelledNumbers);
+        document.getElementById('btn-print-ticket').disabled = access?.checkinCard !== true;
+        document.getElementById('btn-copy-ticket').disabled = !access;
+        document.getElementById('demo-ticket-export-note').textContent = access ?
+          (access.checkinCard ? '報到前可列印小卡。複製會包含目前狀態。' : '此憑證無需再報到，仍可複製含狀態的摘要。') :
+          '目前沒有可分享的示範憑證。取消紀錄請用原檢核碼查詢。';
+      }
       function demoPrintContent(kind) {
         if (kind === 'fee') return {
           title:'費用試算（示範）',
@@ -5596,8 +5610,7 @@
         };
         if (kind !== 'ticket') return null;
         var t = state.lastTicket;
-        var rec = canNavigateDemoTicket(t,state.records,state.cancelledNumbers);
-        if (!rec) return null;
+        if (!demoTicketExport(t,state.records,state.cancelledNumbers)?.checkinCard) return null;
         return {
           title:'報到小卡（示範）',
           rows:[['示範號碼',(t.room === 1 ? '一診' : '二診') + ' #' + t.ticketNo],
@@ -6093,6 +6106,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         document.getElementById('demo-return-start').hidden = !demoFollowupRecord(ticket);
         renderJourneyJump(ticket);
         renderDemoSessionEdit(ticket);
+        renderDemoTicketExport(ticket);
       }
 
 // Pure design prototype; not wired to the demo. Keys, slots, and cases are fictional.
@@ -6553,10 +6567,12 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
 
       document.getElementById('btn-copy-ticket').addEventListener('click', function () {
         var t = state.lastTicket;
-        if (state.cancelledNumbers[t.room].has(t.ticketNo)) { showToast('此模擬號碼已取消，不再複製。'); return; }
+        var access = demoTicketExport(t,state.records,state.cancelledNumbers);
+        if (!access) { showToast('目前沒有可複製的示範憑證。'); return; }
         var summary = '【模擬資料｜非真實掛號，不可做為憑證】' +
-          (t.room === 1 ? '一診' : '二診') + ' #' + t.ticketNo + ' 號｜時段：' + t.date + ' ' + t.session + '\nVERIFY: ' + t.verifyHash;
-        copyTextSafe(summary, '掛號憑證文字');
+          (t.room === 1 ? '一診' : '二診') + ' #' + t.ticketNo + ' 號｜時段：' + t.date + ' ' + t.session +
+          '\n示範狀態：' + access.status + '\nVERIFY: ' + t.verifyHash;
+        copyTextSafe(summary, '示範憑證摘要');
       });
 
       function patientLookupRows(raw, records, cancelled) {
@@ -6691,6 +6707,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               document.getElementById('demo-return-start').hidden = true;
               renderJourneyJump(state.lastTicket);
               renderDemoSessionEdit(state.lastTicket);
+              renderDemoTicketExport(state.lastTicket);
             }
             syncQueueReadouts();
             renderLookupResults(document.getElementById('lookup-query-input').value);
