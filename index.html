@@ -4832,12 +4832,11 @@
       <!-- Analytics Charts Grid -->
       <div class="split-grid">
         <div class="card">
-          <h3 style="margin:0 0 6px; font-size:18px;">新舊病患掛號管道歸因分析（SEO / AI / LINE / 現場）</h3>
-          <p style="font-size:13px; color:var(--text-muted); margin:0 0 14px;">
-            驗證極限 *EO 與 24hr AI 接線客服上線後，自然搜尋與夜間自助預約佔比表現：
-          </p>
-          <div class="chart-wrap">
-            <canvas id="chart-channel-mix"></canvas>
+          <h3 style="margin:0 0 6px; font-size:18px;">耳鼻喉科：兩種預約入口演練結果</h3>
+          <p>只計本分頁成功建立、未取消的虛構預約。這不是實際流量，也沒有傳送或保存統計。</p>
+          <div role="status">
+            <p id="demo-booking-flow-official">一般官網：未取消預約 0 筆，已核對報到 0 筆。</p>
+            <p id="demo-booking-flow-ai">AI 推薦連結：未取消預約 0 筆，已核對報到 0 筆。</p>
           </div>
         </div>
 
@@ -6680,6 +6679,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         });
         if (!res.ok) { showToast('一診示範晚診已暫停新取號，請選其他示範時段。'); return; }
         activeFormBookings.set(bookingKey, {id:res.recordId, ticket:Object.assign({}, state.lastTicket)});
+        renderDemoBookingEntrances();
         if (returnOrigin) { exitDemoReturnMode(false); focusJourneyTarget(document.getElementById('ticket-title-heading')); }
         showToast('掛號成功！配發' + (res.room === 1 ? '一診' : '二診') + ' #' + res.assignedNo + ' 號（本頁模擬，非真實掛號）');
       });
@@ -7225,7 +7225,29 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if (['physician-confirmed','pharmacist-verified'].includes(rec.demoRx.stage)) return '待藥房核對或領取';
         return '';
       }
+      function summarizeDemoBookingEntrances(bookings, records, cancelled) {
+        const counts = {official:[0,0], ai:[0,0]};
+        const ids = new Set();
+        for (const booking of bookings.values()) {
+          if (!booking || ids.has(booking.id)) continue;
+          const visit = canNavigateDemoTicket(booking.ticket,records,cancelled);
+          if (!visit || visit.id !== booking.id) continue;
+          const group = visit.source === '官網智慧預約系統' ? 'official' :
+            visit.source === 'AI 推薦導流（示範）' ? 'ai' : null;
+          if (!group || !['reserved','arrived','left-before-visit','no-show'].includes(visit.webArrival)) continue;
+          ids.add(visit.id);
+          counts[group][0]++;
+          if (visit.webArrival === 'arrived' || visit.webArrival === 'left-before-visit') counts[group][1]++;
+        }
+        return counts;
+      }
+      function renderDemoBookingEntrances() {
+        const counts = summarizeDemoBookingEntrances(activeFormBookings,state.records,state.cancelledNumbers);
+        document.getElementById('demo-booking-flow-official').textContent = '一般官網：未取消預約 '+counts.official[0]+' 筆，已核對報到 '+counts.official[1]+' 筆。';
+        document.getElementById('demo-booking-flow-ai').textContent = 'AI 推薦連結：未取消預約 '+counts.ai[0]+' 筆，已核對報到 '+counts.ai[1]+' 筆。';
+      }
       function renderHisTable() {
+        renderDemoBookingEntrances();
         var tbody = document.getElementById('his-records-tbody');
         if (!tbody) return;
         syncDemoHoldImpact();
@@ -7883,29 +7905,6 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
         var labelColor = isDark ? '#CBD5E1' : '#475569';
         var gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.07)';
-
-        var c1 = document.getElementById('chart-channel-mix');
-        if (c1) {
-          if (channelChart) channelChart.destroy();
-          channelChart = new window.Chart(c1, {
-            type: 'doughnut',
-            data: {
-              labels: ['Google 自然搜尋 (*EO 衛教與官網)', '24hr AI 語音／文字接線掛號', 'LINE 官方帳號連動預約', 'Google 商家地圖導流', '現場直接掛號'],
-              datasets: [{
-                data: [34, 22, 21, 13, 10],
-                backgroundColor: ['#0F766E', '#14B8A6', '#059669', '#D97706', '#64748B'],
-                borderWidth: 0
-              }]
-            },
-            options: {
-              responsive: true,
-              maintainAspectRatio: false,
-              plugins: {
-                legend: { position: 'right', labels: { color: labelColor, font: { size: 12 } } }
-              }
-            }
-          });
-        }
 
         var c2 = document.getElementById('chart-hourly-load');
         if (c2) {
