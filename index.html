@@ -5386,14 +5386,23 @@
       }
 
       function bookingRoute(hash, params) {
-        if (hash !== '#view-booking') return { open: false, ai: false };
-        var from = params.getAll('from');
-        return { open: true, ai: from.length === 1 && from[0] === 'ai' };
+        if (hash !== '#view-booking') return { open: false, ai: false, department: null };
+        var from = params.getAll('from'), departments = params.getAll('dept');
+        var ai = from.length === 1 && from[0] === 'ai';
+        var accepted = ai && departments.length === 1 && ['ent','dental'].includes(departments[0]) &&
+          Array.from(params.keys()).every(key=>key==='from'||key==='dept');
+        return { open: true, ai: ai, department: accepted ? departments[0] : null };
       }
       var entryRoute = bookingRoute(window.location.hash, new URLSearchParams(window.location.search));
       if (entryRoute.open) {
         switchView('view-booking');
-        document.getElementById('demo-ai-referral').hidden = !entryRoute.ai;
+        const notice = document.getElementById('demo-ai-referral');
+        notice.hidden = !entryRoute.ai;
+        if (entryRoute.department) {
+          document.getElementById('demo-book-dept').value = entryRoute.department;
+          const label=entryRoute.department==='dental'?'牙科':'耳鼻喉科';
+          notice.textContent='此示範連結先帶入「'+label+'」，可自行更換科別。請自行選日期與時段並確認；尚未保留名額或掛號。';
+        }
       }
 
       var navTabs = document.querySelectorAll('[data-view-target]');
