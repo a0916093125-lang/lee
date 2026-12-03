@@ -4472,10 +4472,10 @@
           <div class="card">
             <h3 style="margin:0 0 8px; font-size:18px;">查詢／取消已預約掛號</h3>
             <p style="font-size:13px; color:var(--text-muted); margin:0 0 12px;">
-              使用示範查詢碼 <code class="num-mono">2026</code> 查剛才的掛號，或輸入範例 <code class="num-mono">3318</code>、<code class="num-mono">7052</code>。請勿輸入真實個資。
+              填入上方憑證的完整檢核碼（只貼 VERIFY 那一行即可），才可查到並取消同一張尚未報到的示範掛號。虛構末四碼（如 <code class="num-mono">2026</code>）只供查閱，不能取消。請勿輸入真實個資。
             </p>
             <div style="display:flex; gap:8px; margin-bottom:14px;">
-              <input type="text" id="lookup-query-input" class="field-input num-mono" placeholder="示範查詢碼（例：2026）" aria-label="查詢掛號紀錄關鍵字">
+              <input type="text" id="lookup-query-input" class="field-input num-mono" placeholder="完整檢核碼或虛構末四碼" aria-label="完整檢核碼或虛構末四碼">
               <button type="button" class="btn-amber" id="btn-run-lookup">查詢紀錄</button>
             </div>
             <div id="lookup-results-box" style="display:flex; flex-direction:column; gap:10px;"></div>
@@ -6473,27 +6473,43 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         var t = state.lastTicket;
         if (state.cancelledNumbers[t.room].has(t.ticketNo)) { showToast('此模擬號碼已取消，不再複製。'); return; }
         var summary = '【模擬資料｜非真實掛號，不可做為憑證】' +
-          (t.room === 1 ? '一診' : '二診') + ' #' + t.ticketNo + ' 號｜時段：' + t.date + ' ' + t.session;
+          (t.room === 1 ? '一診' : '二診') + ' #' + t.ticketNo + ' 號｜時段：' + t.date + ' ' + t.session + '\nVERIFY: ' + t.verifyHash;
         copyTextSafe(summary, '掛號憑證文字');
       });
 
+      function patientLookupRows(raw, records, cancelled) {
+        var keyword = String(raw || '').normalize('NFKC').trim();
+        var exact = clinicReceiptQuery(keyword,records,cancelled);
+        if (exact?.state === 'match') {
+          var reserved = exact.record.webArrival === 'reserved';
+          return {rows:[exact.record],canCancel:reserved,message:reserved
+            ? '已核對同一張憑證。尚未報到，可以取消。'
+            : '已核對同一張憑證。已報到，不能在這裡取消。'};
+        }
+        if (exact) {
+          return {rows:[],canCancel:false,message: exact.state === 'incomplete'
+            ? '請填寫整段示範檢核碼。' : exact.state === 'ambiguous'
+            ? '這組檢核碼對到多張紀錄，請由櫃檯複查；未變更任何預約。'
+            : '找不到可核對的示範憑證，可能已取消或不在目前分頁。'};
+        }
+        if (!keyword) return {rows:[],canCancel:false,message:'請輸入示範檢核碼，或用虛構末四碼查閱。'};
+        if (!/^\d{4}$/.test(keyword)) return {rows:[],canCancel:false,message:'請使用示範檢核碼或四位範例碼，不要輸入姓名或電話。'};
+        var rows = records.filter(function (r) {return r.idLast4 === keyword;});
+        return {rows:rows,canCancel:false,message:rows.length
+          ? '末四碼查詢只供查閱。若要取消，請用該張憑證的完整檢核碼。'
+          : '找不到這組示範末四碼。'};
+      }
       function renderLookupResults(keyword) {
         var box = document.getElementById('lookup-results-box');
         var q = (keyword || '').trim().toLowerCase();
-        var matches = state.records.filter(function (r) {
-          if (!q) return r.status === '候診中' || r.status === '慢箋追蹤';
-          return r.idLast4.toLowerCase().indexOf(q) !== -1 ||
-                 r.phone.toLowerCase().indexOf(q) !== -1 ||
-                 r.patientName.toLowerCase().indexOf(q) !== -1;
-        });
-
-        if (matches.length === 0) {
-          box.innerHTML = '<div style="padding:12px; border-radius:10px; background:var(--bg-subtle); font-size:13px; color:var(--text-muted);">查無相符之預約掛號紀錄，可試試輸入示範末四碼 3318 或 7052。</div>';
-          return;
-        }
-
-        box.innerHTML = '';
-        matches.slice(0, 4).forEach(function (rec) {
+        var matches = patientLookupRows(q,state.records,state.cancelledNumbers);
+        box.replaceChildren();
+        var note = document.createElement('p');
+        note.setAttribute('role','status');
+        note.textContent = matches.message;
+        box.appendChild(note);
+        if (!matches.rows.length) return;
+        matches.rows.slice(0,4).forEach(function (rec) {
           var row = document.createElement('div');
           row.style.cssText = 'padding:12px 14px; border-radius:10px; border:1px solid var(--border-subtle); background:var(--bg-canvas); display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;';
           var left = document.createElement('div');
@@ -6505,13 +6521,19 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           left.appendChild(lookupStatus);
           row.appendChild(left);
 
-          if (rec.webArrival === 'reserved' || (!rec.webArrival && (rec.status === '候診中' || rec.status === '慢箋追蹤'))) {
+          if (matches.canCancel && rec.webArrival === 'reserved') {
             var cancelBtn = document.createElement('button');
             cancelBtn.type = 'button';
             cancelBtn.className = 'btn-secondary';
             cancelBtn.style.cssText = 'min-height:36px; padding:6px 12px; font-size:12px; color:var(--semantic-danger); border-color:var(--semantic-danger);';
             cancelBtn.textContent = '取消預約釋出名額';
             cancelBtn.addEventListener('click', function () {
+              var current = patientLookupRows(document.getElementById('lookup-query-input').value,state.records,state.cancelledNumbers);
+              if (!current.canCancel || current.rows[0]?.id !== rec.id) {
+                renderLookupResults(document.getElementById('lookup-query-input').value);
+                showToast('未取消。請先用原憑證的完整檢核碼核對。');
+                return;
+              }
               cancelAppointmentById(rec.id);
             });
             row.appendChild(cancelBtn);
