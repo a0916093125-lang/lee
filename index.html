@@ -4977,6 +4977,20 @@
       <button type="button" class="icon-btn" id="btn-close-walkin-modal">關閉 ✕</button>
     </div>
     <form id="walkin-form" style="padding:20px 24px;">
+      <label class="field-label" for="walkin-route">先確認病人有沒有線上示範預約</label>
+      <select id="walkin-route" class="field-input">
+        <option value="">請選擇</option>
+        <option value="existing">出示線上示範憑證</option>
+        <option value="unsure">還不確定是否掛號</option>
+        <option value="new">確認沒有預約，辦理現場掛號</option>
+      </select>
+      <p id="walkin-route-status" role="status" tabindex="-1"></p>
+      <div id="walkin-existing-panel" hidden>
+        <label class="field-label" for="walkin-existing-code">病人出示的示範檢核碼</label>
+        <select id="walkin-existing-code" class="field-input"></select>
+        <button type="button" class="btn-secondary" id="walkin-find-existing" style="min-height:44px;">開啟原掛號</button>
+      </div>
+      <fieldset id="walkin-new-fields" hidden disabled style="border:0;padding:0;margin:0;min-width:0;">
       <div class="form-grid" style="margin-bottom:18px;">
         <div class="field-group">
           <label class="field-label" for="walkin-name">病患姓名</label>
@@ -5005,6 +5019,7 @@
         </div>
       </div>
       <button type="submit" class="btn-primary" style="width:100%;">新增虛構櫃檯案例</button>
+      </fieldset>
     </form>
   </dialog>
 
@@ -7217,8 +7232,50 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         closeModalSafe(document.getElementById('fhir-detail-modal'));
       });
 
+      function resolveWalkinRoute(mode, rawCode, records, cancelled) {
+        if (mode === 'new') return {action:'allow-new'};
+        if (mode !== 'existing' || !rawCode) return {action:'blocked'};
+        const found = clinicReceiptQuery(rawCode,records,cancelled);
+        return found?.state === 'match' ? {action:'open-existing',record:found.record} :
+          {action:'blocked',reason:found?.state || 'incomplete'};
+      }
+      const walkRoute = document.getElementById('walkin-route');
+      const walkChoice = document.getElementById('walkin-existing-code');
+      const walkStatus = document.getElementById('walkin-route-status');
+      function syncWalkinRoute() {
+        const mode=walkRoute.value;
+        document.getElementById('walkin-existing-panel').hidden=mode!=='existing';
+        const fresh=document.getElementById('walkin-new-fields');
+        fresh.hidden=fresh.disabled=mode!=='new';
+        walkStatus.textContent=mode==='unsure'?'先向病人核對示範憑證，未建立新掛號。':mode==='existing'?'只查原掛號，不會發新號。':'';
+      }
+      walkRoute.addEventListener('change',syncWalkinRoute);
       document.getElementById('btn-open-walkin-modal').addEventListener('click', function () {
+        document.getElementById('walkin-form').reset();
+        walkRoute.value='';
+        walkChoice.replaceChildren(new Option('請選示範檢核碼',''),new Option('未登記的示範憑證','LJ-ENT-NOTFOUND'));
+        const codes=new Set(state.records.filter(r=>r.webArrival&&/^LJ-ENT-[0-9A-F]{6}$/.test(r.eRxHash)).map(r=>r.eRxHash));
+        for(const code of codes)walkChoice.add(new Option(code,code));
+        syncWalkinRoute();
         openModalSafe(document.getElementById('walkin-add-modal'));
+      });
+      document.getElementById('walkin-find-existing').addEventListener('click', function () {
+        if(walkRoute.value!=='existing')return;
+        const result=resolveWalkinRoute(walkRoute.value,walkChoice.value,state.records,state.cancelledNumbers);
+        if(result.action!=='open-existing'){
+          walkStatus.textContent=result.reason==='ambiguous'?'檢核碼對到多張示範票，請先核對；未發新號。':
+            walkChoice.value?'找不到有效示範憑證，未發新號。':'請先選病人出示的示範檢核碼。';
+          walkStatus.focus();return;
+        }
+        closeModalSafe(document.getElementById('walkin-add-modal'));
+        document.getElementById('his-search-input').value=result.record.eRxHash;
+        document.getElementById('his-status-filter').value='all';
+        renderHisTable();
+        requestAnimationFrame(function(){
+          const row=document.getElementById('demo-staff-ticket-'+result.record.id);
+          focusJourneyTarget(row?.firstElementChild);
+        });
+        showToast('已開啟原示範掛號；未新增掛號，也未自動報到。');
       });
 
       document.getElementById('btn-close-walkin-modal').addEventListener('click', function () {
@@ -7227,6 +7284,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
 
       document.getElementById('walkin-form').addEventListener('submit', function (e) {
         e.preventDefault();
+        if (resolveWalkinRoute(walkRoute.value, '', state.records,state.cancelledNumbers).action !== 'allow-new') return;
         var wName = document.getElementById('walkin-name').value.trim();
         var wLast4 = document.getElementById('walkin-last4').value.trim();
         var wRoom = document.getElementById('walkin-room').value;
