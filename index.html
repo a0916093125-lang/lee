@@ -4144,10 +4144,10 @@
               <div class="field-group">
                 <label class="field-label" for="book-session">門診時段與診間</label>
                 <select id="book-session" name="session" class="field-input" required>
-                  <option value="早診 (08:30-12:00)｜一診 李承翰院長">早診 (08:30–12:00)｜一診 李承翰院長</option>
-                  <option value="午診 (14:30-17:30)｜二診 李宥蓁主任">午診 (14:30–17:30)｜二診 李宥蓁主任</option>
-                  <option value="晚診 (18:00-21:30)｜一診 李承翰院長" selected>晚診 (18:00–21:30)｜一診 李承翰院長</option>
-                  <option value="晚診 (18:00-21:30)｜二診 李宥蓁主任">晚診 (18:00–21:30)｜二診 李宥蓁主任（睡眠／小兒）</option>
+                  <option value="早診 (08:30-12:00)｜一診 李承翰院長" data-room="1">早診 (08:30–12:00)｜一診 李承翰院長</option>
+                  <option value="午診 (14:30-17:30)｜二診 李宥蓁主任" data-room="2">午診 (14:30–17:30)｜二診 李宥蓁主任</option>
+                  <option value="晚診 (18:00-21:30)｜一診 李承翰院長" data-room="1" data-demo-default="true" selected>晚診 (18:00–21:30)｜一診 李承翰院長</option>
+                  <option value="晚診 (18:00-21:30)｜二診 李宥蓁主任" data-room="2" data-demo-default="true">晚診 (18:00–21:30)｜二診 李宥蓁主任（睡眠／小兒）</option>
                 </select>
               </div>
             </div>
@@ -5471,7 +5471,7 @@
 
       function selectBookingReason(reasonText) {
         var cards = document.querySelectorAll('#booking-reason-cards .choice-card');
-        var matchedRoom = '1';
+        var matchedRoom = '';
         for (var i = 0; i < cards.length; i++) {
           var isMatch = cards[i].getAttribute('data-reason') === reasonText;
           cards[i].classList.toggle('selected', isMatch);
@@ -5479,8 +5479,12 @@
         }
         document.getElementById('book-reason-input').value = reasonText;
         var sessionSel = document.getElementById('book-session');
-        if (matchedRoom === '2') {
-          sessionSel.selectedIndex = 3;
+        const activeRoom = sessionSel.selectedOptions[0]?.dataset.room;
+        if ((matchedRoom === '1' || matchedRoom === '2') && activeRoom !== matchedRoom) {
+          const options = Array.from(sessionSel.options);
+          const available = options.filter(option => !option.disabled && option.dataset.room === matchedRoom);
+          const preferred = available.find(option => option.dataset.demoDefault === 'true') || available[0];
+          if (preferred) sessionSel.value = preferred.value;
         }
         updateDemoHeldBookingChoice();
       }
