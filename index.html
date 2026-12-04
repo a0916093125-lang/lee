@@ -4194,34 +4194,18 @@
         <div id="demo-ent-booking-output" style="display:flex; flex-direction:column; gap:20px;">
           <div class="card" id="latest-booking-ticket-card" style="border-top:4px solid var(--semantic-success);">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
-              <span class="badge badge-success" id="ticket-status-pill">預約憑證待命／示範預覽</span>
-              <span class="num-mono" style="font-size:12px; color:var(--text-muted);" id="ticket-verify-hash">VERIFY: LJ-ENT-9042A1</span>
+              <span class="badge badge-success" id="ticket-status-pill">尚未掛號</span>
+              <span class="num-mono" style="font-size:12px; color:var(--text-muted);" id="ticket-verify-hash" hidden></span>
             </div>
-            <h3 style="margin:0 0 8px; font-size:20px;" id="ticket-title-heading">完成左側掛號後，此處即刻顯示數位報到憑證</h3>
+            <h3 style="margin:0 0 8px; font-size:20px;" id="ticket-title-heading">完成示範掛號後才會顯示憑證</h3>
             <p style="font-size:14px; color:var(--text-secondary); margin:0 0 14px;" id="ticket-detail-lines">
               本頁只示範掛號憑證，不連接診所排程，不會建立真實預約。
             </p>
             <p id="demo-last-reschedule" hidden></p>
-            <div style="display:grid; grid-template-columns:110px 1fr; gap:14px; align-items:center; padding:14px; border-radius:12px; background:var(--bg-subtle);">
-              <!-- Dynamic SVG QR representation -->
-              <div id="ticket-qr-box" style="width:104px; height:104px; background:#FFFFFF; border-radius:8px; padding:8px; display:flex; align-items:center; justify-content:center; border:1px solid var(--border-subtle);" aria-label="虛擬健保卡與掛號報到二維條碼示意">
-                <svg viewBox="0 0 64 64" width="88" height="88" fill="#0F172A">
-                  <rect x="4" y="4" width="18" height="18" rx="2"/><rect x="8" y="8" width="10" height="10" fill="#FFF"/><rect x="10" y="10" width="6" height="6"/>
-                  <rect x="42" y="4" width="18" height="18" rx="2"/><rect x="46" y="8" width="10" height="10" fill="#FFF"/><rect x="48" y="10" width="6" height="6"/>
-                  <rect x="4" y="42" width="18" height="18" rx="2"/><rect x="8" y="46" width="10" height="10" fill="#FFF"/><rect x="10" y="48" width="6" height="6"/>
-                  <rect x="26" y="8" width="4" height="8"/><rect x="34" y="4" width="4" height="12"/><rect x="26" y="24" width="12" height="4"/>
-                  <rect x="8" y="28" width="12" height="4"/><rect x="26" y="34" width="6" height="10"/><rect x="36" y="30" width="10" height="6"/>
-                  <rect x="48" y="28" width="12" height="4"/><rect x="38" y="42" width="8" height="8"/><rect x="50" y="40" width="10" height="6"/>
-                  <rect x="28" y="52" width="14" height="8"/><rect x="48" y="50" width="12" height="10"/>
-                </svg>
-              </div>
-              <div>
-                <div style="font-size:12px; color:var(--text-muted);">配發門診掛號序號</div>
-                <div class="num-mono" style="font-size:34px; font-weight:800; color:var(--brand-primary); line-height:1.1;" id="ticket-assigned-no">#37 號</div>
-                <div style="font-size:13px; color:var(--text-secondary); margin-top:4px;" id="ticket-eta-summary" aria-live="polite" aria-atomic="true">
-                  建議抵達時段：20:15–20:30（過號將依現場看兩位補一位規則安排）
-                </div>
-              </div>
+            <div id="demo-issued-ticket-details" hidden style="padding:14px; border-radius:12px; background:var(--bg-subtle);">
+              <div style="font-size:12px; color:var(--text-muted);">示範掛號號碼</div>
+              <div class="num-mono" style="font-size:34px; font-weight:800; color:var(--brand-primary); line-height:1.1;" id="ticket-assigned-no"></div>
+              <div style="font-size:13px; color:var(--text-secondary); margin-top:4px;" id="ticket-eta-summary" aria-live="polite" aria-atomic="true"></div>
             </div>
             <style>#demo-session-edit[hidden]{display:none!important}</style>
             <div id="demo-session-edit" hidden style="margin-top:12px;">
@@ -4902,18 +4886,7 @@
           nurseQueue: 0
         },
         nurseEscalations: [],
-        lastTicket: {
-          ticketNo: 36,
-          room: 1,
-          patientName: '林雅筑（示範預覽）',
-          phone: '0918-***-318',
-          idLast4: '3318',
-          date: '',
-          session: '晚診 (18:00-21:30)｜一診 李承翰院長',
-          reason: '鼻塞／過敏性鼻炎與內視鏡評估',
-          checkinMode: '複診＋虛擬健保卡 QR 無接觸報到',
-          verifyHash: 'LJ-ENT-9042A1'
-        },
+        lastTicket: null,
         records: [
           {
             id: 'ENC-20261127-01',
@@ -5443,7 +5416,6 @@
         var todayIso = yyyy + '-' + mm + '-' + dd;
         dateInput.min = todayIso;
         dateInput.value = todayIso;
-        state.lastTicket.date = todayIso;
         enforceSundayGuardrail(dateInput);
       }
 
@@ -5936,7 +5908,11 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         var visit = canNavigateDemoTicket(ticket,state.records,state.cancelledNumbers);
         document.getElementById('ticket-status-pill').textContent = isCancelled
           ? '這張模擬號碼已取消' : visit ? visit.status + '・僅示範' : '無法核對這張示範憑證';
-        document.getElementById('ticket-verify-hash').textContent = 'VERIFY: ' + ticket.verifyHash;
+        const showIssued = isCancelled || !!visit;
+        const verify = document.getElementById('ticket-verify-hash');
+        verify.hidden = !showIssued;
+        verify.textContent = showIssued ? 'VERIFY: ' + ticket.verifyHash : '';
+        document.getElementById('demo-issued-ticket-details').hidden = !showIssued;
         document.getElementById('ticket-title-heading').textContent = isCancelled ? '示範預約已取消' :
           visit ? ticket.patientName + ' 您好，已完成 ' + (room === 1 ? '一診' : '二診') + ' 預約掛號' : '無法核對示範憑證';
         const parentVisit = visit && visit.demoReturnFrom && state.records.find(r => r.id === visit.demoReturnFrom);
@@ -6592,7 +6568,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
             demoCancellationReceipts.set(saved.verifyHash,Object.freeze({
               room:saved.room,no:saved.ticketNo,day:saved.date,session:saved.session
             }));
-            if (state.lastTicket.room === removed.room && state.lastTicket.ticketNo === removed.seqNo) {
+            if (state.lastTicket?.room === removed.room && state.lastTicket.ticketNo === removed.seqNo) {
               document.getElementById('ticket-status-pill').textContent = '這張模擬號碼已取消';
               refreshPatientQueueReceipt(removed.room);
               renderCareReminder(state.lastTicket);
@@ -7135,7 +7111,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               desk.setAttribute('aria-label', '確認已到診：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
               desk.addEventListener('click', function () {
                 if (!deskCheckIn(rec)) return;
-                if (state.lastTicket.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
+                if (state.lastTicket?.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
                 syncQueueReadouts();
                 renderLookupResults(document.getElementById('lookup-query-input').value);
                 renderHisTable();
@@ -7193,7 +7169,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                 undoArrival.textContent = '確認退回待報到';
                 undoArrival.addEventListener('click', function () {
                   if (!deskCorrectEarlyCheckIn(rec)) return;
-                  if (state.lastTicket.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
+                  if (state.lastTicket?.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
                   syncQueueReadouts();
                   renderLookupResults(document.getElementById('lookup-query-input').value);
                   renderHisTable();
@@ -7244,7 +7220,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                 physician.setAttribute('aria-label', physician.textContent + '：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
                 physician.addEventListener('click', function () {
                   if (!doctorStepAppointment(rec,nextVisit)) return;
-                  if (state.lastTicket.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
+                  if (state.lastTicket?.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
                   renderLookupResults(document.getElementById('lookup-query-input').value);
                   renderHisTable();
                   var result = document.getElementById('demo-nurse-ready-' + rec.id);
@@ -7286,7 +7262,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                 approve.setAttribute('aria-label', approve.textContent + '：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
                 approve.addEventListener('click', function () {
                   if (!doctorConfirmDemoRx(rec, true)) return;
-                  if (state.lastTicket.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
+                  if (state.lastTicket?.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
                   renderLookupResults(document.getElementById('lookup-query-input').value);
                   renderHisTable();
                   var result = document.getElementById('demo-nurse-ready-' + rec.id);
@@ -7338,7 +7314,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                     }
                     return;
                   }
-                  if (state.lastTicket.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
+                  if (state.lastTicket?.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
                   renderLookupResults(document.getElementById('lookup-query-input').value);
                   renderHisTable();
                   var result = document.getElementById('demo-nurse-ready-' + rec.id);
@@ -7376,7 +7352,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                 exceptionBtn.setAttribute('aria-label',exceptionBtn.textContent + '：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
                 exceptionBtn.addEventListener('click',function () {
                   if (!pharmacyStepDemoRx(rec,exceptionId,exceptionStage,held ? 'reconfirm' : 'hold',holdSelection ? holdSelection.value : '')) return;
-                  if (state.lastTicket.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
+                  if (state.lastTicket?.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
                   renderLookupResults(document.getElementById('lookup-query-input').value);
                   renderHisTable();
                   var status = document.getElementById('demo-nurse-ready-' + rec.id);
@@ -7398,7 +7374,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                   commit.textContent = '確認撤回示範文件：' + location;
                   commit.addEventListener('click', function () {
                     if (!withdrawal.open || !pharmacyStepDemoRx(rec, exceptionId, 'pharmacy-held', 'withdraw', '', null, true)) return;
-                    if (state.lastTicket.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
+                    if (state.lastTicket?.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
                     renderLookupResults(document.getElementById('lookup-query-input').value);
                     renderHisTable();
                     if (document.getElementById('demo-nurse-ready-' + rec.id)) document.getElementById('demo-nurse-ready-' + rec.id).focus();
@@ -7424,7 +7400,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                   seen.setAttribute('aria-label',seen.textContent + '：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
                   seen.addEventListener('click',function () {
                     if (!updateDemoFollowup(rec,'seen',rec.id)) return;
-                    if (state.lastTicket.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderDemoFollowup(state.lastTicket);
+                    if (state.lastTicket?.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderDemoFollowup(state.lastTicket);
                     renderHisTable();
                     var next = document.getElementById('demo-followup-staff-' + rec.id);
                     if (next) next.focus();
@@ -7439,7 +7415,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                   ack.setAttribute('aria-label',ack.textContent + '：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
                   ack.addEventListener('click',function () {
                     if (!updateDemoFollowup(rec,'acknowledge',rec.id)) return;
-                    if (state.lastTicket && state.lastTicket.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderDemoFollowup(state.lastTicket);
+                    if (state.lastTicket && state.lastTicket?.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderDemoFollowup(state.lastTicket);
                     renderHisTable();
                     var target = document.getElementById('demo-followup-staff-' + rec.id);
                     if (target) target.focus();
@@ -7475,7 +7451,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                   close.setAttribute('aria-label',close.textContent + '：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
                   close.addEventListener('click',function () {
                     if (!updateDemoFollowup(rec,'close',rec.id)) return;
-                    if (state.lastTicket && state.lastTicket.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderDemoFollowup(state.lastTicket);
+                    if (state.lastTicket && state.lastTicket?.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderDemoFollowup(state.lastTicket);
                     const wasFiltered = document.getElementById('his-status-filter').value === 'task:followup';
                     renderHisTable();
                     const target = document.getElementById('demo-followup-staff-' + rec.id) || document.getElementById('his-status-filter');
