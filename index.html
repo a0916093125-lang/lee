@@ -1818,7 +1818,7 @@
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
           <button type="button" class="btn-secondary" id="btn-export-fhir-json">匯出 HL7 FHIR R4 JSON</button>
           <button type="button" class="btn-secondary" id="btn-export-his-csv">匯出門診清冊 CSV</button>
-          <button type="button" class="btn-primary" id="btn-open-walkin-modal">+ 新增現場插卡掛號</button>
+          <button type="button" class="btn-primary" id="btn-open-walkin-modal">+ 櫃檯現場掛號（示範）</button>
         </div>
       </div>
 
@@ -2056,7 +2056,7 @@
   <!-- Walk-In Registration Modal for HIS Console -->
   <dialog class="app-modal" id="walkin-add-modal" aria-labelledby="walkin-modal-title">
     <div style="padding:20px 24px; border-bottom:1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center;">
-      <h3 style="margin:0; font-size:18px;" id="walkin-modal-title">櫃檯新增現場插卡／虛擬健保卡掛號</h3>
+      <h3 style="margin:0; font-size:18px;" id="walkin-modal-title">櫃檯現場掛號（示範）</h3>
       <button type="button" class="icon-btn" id="btn-close-walkin-modal">關閉 ✕</button>
     </div>
     <form id="walkin-form" style="padding:20px 24px;">
@@ -2076,11 +2076,11 @@
       <fieldset id="walkin-new-fields" hidden disabled style="border:0;padding:0;margin:0;min-width:0;">
       <div class="form-grid" style="margin-bottom:18px;">
         <div class="field-group">
-          <label class="field-label" for="walkin-name">病患姓名</label>
+          <label class="field-label" for="walkin-name">虛構個案</label>
           <input type="text" id="walkin-name" class="field-input" required value="櫃檯展示個案" readonly autocomplete="off">
         </div>
         <div class="field-group">
-          <label class="field-label" for="walkin-last4">身分證末四碼</label>
+          <label class="field-label" for="walkin-last4">示範末四碼</label>
           <input type="text" id="walkin-last4" class="field-input num-mono" maxlength="4" required value="2026" readonly autocomplete="off">
         </div>
         <div class="field-group">
@@ -2090,16 +2090,7 @@
             <option value="2">耳鼻喉二診（李宥蓁主任）</option>
           </select>
         </div>
-        <div class="field-group">
-          <label class="field-label" for="walkin-icd">初步主訴與 ICD-10 分類</label>
-          <select id="walkin-icd" class="field-input">
-            <option value="J30.9 過敏性鼻炎與鼻塞評估">J30.9 過敏性鼻炎與鼻塞評估</option>
-            <option value="H66.90 急性中耳炎／耳痛數位耳鏡">H66.90 急性中耳炎／耳痛數位耳鏡</option>
-            <option value="H81.1 姿勢性眩暈與耳石復位評估">H81.1 姿勢性眩暈與耳石復位評估</option>
-            <option value="T18.128A 咽喉疑似魚刺異物內視鏡">T18.128A 咽喉疑似魚刺異物內視鏡</option>
-            <option value="G47.33 打鼾與居家睡眠呼吸檢測評估">G47.33 打鼾與居家睡眠呼吸檢測評估</option>
-          </select>
-        </div>
+        <p class="field-desc">只示範核對預約與分配診間，不讀卡或判斷病症。</p>
       </div>
       <button type="submit" class="btn-primary" style="width:100%;">新增虛構櫃檯案例</button>
       </fieldset>
@@ -2909,14 +2900,15 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
           phone: payload.phone,
           source: payload.source || '官網智慧預約系統',
           checkinMode: payload.checkinMode || '複診＋虛擬健保卡 QR 無接觸報到',
-          icdCode: payload.formJourney ? '未確認' : icdGuess,
+          icdCode: (payload.formJourney || payload.adminWalkin) ? '未確認' : icdGuess,
           webArrival: payload.formJourney ? 'reserved' : '',
+          adminWalkin: payload.adminWalkin === true,
           demoWrittenCheckin: payload.formJourney === true && payload.demoWrittenCheckin === true,
           demoReturnFrom: payload.formJourney === true ? payload.demoReturnFrom || '' : '',
           slotLabel: payload.formJourney ? payload.date + ' ' + session : '',
           chiefComplaint: payload.reason + (payload.allergyNote ? '（備註：' + payload.allergyNote + '）' : ''),
-          examSummary: '線上預約已完成建檔，待報到後由主治醫師執行專科診察',
-          allergy: payload.allergyNote || (payload.formJourney ? '未確認' : '線上申報無特殊藥物過敏'),
+          examSummary: payload.adminWalkin ? '已建立虛構現場登記，待候診。' : '線上預約已完成建檔，待報到後由主治醫師執行專科診察',
+          allergy: payload.allergyNote || ((payload.formJourney || payload.adminWalkin) ? '未確認' : '線上申報無特殊藥物過敏'),
           status: payload.formJourney ? '已預約・待報到' : '候診中',
           eRxHash: verifyHash
         };
@@ -4588,7 +4580,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
             '<td><span class="badge ' + badgeClass + '">' + rec.status + '</span><div class="num-mono" style="font-size:11px; color:var(--text-muted); margin-top:4px;">' + rec.eRxHash + '</div></td>' +
             '<td><div style="display:flex; flex-direction:column; gap:6px;">' +
               '<button type="button" class="btn-secondary js-view-fhir" style="min-height:36px; padding:6px 10px; font-size:12px;">檢視 FHIR R4</button>' +
-              (rec.status !== '已完診' ? '<button type="button" class="btn-amber js-complete-erx" style="min-height:36px; padding:6px 10px; font-size:12px;">完診簽發電子處方</button>' : '') +
+              (!rec.adminWalkin && rec.status !== '已完診' ? '<button type="button" class="btn-amber js-complete-erx" style="min-height:36px; padding:6px 10px; font-size:12px;">完診簽發電子處方</button>' : '') +
             '</div></td>';
 
           var viewBtn = tr.querySelector('.js-view-fhir');
@@ -4681,20 +4673,17 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
       document.getElementById('walkin-form').addEventListener('submit', function (e) {
         e.preventDefault();
         if (resolveWalkinRoute(walkRoute.value, '', state.records,state.cancelledNumbers).action !== 'allow-new') return;
-        var wName = document.getElementById('walkin-name').value.trim();
-        var wLast4 = document.getElementById('walkin-last4').value.trim();
+        const wName = '櫃檯展示個案', wLast4 = '2026';
         var wRoom = document.getElementById('walkin-room').value;
-        var wIcd = document.getElementById('walkin-icd').value;
-        if (!wName || !wLast4) return;
-
         createClinicAppointment({
           patientName: wName,
           phone: '0900-現場掛號',
           idLast4: wLast4,
           session: wRoom === '2' ? '現場門診｜二診 李宥蓁主任' : '現場門診｜一診 李承翰院長',
-          reason: wIcd,
-          checkinMode: '現場健保卡／虛擬健保卡已報到',
-          source: '櫃檯現場掛號'
+          reason: '現場掛號（虛構行政情境）',
+          checkinMode: '櫃檯完成示範現場報到，未讀卡',
+          adminWalkin: true,
+          source: '櫃檯現場掛號（示範）'
         });
         closeModalSafe(document.getElementById('walkin-add-modal'));
         document.getElementById('walkin-form').reset();
