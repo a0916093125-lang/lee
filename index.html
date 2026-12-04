@@ -1617,7 +1617,7 @@
             <span class="num-mono badge badge-teal" id="ctrl-room1-badge">目前叫號 #28</span>
           </div>
           <p style="font-size:13px; color:var(--text-muted); margin:0 0 14px;">
-            點擊下方按鈕模擬醫師診間叫號，全站頁首與首頁看診燈號將毫秒級連動更新：
+            按下方按鈕模擬一診叫號，頁首與首頁看板會同步顯示。
           </p>
           <div style="display:flex; flex-wrap:wrap; gap:10px;">
             <button type="button" class="btn-primary" id="btn-room1-next">一診：呼叫下一號 (+1)</button>
@@ -1631,7 +1631,7 @@
             <span class="num-mono badge badge-info" id="ctrl-room2-badge">目前叫號 #19</span>
           </div>
           <p style="font-size:13px; color:var(--text-muted); margin:0 0 14px;">
-            睡眠醫學與小兒耳鼻喉專診佇列控制（支援過號順延與慢箋快速領藥分流）：
+            按下方按鈕模擬二診叫號。示範領藥另在同一張憑證中處理。
           </p>
           <div style="display:flex; flex-wrap:wrap; gap:10px;">
             <button type="button" class="btn-primary" id="btn-room2-next">二診：呼叫下一號 (+1)</button>
@@ -1701,7 +1701,7 @@
       <!-- Structured Patient / Encounter / DiagnosticReport Table -->
       <div class="card" style="margin-bottom:24px;">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px;">
-          <h3 style="margin:0; font-size:19px;">HL7 FHIR R4 雲端門診病歷、預約與專科檢查總表</h3>
+          <h3 style="margin:0; font-size:19px;">示範就診清單</h3>
           <div style="display:flex; flex-wrap:wrap; gap:10px;">
             <input type="search" id="his-search-input" class="field-input" style="width:240px; min-height:42px;" aria-label="搜尋示範工作清單，可貼上完整檢核碼" placeholder="搜尋姓名、末四碼或完整檢核碼">
             <select id="his-status-filter" class="field-input" style="width:180px; min-height:42px;" aria-label="篩選看診狀態">
