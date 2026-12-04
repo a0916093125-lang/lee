@@ -742,30 +742,6 @@
       width: 100%;
     }
 
-    .choice-cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-      gap: 10px;
-    }
-
-    .choice-card {
-      text-align: left;
-      padding: 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border-strong);
-      background: var(--bg-surface);
-      color: var(--text-primary);
-      min-height: 64px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .choice-card.selected {
-      border: 2px solid var(--brand-primary);
-      background: var(--brand-soft);
-    }
-
     /* AI Receptionist Chat Interface */
     .ai-studio-layout {
       display: grid;
@@ -1532,32 +1508,7 @@
           <p id="demo-booking-hold" role="status">一診晚診：開放示範取號。</p>
           <form id="smart-booking-form" autocomplete="off">
             <p>此表單只能使用下方預填的虛構資料，不會建立真實掛號。</p>
-            <h3 style="margin:0 0 14px; font-size:18px;">Step 1. 選擇就診主訴或快速通道</h3>
-            <div class="choice-cards" id="booking-reason-cards" style="margin-bottom:22px;">
-              <button type="button" class="choice-card selected" data-reason="鼻塞／過敏性鼻炎與內視鏡評估" data-room="1">
-                <strong>鼻科・過敏與鼻竇內視鏡</strong>
-                <span style="font-size:12px; color:var(--text-muted);">鼻塞、濃涕倒流、過敏原檢測（一診）</span>
-              </button>
-              <button type="button" class="choice-card" data-reason="耳鳴／眩暈耳石評估／小兒耳痛" data-room="1">
-                <strong>耳科・聽力眩暈與小兒耳鏡</strong>
-                <span style="font-size:12px; color:var(--text-muted);">耳悶、天旋地轉、中耳炎、微吸耳垢（一診）</span>
-              </button>
-              <button type="button" class="choice-card" data-reason="喉嚨異物魚刺／聲音沙啞內視鏡" data-room="1">
-                <strong>喉頭頸・魚刺異物與聲帶</strong>
-                <span style="font-size:12px; color:var(--text-muted);">卡魚刺、久咳沙啞、扁桃腺發炎（一診）</span>
-              </button>
-              <button type="button" class="choice-card" data-reason="打鼾／居家睡眠呼吸中止檢測預約" data-room="2">
-                <strong>睡眠中心・打呼與居家檢測</strong>
-                <span style="font-size:12px; color:var(--text-muted);">HST 睡眠儀預約、CPAP 追蹤（二診）</span>
-              </button>
-              <button type="button" class="choice-card" data-reason="慢箋第2/3次領藥或公費自費疫苗快速通道" data-room="2">
-                <strong>快速通道・慢箋領藥／成人兒童疫苗</strong>
-                <span style="font-size:12px; color:var(--text-muted);">流感／肺炎鏈球菌疫苗、慢箋回領（二診）</span>
-              </button>
-            </div>
-            <input type="hidden" id="book-reason-input" name="reason" value="鼻塞／過敏性鼻炎與內視鏡評估">
-
-            <h3 style="margin:0 0 14px; font-size:18px;">Step 2. 選擇看診日期與門診時段</h3>
+            <h3 style="margin:0 0 14px; font-size:18px;">1. 選擇日期與診間</h3>
             <div class="form-grid" style="margin-bottom:18px;">
               <div class="field-group">
                 <label class="field-label" for="book-date">預約看診日期</label>
@@ -1581,7 +1532,7 @@
               週日不開放這項示範掛號。請自行選擇其他日期；沒有變更日期或建立掛號。
             </div>
 
-            <h3 style="margin:0 0 14px; font-size:18px;">Step 3. 確認示範掛號</h3>
+            <h3 style="margin:0 0 14px; font-size:18px;">2. 確認示範掛號</h3>
             <p style="margin:0 0 12px;">使用固定虛構個案，不用填姓名、電話、證件或病史。掛號後只在本分頁顯示示範憑證，不會發送到號通知。</p>
             <div class="field-group" style="margin-bottom:12px;">
               <label class="field-label" for="book-visit-type">示範就診類型</label>
@@ -2579,33 +2530,6 @@
         enforceSundayGuardrail(this);
       });
 
-      function selectBookingReason(reasonText) {
-        var cards = document.querySelectorAll('#booking-reason-cards .choice-card');
-        var matchedRoom = '';
-        for (var i = 0; i < cards.length; i++) {
-          var isMatch = cards[i].getAttribute('data-reason') === reasonText;
-          cards[i].classList.toggle('selected', isMatch);
-          if (isMatch) matchedRoom = cards[i].getAttribute('data-room') || '1';
-        }
-        document.getElementById('book-reason-input').value = reasonText;
-        var sessionSel = document.getElementById('book-session');
-        const activeRoom = sessionSel.selectedOptions[0]?.dataset.room;
-        if ((matchedRoom === '1' || matchedRoom === '2') && activeRoom !== matchedRoom) {
-          const options = Array.from(sessionSel.options);
-          const available = options.filter(option => !option.disabled && option.dataset.room === matchedRoom);
-          const preferred = available.find(option => option.dataset.demoDefault === 'true') || available[0];
-          if (preferred) sessionSel.value = preferred.value;
-        }
-        updateDemoHeldBookingChoice();
-      }
-
-      var reasonCards = document.querySelectorAll('#booking-reason-cards .choice-card');
-      for (var rc = 0; rc < reasonCards.length; rc++) {
-        reasonCards[rc].addEventListener('click', function () {
-          selectBookingReason(this.getAttribute('data-reason'));
-        });
-      }
-
       var demoHoldSlot = '晚診 (18:00-21:30)｜一診 李承翰院長';
       function demoHeldBookingChoice(heldDate, day, selected, options, when) {
         if (!demoDatedHoldMatches(heldDate, day, 1, selected)) return {held:false, alternate:''};
@@ -2833,8 +2757,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
       }
 
       function createClinicAppointment(payload) {
-        var isRoom2 = payload.session && /[一二]診/.test(payload.session) ? payload.session.indexOf('二診') !== -1 :
-                      (payload.reason && payload.reason.indexOf('睡眠') !== -1);
+        var isRoom2 = typeof payload.session === 'string' && payload.session.includes('｜二診');
         var room = isRoom2 ? 2 : 1;
         var session = payload.session || (room === 1 ? demoHoldSlot : '晚診 (18:00-21:30)｜二診 李宥蓁主任');
         if (!canCreateSample(session, room, payload.date)) return {ok:false,reason:'slot-held'};
@@ -2848,12 +2771,6 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         var waitCount = Math.max(1, roomWaiting(room, assignedNo));
         var verifyHash = 'LJ-ENT-' + fnv1aHash(payload.patientName + '|' + payload.idLast4 + '|' + assignedNo);
 
-        var icdGuess = 'J30.9';
-        if (payload.reason.indexOf('耳') !== -1 || payload.reason.indexOf('眩暈') !== -1) icdGuess = 'H81.1';
-        else if (payload.reason.indexOf('喉') !== -1 || payload.reason.indexOf('魚刺') !== -1) icdGuess = 'T18.128A';
-        else if (payload.reason.indexOf('睡眠') !== -1 || payload.reason.indexOf('打鼾') !== -1) icdGuess = 'G47.33';
-        else if (payload.reason.indexOf('慢箋') !== -1) icdGuess = 'Z76.0';
-
         var newRecord = {
           id: 'DEMO-' + room + '-' + assignedNo,
           seqNo: assignedNo,
@@ -2862,8 +2779,8 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
           idLast4: payload.idLast4,
           phone: payload.phone,
           source: payload.source || '官網智慧預約系統',
-          checkinMode: payload.checkinMode || '複診＋虛擬健保卡 QR 無接觸報到',
-          icdCode: (payload.formJourney || payload.adminWalkin) ? '未確認' : icdGuess,
+          checkinMode: payload.checkinMode || '櫃檯核對（示範）',
+          icdCode: '未確認',
           webArrival: payload.formJourney ? 'reserved' : '',
           adminWalkin: payload.adminWalkin === true,
           demoWrittenCheckin: payload.formJourney === true && payload.demoWrittenCheckin === true,
@@ -2871,7 +2788,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
           slotLabel: payload.formJourney ? payload.date + ' ' + session : '',
           chiefComplaint: payload.reason + (payload.allergyNote ? '（備註：' + payload.allergyNote + '）' : ''),
           examSummary: payload.adminWalkin ? '已建立虛構現場登記，待候診。' : '線上預約已完成建檔，待報到後由主治醫師執行專科診察',
-          allergy: payload.allergyNote || ((payload.formJourney || payload.adminWalkin) ? '未確認' : '線上申報無特殊藥物過敏'),
+          allergy: payload.allergyNote || '未確認',
           status: payload.formJourney ? '已預約・待報到' : '候診中',
           eRxHash: verifyHash
         };
@@ -3564,7 +3481,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           idLast4: last4Val,
           date: dateVal,
           session: sessionVal,
-          reason: returnOrigin ? '自行另約示範回診（行政情境）' : document.getElementById('book-reason-input').value,
+          reason: returnOrigin ? '自行另約示範回診（行政情境）' : '耳鼻喉科門診（虛構行政情境）',
           checkinMode: returnOrigin ? '示範複診｜櫃檯核對' : document.getElementById('book-visit-type').value,
           allergyNote: '',
           demoReturnFrom: returnOrigin ? returnOrigin.id : '',
