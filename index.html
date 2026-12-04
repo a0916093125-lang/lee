@@ -1203,7 +1203,7 @@
                   主治：<strong>李承翰 院長</strong>（角色示範）
                 </div>
                 <div style="font-size:12px; color:var(--text-muted);" class="num-mono">
-                  已掛號 <span id="board-room1-total">36</span> 人｜現場待診 <strong id="board-room1-wait">8</strong> 人（約 <span id="board-room1-mins">40</span> 分鐘）
+                  已掛號 <span id="board-room1-total">36</span> 人｜現場待診 <strong id="board-room1-wait">8</strong> 人
                 </div>
               </div>
 
@@ -1217,7 +1217,7 @@
                   主治：<strong>李宥蓁 主任</strong>（角色示範）
                 </div>
                 <div style="font-size:12px; color:var(--text-muted);" class="num-mono">
-                  已掛號 <span id="board-room2-total">24</span> 人｜現場待診 <strong id="board-room2-wait">5</strong> 人（約 <span id="board-room2-mins">25</span> 分鐘）
+                  已掛號 <span id="board-room2-total">24</span> 人｜現場待診 <strong id="board-room2-wait">5</strong> 人
                 </div>
               </div>
             </div>
@@ -2171,20 +2171,16 @@
       function syncQueueReadouts() {
         var r1Wait = roomWaiting(1);
         var r2Wait = roomWaiting(2);
-        var r1Mins = r1Wait * 5;
-        var r2Mins = r2Wait * 5;
 
         document.getElementById('hdr-room1-no').textContent = String(state.room1Current);
         document.getElementById('hdr-room2-no').textContent = String(state.room2Current);
         document.getElementById('board-room1-current').textContent = String(state.room1Current);
         document.getElementById('board-room1-total').textContent = String(activeTotal(1));
         document.getElementById('board-room1-wait').textContent = String(r1Wait);
-        document.getElementById('board-room1-mins').textContent = String(r1Mins);
 
         document.getElementById('board-room2-current').textContent = String(state.room2Current);
         document.getElementById('board-room2-total').textContent = String(activeTotal(2));
         document.getElementById('board-room2-wait').textContent = String(r2Wait);
-        document.getElementById('board-room2-mins').textContent = String(r2Mins);
 
         document.getElementById('ctrl-room1-badge').textContent = '目前叫號 #' + state.room1Current;
         document.getElementById('ctrl-room2-badge').textContent = '目前叫號 #' + state.room2Current;
