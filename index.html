@@ -1276,21 +1276,6 @@
         <ol id="route-steps" hidden style="padding-inline-start:24px;"></ol>
       </section>
 
-      <section class="card section-block" id="demo-feedback" aria-labelledby="feedback-title" style="display:none!important" hidden inert>
-        <h2 id="feedback-title">訪客意見箱演練</h2>
-        <p>輪流扮演五位虛構訪客，指出最需要改善的行政環節。只呈現整批統計，不顯示個別選項。不填姓名、不上傳，不是實際意見表。</p>
-        <label for="feedback-choice" style="display:block;">想改善哪個環節？</label>
-        <select class="field-input" id="feedback-choice" style="max-width:340px;">
-          <option value="">請選擇一項</option><option value="sign">指標與動線</option><option value="desk">櫃檯說明</option><option value="board">叫號資訊</option><option value="none">沒有需要改善</option>
-        </select>
-        <div class="hero-cta-row" style="margin-top:10px;">
-          <button class="btn-primary" id="feedback-submit" type="button" disabled>記錄本次示範選項</button>
-          <button class="btn-secondary" id="feedback-next" type="button" disabled>換下一位虛構訪客</button>
-          <button class="btn-secondary" id="feedback-reset" type="button" disabled>清除這批演練</button>
-        </div>
-        <p id="feedback-status" role="status">虛構訪客 1／5。填滿一批才會顯示統計。</p>
-        <ul id="feedback-summary" hidden style="padding-inline-start:24px;"></ul>
-      </section>
 
       <section class="card section-block" id="desk-phrase" aria-labelledby="phrase-title">
         <h2 id="phrase-title">雙語櫃檯溝通卡</h2>
@@ -4919,44 +4904,6 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
       ? "正門通道封閉：可沿室外平路改走側門。"
       : "已找到此情境可用的無階梯路線。";
   });
-}());
-</script>
-<script>
-(function () {
-  "use strict";
-  var get = function(k){return document.getElementById("feedback-" + k);};
-  var select = get("choice"), submit = get("submit"), next = get("next"), reset = get("reset"), status = get("status"), list = get("summary");
-  var choices = [["sign","指標與動線"],["desk","櫃檯說明"],["board","叫號資訊"],["none","沒有需要改善"]];
-  var counts = [0,0,0,0], received = 0, waiting = false, batch = 5;
-  function index(){return choices.findIndex(function(row){return row[0] === select.value;});}
-  function draw(){
-    select.disabled = waiting || received >= batch;
-    submit.disabled = select.disabled || index() < 0;
-    next.disabled = !waiting || received >= batch;
-    reset.disabled = received === 0;
-    list.hidden = received < batch;
-    list.replaceChildren();
-    if (received >= batch) {
-      choices.forEach(function(row,i){
-        var li = document.createElement("li"); li.textContent = row[1] + "：" + counts[i] + "／" + batch; list.appendChild(li);
-      });
-      status.textContent = "已完成 " + batch + " 份虛構選項。只顯示整批統計。";
-    } else if (waiting) {
-      status.textContent = "已記錄 " + received + "／" + batch + "。可換下一位虛構訪客。";
-    } else {
-      status.textContent = "虛構訪客 " + (received + 1) + "／" + batch + "。填滿一批才會顯示統計。";
-    }
-  }
-  select.addEventListener("change",draw);
-  submit.addEventListener("click",function(){
-    var i = index();
-    if (waiting || received >= batch || i < 0) return;
-    counts[i] += 1; received += 1; waiting = true; select.value = ""; draw();
-    (received === batch ? reset : next).focus();
-  });
-  next.addEventListener("click",function(){if (!waiting || received >= batch) return; waiting = false; draw(); select.focus();});
-  reset.addEventListener("click",function(){counts = [0,0,0,0]; received = 0; waiting = false; select.value = ""; draw(); select.focus();});
-  draw();
 }());
 </script>
   <dialog id="phrase-modal" aria-labelledby="phrase-modal-title" style="box-sizing:border-box;width:min(calc(100% - 16px),700px);max-height:calc(100% - 16px);border-radius:16px;padding:clamp(12px,4vw,32px);border:1px solid var(--border-subtle);color:var(--text-primary);background:var(--bg-surface);">
