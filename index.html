@@ -1348,19 +1348,6 @@
           <button id="phrase-open" type="button" class="btn-primary" aria-haspopup="dialog">顯示雙語卡</button>
         </div>
       </section>
-      <section class="card section-block" id="slot-swap-demo" aria-labelledby="slot-swap-title" style="display:none!important" hidden inert>
-        <h2 id="slot-swap-title">預約改期演練</h2>
-        <p>有預約卻臨時不能來？新時段確認有名額才會換掉原時段。只使用虛構名額，不更改任何掛號。</p>
-        <p><strong>目前保留：</strong><span id="slot-swap-current">示範週一 09:20</span></p>
-        <label for="slot-swap-choice" style="display:block;">改到哪個時段？</label>
-        <select id="slot-swap-choice" class="field-input"><option value="">請選擇</option><option value="mon">示範週一 09:20</option><option value="tue">示範週二 10:40</option><option value="wed">示範週三 14:20（額滿）</option><option value="thu">示範週四 15:00（演練名額變動）</option></select>
-        <div class="hero-cta-row" style="margin:12px 0;flex-wrap:wrap;">
-          <button type="button" id="slot-swap-preview" class="btn-secondary">預覽改期</button>
-          <button type="button" id="slot-swap-confirm" class="btn-primary" disabled>確認改期</button>
-          <button type="button" id="slot-swap-abort" class="btn-secondary" disabled>放棄改期</button>
-        </div>
-        <p id="slot-swap-status" role="status">尚未改期。</p>
-      </section>
 
       
 
@@ -5173,37 +5160,6 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
 }());
 </script>
 
-<script>
-(function(){
-  "use strict";
-  var get=function(k){return document.getElementById("slot-swap-"+k);};
-  var booked="mon", pending="", changed=false;
-  var labels={"mon":"示範週一 09:20","tue":"示範週二 10:40","wed":"示範週三 14:20","thu":"示範週四 15:00"};
-  var choice=get("choice"), current=get("current"), confirm=get("confirm"), abort=get("abort"), status=get("status");
-  var known=function(key){return Object.prototype.hasOwnProperty.call(labels,key);};
-  var available=function(key){return known(key)&&key!=="wed"&&!(key==="thu"&&changed);};
-  function clear(){pending="";confirm.disabled=true;abort.disabled=true;}
-  choice.addEventListener("change",function(){clear();status.textContent="選擇已更新；原時段仍保留。";});
-  get("preview").addEventListener("click",function(){
-    clear();
-    var target=choice.value;
-    if(!known(target)){status.textContent="請先選擇示範時段。";return;}
-    if(target===booked){status.textContent="這是目前保留的時段，不必改期。";return;}
-    if(!available(target)){status.textContent="新時段已額滿，原時段仍保留。";return;}
-    pending=target;confirm.disabled=false;abort.disabled=false;
-    status.textContent="預覽：從 "+labels[booked]+" 改到 "+labels[target]+"。尚未改期，原時段仍保留。";
-  });
-  abort.addEventListener("click",function(){if(!pending)return;clear();choice.value="";status.textContent="已放棄改期，原時段仍保留。";});
-  confirm.addEventListener("click",function(){
-    if(!pending||choice.value!==pending){clear();return;}
-    var target=pending;clear();
-    if(target==="thu")changed=true;
-    if(!available(target)){status.textContent="確認時新時段已額滿，原時段仍保留。";return;}
-    booked=target;current.textContent=labels[booked];
-    status.textContent="演練改期完成，現僅保留 "+labels[booked]+"。沒有修改任何真實掛號。";
-  });
-}());
-</script>
 
 
 
