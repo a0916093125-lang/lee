@@ -3240,6 +3240,9 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           if (exact.record.webArrival === 'left-before-visit') return {rows:[exact.record],canCancel:false,message:'這張示範憑證已記錄看診前離開，原資料僅供查閱。'};
           if (exact.record.webArrival === 'no-show') return {rows:[exact.record],canCancel:false,message:'這張示範憑證已登記未到診，可查看原憑證。'};
           var reserved = exact.record.webArrival === 'reserved';
+          if (reserved && clinicArrivalDateGate(exact.record,Date.now()) === 'past') {
+            return {rows:[exact.record],canCancel:false,message:'示範預約日期已過。仍可查看原憑證，不能線上取消。'};
+          }
           return {rows:[exact.record],canCancel:reserved,message:reserved
             ? '已核對同一張憑證。尚未報到，可以取消。'
             : '已核對同一張憑證。已報到，不能在這裡取消。'};
@@ -3334,7 +3337,8 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               var current = patientLookupRows(document.getElementById('lookup-query-input').value,state.records,state.cancelledNumbers);
               if (!current.canCancel || current.rows[0]?.id !== rec.id) {
                 renderLookupResults(document.getElementById('lookup-query-input').value);
-                showToast('未取消。請先用原憑證的完整檢核碼核對。');
+                showToast(current.rows[0]?.id === rec.id && clinicArrivalDateGate(rec,Date.now()) === 'past'
+                  ? '示範預約日期已過，不能線上取消。' : '未取消。請先用原憑證的完整檢核碼核對。');
                 return;
               }
               cancelAppointmentById(rec.id);
@@ -3349,7 +3353,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         for (var i = 0; i < state.records.length; i++) {
           if (state.records[i].id === recordId) {
             var target = state.records[i];
-            if (target.webArrival !== 'reserved') return;
+            if (target.webArrival !== 'reserved' || clinicArrivalDateGate(target,Date.now()) === 'past') return;
             const raw = document.getElementById('lookup-query-input').value;
             const saved = sameTabReceipt(raw,target.id,state.records,state.cancelledNumbers,activeFormBookings);
             if(!saved)return;
