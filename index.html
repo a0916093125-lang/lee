@@ -1310,67 +1310,6 @@
         </details>
       </section>
       <!-- 2026 NHI Copayment & Self-Pay Transparent Estimator -->
-      <section class="section-block" id="pricing-calculator-section">
-        <div class="card">
-          <div class="section-header" style="margin-bottom:18px;">
-            <div>
-              <span class="badge badge-amber">僅供操作演練</span>
-              <h2 class="section-title">費用試算（示範）</h2>
-              <p class="section-desc">
-                使用虛構金額展示如何核對費用明細，不代表實際收費或健保規定。
-              </p>
-            </div>
-            <button type="button" class="btn-secondary" id="btn-print-fee-sheet">
-              列印示範費用試算
-            </button>
-          </div>
-
-          <div class="split-grid">
-            <div style="background:var(--bg-canvas); padding:20px; border-radius:14px; border:1px solid var(--border-subtle);">
-              <h3 style="margin:0 0 14px; font-size:18px;">選擇示範費用項目</h3>
-              <div class="form-grid">
-                <div class="field-group">
-                  <label class="field-label" for="calc-identity">示範費用情境</label>
-                  <select id="calc-identity" class="field-input">
-                    <option value="regular">一般試算情境</option>
-                    <option value="child3">只計示範掛號費</option>
-                    <option value="refill">不計示範掛號及藥品費用</option>
-                  </select>
-                </div>
-                <div class="field-group">
-                  <label class="field-label" for="calc-drug-tier">藥品費用範例</label>
-                  <select id="calc-drug-tier" class="field-input">
-                    <option value="0">示範 NT$0</option>
-                    <option value="20">示範 NT$20</option>
-                    <option value="40">示範 NT$40</option>
-                    <option value="200">示範 NT$200</option>
-                  </select>
-                </div>
-                <div class="field-group full">
-                  <label class="field-label" for="calc-selfpay-item">自費項目範例（可不選）</label>
-                  <select id="calc-selfpay-item" class="field-input">
-                    <option value="0">不加選</option>
-                    <option value="1200">自費項目 A：示範 NT$1,200</option>
-                    <option value="2800">自費項目 B：示範 NT$2,800</option>
-                    <option value="3600">自費項目 C：示範 NT$3,600</option>
-                  </select>
-                </div>
-              </div>
-
-              <div style="margin-top:18px; padding:16px; border-radius:12px; background:var(--bg-surface); border:1px solid var(--brand-border);">
-                <div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px;">
-                  <span style="font-size:14px; font-weight:700; color:var(--text-secondary);">示範試算總額：</span>
-                  <strong class="num-mono" style="font-size:30px; color:var(--brand-primary);" id="calc-total-amount">NT$250</strong>
-                </div>
-                <p style="font-size:13px; color:var(--text-muted); margin:8px 0 0;" id="calc-breakdown-note">
-                  示範明細：掛號 NT$200 ＋ 門診 NT$50 ＋ 藥品 NT$0。
-                </p>
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </section>
 
       <!-- E-E-A-T Medical FAQ & Shilin Location Guide -->
       <section class="section-block" id="faq-location-section">
@@ -1652,7 +1591,7 @@
           <div class="quick-prompts-bar" aria-label="示範行政接線情境">
             <button type="button" class="quick-chip" data-ai-prompt="queue">現在看到幾號？</button>
             <button type="button" class="quick-chip" data-ai-prompt="booking">從接線前往掛號表單</button>
-            <button type="button" class="quick-chip" data-ai-prompt="fees">示範費用怎麼查？</button>
+            <button type="button" class="quick-chip" data-ai-prompt="fees">這個示範會收費嗎？</button>
             <button type="button" class="quick-chip" data-ai-prompt="staff">這個問題要由診所人員回答</button>
           </div>
 
@@ -1972,7 +1911,7 @@
       <div>
         <strong style="color:var(--text-primary); display:block; margin-bottom:8px;">快速功能捷徑</strong>
         <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-start;">
-          <button type="button" style="color:var(--brand-primary); font-weight:600; padding:2px 0;" data-footer-nav="view-marketing">示範叫號與費用範例</button>
+          <button type="button" style="color:var(--brand-primary); font-weight:600; padding:2px 0;" data-footer-nav="view-marketing">示範候診與叫號</button>
           <button type="button" style="color:var(--brand-primary); font-weight:600; padding:2px 0;" data-footer-nav="view-booking">示範掛號、查詢與取消</button>
           <button type="button" style="color:var(--brand-primary); font-weight:600; padding:2px 0;" data-footer-nav="view-ai-desk">AI 行政接線情境（模擬）</button>
           <button type="button" style="color:var(--brand-primary); font-weight:600; padding:2px 0;" data-footer-nav="view-his-db">院方工作區｜虛構資料</button>
@@ -2325,36 +2264,6 @@
       // =========================================================================
       // 6. 2026 NHI COPAYMENT & SELF-PAY TRANSPARENT CALCULATOR + A4 PRINT
       // =========================================================================
-      function updateNhiCalculator() {
-        var identity = document.getElementById('calc-identity').value;
-        var drugFee = parseInt(document.getElementById('calc-drug-tier').value, 10) || 0;
-        var selfPay = parseInt(document.getElementById('calc-selfpay-item').value, 10) || 0;
-
-        var regFee = 200;
-        var baseCopay = 50;
-        var finalDrugCopay = drugFee;
-
-        if (identity === 'child3') {
-          baseCopay = 0;
-          finalDrugCopay = 0;
-        } else if (identity === 'refill') {
-          regFee = 0;
-          baseCopay = 0;
-          finalDrugCopay = 0;
-        }
-
-        var total = regFee + baseCopay + finalDrugCopay + selfPay;
-        document.getElementById('calc-total-amount').textContent = 'NT$' + total.toLocaleString('en-US');
-
-        var note = '示範明細：掛號 NT$' + regFee + ' ＋ 門診 NT$' + baseCopay + ' ＋ 藥品 NT$' + finalDrugCopay;
-        if (selfPay > 0) note += ' ＋ 自費項目 NT$' + selfPay.toLocaleString('en-US');
-        note += '。';
-        document.getElementById('calc-breakdown-note').textContent = note;
-      }
-
-      document.getElementById('calc-identity').addEventListener('change', updateNhiCalculator);
-      document.getElementById('calc-drug-tier').addEventListener('change', updateNhiCalculator);
-      document.getElementById('calc-selfpay-item').addEventListener('change', updateNhiCalculator);
 
       function demoTicketExport(t,records,cancelled) {
         var r = canNavigateDemoTicket(t,records,cancelled);
@@ -2392,12 +2301,6 @@
           '目前沒有可分享的示範憑證。取消紀錄請用原檢核碼查詢。';
       }
       function demoPrintContent(kind) {
-        if (kind === 'fee') return {
-          title:'費用試算（示範）',
-          rows:[['試算金額',document.getElementById('calc-total-amount').textContent],
-            ['試算說明',document.getElementById('calc-breakdown-note').textContent]],
-          note:'虛構費用試算，非帳單、非收費通知。'
-        };
         if (kind !== 'ticket') return null;
         var t = state.lastTicket;
         if (!demoTicketExport(t,state.records,state.cancelledNumbers)?.checkinCard) return null;
@@ -2430,7 +2333,6 @@
         document.getElementById('print-slip-note').textContent = '請透過頁面上的列印按鈕產生示範資料。';
         document.getElementById('print-timestamp').textContent = '';
       });
-      document.getElementById('btn-print-fee-sheet').addEventListener('click', function () { triggerPrintSlip('fee'); });
       document.getElementById('btn-print-ticket').addEventListener('click', function () { triggerPrintSlip('ticket'); });
 
       // =========================================================================
@@ -3590,8 +3492,8 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           reply:'本分頁的虛構進度：一診 #' + state.room1Current + '，二診 #' + state.room2Current + '。這不是實際門診。'})],
         ['booking', () => ({question:'我想前往示範掛號。',
           reply:'請到同一份掛號表單選科別和時段後確認。接線不會保留名額或發號。',offerQuickBook:true})],
-        ['fees', () => ({question:'示範費用怎麼查？',
-          reply:'可回展示首頁查看費用試算。頁面只用虛構金額，不代表診所收費或健保給付。'})],
+        ['fees', () => ({question:'這個示範會收費嗎？',
+          reply:'不會。這裡沒有實際掛號或收費；實際費用請向提供服務的院所詢問。'})],
         ['staff', () => ({question:'這個問題要由診所人員回答。',
           reply:'請直接向實際院所詢問。這個 Demo 不會轉接、發通知或安排回電。'})]
       ]);
@@ -4669,7 +4571,6 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
       demoHoldDateInput.addEventListener('input', syncDemoDatedHold);
       syncDemoDatedHold();
       syncQueueReadouts();
-      updateNhiCalculator();
       renderLookupResults('');
       seedInitialAiGreeting();
       renderHisTable();
