@@ -864,25 +864,7 @@
       animation: pulseGlow 1.1s infinite;
     }
 
-    /* HIS Database & Charts */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 16px;
-      margin-bottom: 24px;
-    }
-
-    .kpi-card {
-      padding: 18px 20px;
-    }
-
-    .kpi-value {
-      font-size: 28px;
-      font-weight: 800;
-      margin: 6px 0 2px;
-      color: var(--text-primary);
-    }
-
+    /* HIS record viewer */
     .code-viewer {
       background: #0F172A;
       color: #E2E8F0;
@@ -1047,7 +1029,7 @@
 
     /* Responsive Breakpoints */
     @media (max-width: 1024px) {
-      .hero-grid, .split-grid, .ai-studio-layout, .kpi-grid, .footer-inner {
+      .hero-grid, .split-grid, .ai-studio-layout, .footer-inner {
         grid-template-columns: 1fr;
       }
       .specialty-grid {
@@ -1627,30 +1609,6 @@
 <p id="demo-handoff-summary" hidden style="margin:8px 0;white-space:pre-line;"></p><p id="demo-handoff-status" role="status" style="margin:8px 0;">尚未建立交班快照。</p>
 </section>
 
-      <!-- KPI Row -->
-      <div class="kpi-grid">
-        <div class="card kpi-card">
-          <span style="font-size:13px; color:var(--text-muted);">示範掛號人次（雙診合計）</span>
-          <div class="kpi-value num-mono" id="his-kpi-total">60</div>
-          <span class="badge badge-success">預設示範數字・非實際流量</span>
-        </div>
-        <div class="card kpi-card">
-          <span style="font-size:13px; color:var(--text-muted);">示範報到人次</span>
-          <div class="kpi-value num-mono" id="his-kpi-vhc">29</div>
-          <span class="badge badge-info">未量測實際報到耗時</span>
-        </div>
-        <div class="card kpi-card">
-          <span style="font-size:13px; color:var(--text-muted);">示範處方紀錄</span>
-          <div class="kpi-value num-mono" id="his-kpi-erx">41</div>
-          <span class="badge badge-teal">虛構處方狀態・未接真實憑證</span>
-        </div>
-        <div class="card kpi-card">
-          <span style="font-size:13px; color:var(--text-muted);">示範追蹤紀錄</span>
-          <div class="kpi-value num-mono" id="his-kpi-recall">14</div>
-          <span class="badge badge-amber">提醒流程示意・不發通知</span>
-        </div>
-      </div>
-
       <!-- Live Room Queue Simulation Controller -->
       <div class="split-grid" style="margin-bottom:24px;">
         <div class="card">
@@ -2184,7 +2142,6 @@
 
         document.getElementById('ctrl-room1-badge').textContent = '目前叫號 #' + state.room1Current;
         document.getElementById('ctrl-room2-badge').textContent = '目前叫號 #' + state.room2Current;
-        document.getElementById('his-kpi-total').textContent = String(activeTotal(1) + activeTotal(2));
 
         var floatBtn = document.getElementById('btn-floating-ai');
         if (floatBtn) {
