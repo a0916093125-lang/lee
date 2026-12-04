@@ -1392,6 +1392,7 @@
                 </select>
               </div>
             </div>
+            <style>#demo-book-hold-choice[hidden]{display:none!important}</style>
             <div id="demo-book-hold-guide" hidden>
               <p id="demo-book-hold-message" role="status"></p>
               <button type="button" class="btn-secondary" id="demo-book-hold-choice" hidden>選一診早診（不會掛號）</button>
@@ -2300,8 +2301,8 @@
         const view=demoHeldBookingChoice(state.heldSessionDate,day.value,slot.value,demoSessionOptions(),Date.now());
         panel.hidden=!view.held;
         message.textContent = !view.held ? '' : view.alternate ?
-          '這天的一診晚診暫停新取號；可選同日一診早診，或自行選其他日期。尚未掛號。' :
-          '這天的一診晚診暫停新取號，沒有其他能核對的一診時段；請自行選其他日期。尚未掛號。';
+          '這天的一診晚診暫停新取號。若要新掛號，可選同日一診早診或其他日期。若已有掛號，可用原檢核碼查詢。' :
+          '這天的一診晚診暫停新取號。若要新掛號，請另選日期。若已有掛號，可用原檢核碼查詢。';
         button.hidden=!view.alternate;
         return view;
       }
