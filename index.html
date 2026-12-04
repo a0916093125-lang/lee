@@ -2160,7 +2160,9 @@
       function demoTicketExport(t,records,cancelled) {
         var r = canNavigateDemoTicket(t,records,cancelled);
         if (!r || typeof r.status !== 'string' || !r.status || r.slotLabel !== t.date + ' ' + t.session) return null;
-        return {status:r.status,checkinCard:r.webArrival==='reserved'};
+        const dateGate = clinicArrivalDateGate(r,Date.now());
+        const expired = r.webArrival==='reserved' && dateGate==='past';
+        return {status:expired?'預約日期已過・仍可查詢':r.status,checkinCard:r.webArrival==='reserved' && (dateGate==='allow'||dateGate==='future'),expired};
       }
       function demoCounterPresentation(t, records, cancelled) {
         const access = demoTicketExport(t,records,cancelled);
@@ -2169,13 +2171,36 @@
       const demoCounterDialog = document.getElementById('demo-counter-code-card');
       const demoCounterValue = document.getElementById('demo-counter-code-value');
       const demoCounterButton = document.getElementById('demo-show-counter-code');
+      let demoCounterExpiryTimer;
+      function keepDemoCounterCurrent() {
+        clearTimeout(demoCounterExpiryTimer);
+        const t = state.lastTicket;
+        if (!demoCounterDialog.open || !t) return;
+        if (!demoCounterPresentation(t,state.records,state.cancelledNumbers)) {
+          renderDemoTicketExport(t);
+          focusJourneyTarget(document.getElementById('demo-ticket-export-note'));
+          return;
+        }
+        const boundary = Date.parse(t.date + 'T00:00:00+08:00') + 86400000;
+        if (Number.isFinite(boundary)) demoCounterExpiryTimer = setTimeout(keepDemoCounterCurrent,
+          Math.min(2147483647,Math.max(1,boundary-Date.now())));
+      }
+      document.addEventListener('visibilitychange',function () {
+        if (document.visibilityState==='visible') keepDemoCounterCurrent();
+      });
       demoCounterButton.addEventListener('click',function () {
         const code = demoCounterPresentation(state.lastTicket,state.records,state.cancelledNumbers);
-        if (!code) return;
+        if (!code) {
+          renderDemoTicketExport(state.lastTicket);
+          focusJourneyTarget(document.getElementById('demo-ticket-export-note'));
+          return;
+        }
         demoCounterValue.textContent = code;
         openModalSafe(demoCounterDialog);
+        keepDemoCounterCurrent();
       });
       demoCounterDialog.addEventListener('close',function () {
+        clearTimeout(demoCounterExpiryTimer);
         demoCounterValue.textContent = '';
         if (!demoCounterButton.disabled && demoCounterButton.offsetParent) demoCounterButton.focus();
       });
@@ -2189,7 +2214,7 @@
         document.getElementById('btn-print-ticket').disabled = access?.checkinCard !== true;
         document.getElementById('btn-copy-ticket').disabled = !access;
         document.getElementById('demo-ticket-export-note').textContent = access ?
-          (access.checkinCard ? '報到前可列印小卡。複製會包含目前狀態。' : '此憑證無需再報到，仍可複製含狀態的摘要。') :
+          (access.checkinCard ? '報到前可列印小卡。複製會包含目前狀態。' : access.expired ? '示範預約日期已過，不能出示報到卡；仍可複製已過期的摘要。' : '此憑證無需再報到，仍可複製含狀態的摘要。') :
           '目前沒有可分享的示範憑證。取消紀錄請用原檢核碼查詢。';
       }
       function demoPrintContent(kind) {
