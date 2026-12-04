@@ -4024,7 +4024,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                   renderLookupResults(document.getElementById('lookup-query-input').value);
                   renderHisTable();
                   var status = document.getElementById('demo-nurse-ready-' + rec.id);
-                  if (status) status.focus();
+                  (status || document.getElementById('his-status-filter')).focus();
                 });
                 actions.appendChild(exceptionBtn);
                 if (held) {
