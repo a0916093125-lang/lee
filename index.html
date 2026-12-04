@@ -6075,8 +6075,10 @@ function createDentalIntakeDemo(slotList=demoSlots) {
           event.preventDefault();
           const answer=intake.confirm({department:dept.value,visit:type.value,day,slotId:slot.value});
           if(!answer.ok) {
-            status.textContent=answer.reason==='too-short'?'這段空檔不夠長，兩段不可合併。請另選時段。':answer.reason==='occupied'?'這段示範時段已有預約，請另選。':'請選擇有效的示範時段。';
-            jump.hidden=true;
+            const message=answer.reason==='too-short'?'這段空檔不夠長，兩段不可合併。請另選時段。':answer.reason==='occupied'?'這段示範時段已有預約，請另選。':'請選擇有效的示範時段。';
+            renderReceipt();
+            const previous=status.textContent;
+            status.textContent=previous ? message+' 原預約保留：'+previous : message;
             return;
           }
           receipt=answer.record.code;
