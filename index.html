@@ -2404,6 +2404,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
       }
       function nursePrepareAppointment(rec) {
         if (!rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'arrived' || rec.nurseReady ||
+            clinicArrivalDateGate(rec,Date.now()) !== 'allow' ||
             (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo)) return false;
         rec.nurseReady = true;
         return true;
@@ -3698,7 +3699,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
  if(!rec||cancelled||(rec.room!==1&&rec.room!==2)||!rec.id)return null;
  if(rec.webArrival==="reserved")return clinicArrivalDateGate(rec,Date.now())==="allow"?"desk":null;
  if(rec.webArrival!=="arrived")return null;
- if(!rec.nurseReady)return "nurse";
+ if(!rec.nurseReady)return clinicArrivalDateGate(rec,Date.now())==="allow"?"nurse":null;
  if(rec.demoVisit==="in-room"||(!rec.demoVisit&&canStart===true))return "doctor";
  if(rec.demoVisit!=="finished")return null;
  if(!rec.demoRx&&!rec.closedWithoutDemoRx)return "doctor";
@@ -3905,6 +3906,10 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                 });
                 group.append(label,explanation,confirm);actions.appendChild(group);
               }
+            } else if (!rec.nurseReady && clinicArrivalDateGate(rec,Date.now()) !== 'allow') {
+              const historical = document.createElement('p');
+              historical.textContent = '這張示範憑證不屬於今天的候診，不進入護理交接。原報到紀錄保留。';
+              actions.appendChild(historical);
             } else if (!rec.nurseReady) {
               var prepare = document.createElement('button');
               prepare.type = 'button';
@@ -3914,7 +3919,14 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               prepare.textContent = '護理確認已準備';
               prepare.setAttribute('aria-label', '護理確認已準備：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
               prepare.addEventListener('click', function () {
-                if (!nursePrepareAppointment(rec)) return;
+                if (!nursePrepareAppointment(rec)) {
+                  if (clinicArrivalDateGate(rec,Date.now()) !== 'allow') {
+                    renderHisTable();
+                    document.getElementById('his-status-filter').focus();
+                    showToast('這張示範憑證不是今天的診次，未送出護理交接。');
+                  }
+                  return;
+                }
                 renderHisTable();
                 var done = document.getElementById('demo-nurse-ready-' + rec.id);
                 if (done) done.focus();
