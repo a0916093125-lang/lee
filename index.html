@@ -3819,10 +3819,10 @@
         <div class="card">
           <div class="section-header" style="margin-bottom:18px;">
             <div>
-              <span class="badge badge-amber">2026 健保收費公開揭示與分級醫療試算</span>
-              <h2 class="section-title">看診前先算清楚：基層診所健保部分負擔與自費檢查參考表</h2>
+              <span class="badge badge-amber">僅供操作演練</span>
+              <h2 class="section-title">費用試算（示範）</h2>
               <p class="section-desc">
-                依衛生福利部中央健康保險署現行標準與醫療費用公開揭示原則整理（實際醫療處置與自費項目須經醫師親自診察評估後說明同意為準）。
+                使用虛構金額展示如何核對費用明細，不代表實際收費或健保規定。
               </p>
             </div>
             <button type="button" class="btn-secondary" id="btn-print-fee-sheet">
@@ -3832,93 +3832,47 @@
 
           <div class="split-grid">
             <div style="background:var(--bg-canvas); padding:20px; border-radius:14px; border:1px solid var(--border-subtle);">
-              <h3 style="margin:0 0 14px; font-size:18px;">門診自付金額即時試算器</h3>
+              <h3 style="margin:0 0 14px; font-size:18px;">選擇示範費用項目</h3>
               <div class="form-grid">
                 <div class="field-group">
-                  <label class="field-label" for="calc-identity">就醫身分減免別</label>
+                  <label class="field-label" for="calc-identity">示範費用情境</label>
                   <select id="calc-identity" class="field-input">
-                    <option value="regular">一般健保身分（成人／學童）</option>
-                    <option value="child3">3 歲以下兒童（政府補助門診部分負擔）</option>
-                    <option value="exempt">重大傷病相關就醫／福保／榮民（免部分負擔）</option>
-                    <option value="disability">持身心障礙證明（門診 50 元、藥費基層標準）</option>
-                    <option value="refill">示範慢性病連續處方箋領藥情境</option>
+                    <option value="regular">一般試算情境</option>
+                    <option value="child3">只計示範掛號費</option>
+                    <option value="refill">不計示範掛號及藥品費用</option>
                   </select>
                 </div>
                 <div class="field-group">
-                  <label class="field-label" for="calc-drug-tier">預估當次健保藥費級距</label>
+                  <label class="field-label" for="calc-drug-tier">藥品費用範例</label>
                   <select id="calc-drug-tier" class="field-input">
-                    <option value="0">NT$100 以下（一般 3 日口服藥，診所免收 0 元）</option>
-                    <option value="20">NT$101–200（含鼻噴劑等，加收 20 元）</option>
-                    <option value="40">NT$201–300（加收 40 元）</option>
-                    <option value="200">NT$1,001 以上（診所藥品部分負擔封頂 200 元）</option>
+                    <option value="0">示範 NT$0</option>
+                    <option value="20">示範 NT$20</option>
+                    <option value="40">示範 NT$40</option>
+                    <option value="200">示範 NT$200</option>
                   </select>
                 </div>
                 <div class="field-group full">
-                  <label class="field-label" for="calc-selfpay-item">加選自費精準檢測參考項目（可不選）</label>
+                  <label class="field-label" for="calc-selfpay-item">自費項目範例（可不選）</label>
                   <select id="calc-selfpay-item" class="field-input">
-                    <option value="0">無（純健保門診與必要之健保給付處置）</option>
-                    <option value="1200">高單位呼吸道舒緩營養修復諮詢參考（示範定價 NT$1,200）</option>
-                    <option value="2800">居家睡眠呼吸中止生理檢測儀單晚專案參考（示範定價 NT$2,800）</option>
-                    <option value="3600">台灣常見 36 項環境與食物特異性 IgE 過敏原檢測參考（示範定價 NT$3,600）</option>
+                    <option value="0">不加選</option>
+                    <option value="1200">自費項目 A：示範 NT$1,200</option>
+                    <option value="2800">自費項目 B：示範 NT$2,800</option>
+                    <option value="3600">自費項目 C：示範 NT$3,600</option>
                   </select>
                 </div>
               </div>
 
               <div style="margin-top:18px; padding:16px; border-radius:12px; background:var(--bg-surface); border:1px solid var(--brand-border);">
                 <div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px;">
-                  <span style="font-size:14px; font-weight:700; color:var(--text-secondary);">示範試算總額（含虛構掛號費 NT$200）：</span>
+                  <span style="font-size:14px; font-weight:700; color:var(--text-secondary);">示範試算總額：</span>
                   <strong class="num-mono" style="font-size:30px; color:var(--brand-primary);" id="calc-total-amount">NT$250</strong>
                 </div>
                 <p style="font-size:13px; color:var(--text-muted); margin:8px 0 0;" id="calc-breakdown-note">
-                  明細：示範掛號費 NT$200 ＋ 基層診所門診基本部分負擔 NT$50 ＋ 藥品部分負擔 NT$0。相較未經轉診直接赴醫學中心門診（基本部分負擔 NT$420＋藥費至少 NT$10），單次健保部分負擔即節省 NT$380。
+                  示範明細：掛號 NT$200 ＋ 門診 NT$50 ＋ 藥品 NT$0。
                 </p>
               </div>
             </div>
 
-            <div>
-              <h3 style="margin:0 0 12px; font-size:18px;">2026 分級醫療門診部分負擔法定對照表</h3>
-              <div class="table-scroll-wrap">
-                <table class="clean-table" style="min-width:480px;" aria-label="各級醫療院所健保部分負擔比較表">
-                  <thead>
-                    <tr>
-                      <th>醫療層級</th>
-                      <th>門診基本部分負擔</th>
-                      <th>藥費 100 元以下</th>
-                      <th>藥品負擔上限</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td><strong>模擬基層耳鼻喉科診所</strong></td>
-                      <td class="num-mono" style="color:var(--brand-primary); font-weight:800;">NT$50</td>
-                      <td class="num-mono">NT$0（免收）</td>
-                      <td class="num-mono">NT$200</td>
-                    </tr>
-                    <tr>
-                      <td>地區醫院（未經轉診）</td>
-                      <td class="num-mono">NT$80（轉診 50）</td>
-                      <td class="num-mono">NT$0</td>
-                      <td class="num-mono">NT$200</td>
-                    </tr>
-                    <tr>
-                      <td>區域醫院（未經轉診）</td>
-                      <td class="num-mono">NT$240（轉診 100）</td>
-                      <td class="num-mono">NT$10</td>
-                      <td class="num-mono">NT$300</td>
-                    </tr>
-                    <tr>
-                      <td>醫學中心（未經轉診）</td>
-                      <td class="num-mono">NT$420（轉診 170）</td>
-                      <td class="num-mono">NT$10</td>
-                      <td class="num-mono">NT$300</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-              <p style="font-size:12px; color:var(--text-muted); margin:10px 0 0;">
-                費用與轉診內容僅展示介面；本頁不開立轉診單或收費。實際規定請查衛生福利部中央健康保險署。
-              </p>
-            </div>
           </div>
         </div>
       </section>
@@ -5226,7 +5180,7 @@
         var baseCopay = 50;
         var finalDrugCopay = drugFee;
 
-        if (identity === 'child3' || identity === 'exempt') {
+        if (identity === 'child3') {
           baseCopay = 0;
           finalDrugCopay = 0;
         } else if (identity === 'refill') {
@@ -5238,16 +5192,9 @@
         var total = regFee + baseCopay + finalDrugCopay + selfPay;
         document.getElementById('calc-total-amount').textContent = 'NT$' + total.toLocaleString('en-US');
 
-        var savingVsCenter = (420 + (drugFee === 0 ? 10 : drugFee)) - (baseCopay + finalDrugCopay);
-        var note = '明細：掛號費 NT$' + regFee + ' ＋ 基層門診基本部分負擔 NT$' + baseCopay + ' ＋ 藥品部分負擔 NT$' + finalDrugCopay;
-        if (selfPay > 0) {
-          note += ' ＋ 自費檢測參考 NT$' + selfPay.toLocaleString('en-US');
-        }
-        if (identity === 'refill') {
-          note += '（診所開立慢箋第 2、3 次回領免掛號費與部分負擔）。';
-        } else {
-          note += '。相較未經轉診直接赴醫學中心門診，健保法定部分負擔立省 NT$' + Math.max(0, savingVsCenter) + '。';
-        }
+        var note = '示範明細：掛號 NT$' + regFee + ' ＋ 門診 NT$' + baseCopay + ' ＋ 藥品 NT$' + finalDrugCopay;
+        if (selfPay > 0) note += ' ＋ 自費項目 NT$' + selfPay.toLocaleString('en-US');
+        note += '。';
         document.getElementById('calc-breakdown-note').textContent = note;
       }
 
