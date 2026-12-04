@@ -2326,7 +2326,8 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         const date = Date.parse(match[1]+'T00:00:00Z');
         const taipei = new Date(nowMs+8*3600000);
         if (!Number.isFinite(date) || !Number.isFinite(+taipei) || new Date(date).toISOString().slice(0,10)!==match[1]) return 'unverified';
-        return match[1]>taipei.toISOString().slice(0,10)?'future':'allow';
+        const day = taipei.toISOString().slice(0,10);
+        return match[1] < day ? 'past' : match[1] > day ? 'future' : 'allow';
       }
       function deskCheckIn(rec) {
         if (!rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'reserved' || clinicArrivalDateGate(rec,Date.now())!=='allow' ||
@@ -2712,7 +2713,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         document.getElementById('ticket-assigned-no').textContent = '#' + ticket.ticketNo + ' 號';
         document.getElementById('ticket-eta-summary').textContent =
           visit && visit.webArrival ? (visit.webArrival === 'left-before-visit' ? '櫃檯已記錄看診前離開；不再列入候診，原示範憑證仍可核對。' : visit.webArrival === 'no-show' ? '櫃檯已將這張示範預約登記為未到診，不再叫號。' : visit.webArrival === 'reserved'
-            ? (clinicArrivalDateGate(visit,Date.now())==='future' ? '請在預約日期到櫃檯核對本張示範憑證。' : '抵達後由櫃檯核對這張憑證，才會進入候診。')
+            ? ({future:'請在預約日期到櫃檯核對本張示範憑證。', past:'這張示範憑證的預約日期已過，仍可查詢，但不能報到。', unverified:'目前無法核對示範預約日期，暫不能報到。', allow:'抵達後由櫃檯核對這張憑證，才會進入候診。'}[clinicArrivalDateGate(visit,Date.now())])
             : visit.demoVisit === 'in-room' ? '醫師已接手這張示範票。'
             : visit.demoRx ? demoPharmacyStatus(visit) + '。'
             : visit.closedWithoutDemoRx ? '示範已結案，沒有處方，不需到藥房。'
@@ -3764,7 +3765,8 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               const arrivalDateGate = clinicArrivalDateGate(rec,Date.now());
               if (arrivalDateGate !== 'allow') {
                 const later = document.createElement('span');
-                later.textContent = arrivalDateGate === 'future' ? '預約日未到，先查憑證，不列入候診。' : '無法核對示範預約日期，暫不能報到。';
+                later.textContent = arrivalDateGate === 'future' ? '預約日未到，先查憑證，不列入候診。' : arrivalDateGate === 'past'
+                  ? '示範預約日期已過，可查憑證，不列入候診。' : '無法核對示範預約日期，暫不能報到。';
                 actions.appendChild(later);
               } else {
               var desk = document.createElement('button');
@@ -3774,7 +3776,16 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               desk.textContent = '確認已到診';
               desk.setAttribute('aria-label', '確認已到診：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
               desk.addEventListener('click', function () {
-                if (!deskCheckIn(rec)) return;
+                if (!deskCheckIn(rec)) {
+                  if (clinicArrivalDateGate(rec,Date.now()) === 'past') {
+                    if (state.lastTicket?.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
+                    renderLookupResults(document.getElementById('lookup-query-input').value);
+                    renderHisTable();
+                    if (document.activeElement === document.body) focusJourneyTarget(document.getElementById('his-status-filter'));
+                    showToast('示範預約日期已過，不能報到。');
+                  }
+                  return;
+                }
                 if (state.lastTicket?.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
                 syncQueueReadouts();
                 renderLookupResults(document.getElementById('lookup-query-input').value);
