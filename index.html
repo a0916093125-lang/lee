@@ -4580,7 +4580,6 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
             '<td><span class="badge ' + badgeClass + '">' + rec.status + '</span><div class="num-mono" style="font-size:11px; color:var(--text-muted); margin-top:4px;">' + rec.eRxHash + '</div></td>' +
             '<td><div style="display:flex; flex-direction:column; gap:6px;">' +
               '<button type="button" class="btn-secondary js-view-fhir" style="min-height:36px; padding:6px 10px; font-size:12px;">檢視 FHIR R4</button>' +
-              (!rec.adminWalkin && rec.status !== '已完診' ? '<button type="button" class="btn-amber js-complete-erx" style="min-height:36px; padding:6px 10px; font-size:12px;">完診簽發電子處方</button>' : '') +
             '</div></td>';
 
           var viewBtn = tr.querySelector('.js-view-fhir');
@@ -4592,18 +4591,6 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
             document.getElementById('fhir-json-bundle-pre').textContent = JSON.stringify(buildFhirBundleForRecord(rec), null, 2);
             openModalSafe(modal);
           });
-
-          var erxBtn = tr.querySelector('.js-complete-erx');
-          if (erxBtn) {
-            erxBtn.addEventListener('click', function () {
-              rec.status = '已完診';
-              rec.eRxHash = 'FHIR-ERX-' + fnv1aHash(rec.id + Date.now());
-              var erxEl = document.getElementById('his-kpi-erx');
-              erxEl.textContent = String((parseInt(erxEl.textContent, 10) || 41) + 1);
-              renderHisTable();
-              showToast('已透過 HCA 醫事憑證模擬簽章，產製 ' + rec.patientName + ' 之單一 FHIR 電子處方箋 QR Code！');
-            });
-          }
 
           tbody.appendChild(tr);
         });
