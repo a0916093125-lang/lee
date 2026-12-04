@@ -2875,11 +2875,11 @@ function createDentalIntakeDemo(slotList=demoSlots) {
         const e=name=>document.getElementById('demo-dental-'+name);
         const dept=document.getElementById('demo-book-dept'), form=e('book'), slot=e('slot'), type=e('type');
         const status=e('status'), jump=e('jump'), desk=e('desk'), rows=e('rows'), feedback=e('feedback');
-        const presented=e('presented');
+        const presented=e('presented'), back=e('return');
         const day='2031-01-02', team='dental-demo';
         const slots=[{id:'dental-am1',team:'dental',day,from:600,to:620},{id:'dental-am2',team:'dental',day,from:625,to:640},{id:'dental-pm',team:'dental',day,from:840,to:870}];
         const intake=createDentalIntakeDemo(slots);
-        let receipt='';
+        let receipt='', returnReceipt='';
         let chairs=[{id:'A',team,status:'reset-pending'},{id:'B',team,status:'ready'}];
         const labels={'reset-pending':'待確認可用',ready:'可安排',allocated:'已保留',seated:'已入座','equipment-hold':'設備暫停安排'};
         const chairOf=code=>chairs.find(c=>c.assignedCode===code);
@@ -2906,6 +2906,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
         function renderDesk() {
           const records=intake.getVisible(team);
           desk.hidden=!records.length;
+          back.textContent=returnReceipt?'返回牙科預約：'+returnReceipt:'返回病人的牙科預約';
           e('chair-summary').textContent='牙科診椅：'+chairs.map(c=>c.id+' '+labels[c.status]).join('｜')+'。僅演練工作人員安排，不會自動叫號。';
           rows.replaceChildren();
           presented.replaceChildren(new Option('尚未核對',''));
@@ -2926,6 +2927,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
                   return;
                 }
                 if(!intake.arrive(team,presented.value).ok)return;
+                returnReceipt=rec.code;
                 renderDesk(); renderReceipt();
                 feedback.textContent='已核對 '+rec.code+'。僅完成示範櫃檯報到，不加入叫號。';
                 feedback.focus();
@@ -3034,6 +3036,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
             return;
           }
           receipt=answer.record.code;
+          returnReceipt=receipt;
           feedback.textContent='';
           renderReceipt();renderDesk();
         });
@@ -3043,7 +3046,9 @@ function createDentalIntakeDemo(slotList=demoSlots) {
           switchView('view-his-db');
           requestAnimationFrame(()=>focusJourneyTarget(document.getElementById('desk-'+receipt)));
         });
-        e('return').addEventListener('click',()=>{
+        back.addEventListener('click',()=>{
+          if(!intake.getVisible(team).some(rec=>rec.code===returnReceipt))return;
+          receipt=returnReceipt;
           dept.value='dental';renderScope();
           switchView('view-booking');
           requestAnimationFrame(()=>focusJourneyTarget(status));
