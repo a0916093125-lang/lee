@@ -25,7 +25,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
   <style>
     :root {
@@ -882,12 +881,6 @@
       font-weight: 800;
       margin: 6px 0 2px;
       color: var(--text-primary);
-    }
-
-    .chart-wrap {
-      position: relative;
-      height: 260px;
-      width: 100%;
     }
 
     .code-viewer {
@@ -1924,8 +1917,6 @@
         </div>
       </div>
 
-      <!-- Analytics Charts Grid -->
-      <div class="split-grid">
         <div class="card">
           <h3 style="margin:0 0 6px; font-size:18px;">耳鼻喉科：兩種預約入口演練結果</h3>
           <p>只計本分頁成功建立、未取消的虛構預約。這不是實際流量，也沒有傳送或保存統計。</p>
@@ -1934,17 +1925,6 @@
             <p id="demo-booking-flow-ai">AI 推薦連結：未取消預約 0 筆，已核對報到 0 筆。</p>
           </div>
         </div>
-
-        <div class="card">
-          <h3 style="margin:0 0 6px; font-size:18px;">各時段看診與行政接線示意</h3>
-          <p style="font-size:13px; color:var(--text-muted); margin:0 0 14px;">
-            下方為固定虛構數字，不是診所實績，也不代表有 AI 接線或分流。
-          </p>
-          <div class="chart-wrap">
-            <canvas id="chart-hourly-load"></canvas>
-          </div>
-        </div>
-      </div>
     </section>
 
   </main>
@@ -2252,7 +2232,6 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
         if (viewId === 'view-his-db') {
           renderHisTable();
-          initOrUpdateCharts();
         }
       }
 
@@ -2318,9 +2297,6 @@
         var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
         root.setAttribute('data-theme', next);
         document.getElementById('theme-label-text').textContent = next === 'dark' ? '淺色明亮' : '深色護眼';
-        if (state.activeView === 'view-his-db') {
-          initOrUpdateCharts();
-        }
       });
 
       // =========================================================================
@@ -4594,52 +4570,6 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         downloadBlobFile('lijia-ent-his-records.csv', '\uFEFF' + header + rows, 'text/csv;charset=utf-8');
         showToast('已匯出門診清冊 CSV 報表');
       });
-
-      var channelChart = null;
-      var hourlyChart = null;
-
-      function initOrUpdateCharts() {
-        if (typeof window.Chart === 'undefined') return;
-        var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-        var labelColor = isDark ? '#CBD5E1' : '#475569';
-        var gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.07)';
-
-        var c2 = document.getElementById('chart-hourly-load');
-        if (c2) {
-          if (hourlyChart) hourlyChart.destroy();
-          hourlyChart = new window.Chart(c2, {
-            type: 'bar',
-            data: {
-              labels: ['08:30–10:00', '10:00–12:00', '14:30–16:00', '16:00–17:30', '18:00–19:30', '19:30–21:30'],
-              datasets: [
-                {
-                  label: '模擬看診人次',
-                  data: [18, 22, 14, 16, 26, 24],
-                  backgroundColor: '#0F766E',
-                  borderRadius: 6
-                },
-                {
-                  label: '模擬行政詢問數',
-                  data: [24, 19, 15, 18, 35, 31],
-                  backgroundColor: '#D97706',
-                  borderRadius: 6
-                }
-              ]
-            },
-            options: {
-              responsive: true,
-              maintainAspectRatio: false,
-              scales: {
-                x: { ticks: { color: labelColor }, grid: { display: false } },
-                y: { ticks: { color: labelColor }, grid: { color: gridColor }, beginAtZero: true }
-              },
-              plugins: {
-                legend: { labels: { color: labelColor } }
-              }
-            }
-          });
-        }
-      }
 
       // =========================================================================
       // 10. READ-ONLY WEBMCP DEMO REGISTRATION
