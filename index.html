@@ -1545,19 +1545,6 @@
       <div class="split-grid">
         <!-- Left: 3-Step Smart Appointment Form (Annotated for WebMCP) -->
         <div class="card">
-          <details class="card" id="calendar-demo" style="margin:0 0 14px;">
-            <summary style="font-weight:750;cursor:pointer;">示範行事曆提醒檔</summary>
-            <p>用自選日期產生一個「非真實掛號」的 .ics 樣本，演練行事曆匯入。和上方／下方的掛號資料無關，不會自動加入行事曆、預約或通知。</p>
-            <div style="display:flex;flex-wrap:wrap;gap:12px;">
-              <div><label for="calendar-demo-date" style="display:block;">演練日期</label><input type="date" id="calendar-demo-date" class="field-input" min="2026-01-01" max="2099-12-31"></div>
-              <div><label for="calendar-demo-time" style="display:block;">演練時間（台北）</label><select id="calendar-demo-time" class="field-input"><option value="09:00">09:00</option><option value="18:00">18:00</option></select></div>
-            </div>
-            <div class="hero-cta-row" style="margin-top:9px;">
-              <button type="button" class="btn-primary" id="calendar-demo-prepare">產生提醒檔預覽</button>
-              <span id="calendar-demo-download-container" hidden><a id="calendar-demo-download" class="btn-secondary" download="fictional-clinic-training.ics">下載示範 .ics</a></span>
-            </div>
-            <p id="calendar-demo-status" role="status">請選一個演練日期。</p>
-          </details>
           <p id="demo-ai-referral" hidden>你從示範 AI 推薦連結進來。請在這裡選日期與時段並確認；推薦連結不會保留名額，也不是掛號憑證。</p>
           <style>#demo-dental-jump[hidden]{display:none!important}</style>
           <div id="demo-return-mode" hidden style="margin-bottom:12px;">
@@ -5183,34 +5170,6 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
   });
   showOther.addEventListener("click",function(){if (!dialog.open || !current) return; reply = !reply; draw();});
   dialog.addEventListener("close",function(){launcher.focus();});
-}());
-</script>
-<script>
-(function(){
-  "use strict";
-  var get = function(k){return document.getElementById("calendar-demo-" + k);};
-  var date = get("date"), time = get("time"), link = get("download"), status = get("status"), container = get("download-container");
-  function clear(){link.removeAttribute("href");container.hidden = true;}
-  function stamp(d){return d.toISOString().slice(0,19).replace(/[-:]/g,"") + "Z";}
-  function create(day, at, now){
-    if (!/^20[2-9]\d-\d{2}-\d{2}$/.test(day) || day < "2026-01-01" || day > "2099-12-31" || !["09:00","18:00"].includes(at)) return null;
-    var check = new Date(day + "T00:00:00Z");
-    if (!Number.isFinite(check.getTime()) || check.toISOString().slice(0,10) !== day) return null;
-    var start = new Date(day + "T" + at + ":00+08:00"), end = new Date(start.getTime() + 20*60000);
-    return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Clinic Demo//Fictional Calendar Exercise//ZH-TW",
-      "BEGIN:VEVENT","UID:clinic-training-" + stamp(start) + "@demo.invalid",
-      "DTSTAMP:" + stamp(now),"DTSTART:" + stamp(start),"DTEND:" + stamp(end),
-      "SUMMARY:【演練】非真實掛號","DESCRIPTION:虛構資料。未預約任何診所。",
-      "TRANSP:TRANSPARENT","END:VEVENT","END:VCALENDAR",""].join("\r\n");
-  }
-  [date,time].forEach(function(x){ x.addEventListener("change",function(){clear();status.textContent="條件已變更，請重新產生。";}); });
-  get("prepare").addEventListener("click",function(){
-    clear();
-    var data = create(date.value,time.value,new Date());
-    if (!data) {status.textContent="請選擇 2026 至 2099 年的有效日期和示範時間。";date.focus();return;}
-    link.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(data); container.hidden = false;
-    status.textContent = "【演練】非真實掛號｜" + date.value + " " + time.value + " 台北時間起，20 分鐘。尚未加入行事曆。";
-  });
 }());
 </script>
 
