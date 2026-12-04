@@ -4548,6 +4548,10 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                 syncQueueReadouts();
                 renderLookupResults(document.getElementById('lookup-query-input').value);
                 renderHisTable();
+                if (document.activeElement === document.body) {
+                  focusJourneyTarget(document.getElementById('demo-staff-ticket-' + rec.id)?.firstElementChild ||
+                    document.getElementById('his-status-filter'));
+                }
                 showToast('櫃檯已核對 #' + rec.seqNo + ' 號示範憑證。' + (rec.status === '已報到・過號' ? '請使用過號回叫。' : '已列入候診。'));
               });
               actions.appendChild(desk);
