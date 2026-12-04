@@ -4368,9 +4368,11 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         "pharmacy:pharmacist-verified": "待示範領取",
         "followup:new": "待查看回報",
         "followup:seen": "待櫃檯受理聯繫需求",
-        "followup:acknowledged": "聯繫需求已受理，待結案"
+        "followup:acknowledged": "聯繫需求已受理，待本班處理",
+        "followup:acknowledged-deferred": "聯繫需求已交班，待接回"
       };
       var stage = role === "pharmacy" ? rec.demoRx?.stage : role === "followup" ? rec.demoFollowup?.status : "";
+      if (role === "followup" && stage === "acknowledged" && rec.demoFollowup.nextShift === true) stage = "acknowledged-deferred";
       var label = steps[role + ":" + stage];
       return label ? [{ room:rec.room, number:rec.seqNo, id:rec.id, stage:role + ":" + stage, label:label }] : [];
     }).sort(function(a,b) { return a.room - b.room || a.number - b.number || String(a.id).localeCompare(String(b.id)); });
