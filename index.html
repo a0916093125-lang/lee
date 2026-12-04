@@ -1209,16 +1209,12 @@
         </div>
 
         <!-- Right Hero: Real-Time Dual Consultation Room Queue Lightboard -->
-        <aside class="card queue-board" id="live-queue-panel" aria-label="當日即時看診進度燈號">
+        <aside class="card queue-board" id="live-queue-panel" aria-label="示範候診與叫號看板">
           <div>
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
               <span class="badge badge-success"><span class="pulse-dot"></span> 模擬資料 · 非即時門診</span>
-              <span class="num-mono" style="font-size:13px; color:var(--text-muted);" id="live-clock-text">台北時間同步中</span>
             </div>
             <h2 style="font-size:20px; font-weight:800; margin:0 0 6px;">雙診間叫號展示</h2>
-            <p style="font-size:13px; color:var(--text-muted); margin:0 0 16px;" id="clinic-session-banner">
-              目前時段：晚間門診（18:00–21:30，報到截止 21:00）
-            </p>
 
             <button type="button" class="btn-secondary" id="project-open" aria-haspopup="dialog" style="margin-top:12px;">開啟大字投影</button>
             <div id="demo-notice-display" role="status" hidden style="padding:12px; margin:0 0 12px; border:1px solid var(--border-subtle); border-radius:10px; background:var(--accent-amber-soft);">
@@ -2708,26 +2704,8 @@
       });
 
       // =========================================================================
-      // 4. REAL-TIME QUEUE BOARD, CLOCK & ARRIVAL ESTIMATOR
+      // 4. SIMULATED QUEUE BOARD & ARRIVAL ESTIMATOR
       // =========================================================================
-      function updateTaipeiClock() {
-        try {
-          var now = new Date();
-          var fmt = new Intl.DateTimeFormat('zh-TW', {
-            timeZone: 'Asia/Taipei',
-            month: '2-digit',
-            day: '2-digit',
-            weekday: 'short',
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false
-          }).format(now);
-          document.getElementById('live-clock-text').textContent = '台北 ' + fmt;
-        } catch (e) {
-          document.getElementById('live-clock-text').textContent = '即時連線同步中';
-        }
-      }
-
       function syncQueueReadouts() {
         var r1Wait = roomWaiting(1);
         var r2Wait = roomWaiting(2);
@@ -5387,8 +5365,6 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
       demoHoldDateInput.value = document.getElementById('book-date').value;
       demoHoldDateInput.addEventListener('input', syncDemoDatedHold);
       syncDemoDatedHold();
-      updateTaipeiClock();
-      setInterval(updateTaipeiClock, 30000);
       syncQueueReadouts();
       updateNhiCalculator();
       renderLookupResults('');
