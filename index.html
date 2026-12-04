@@ -1223,25 +1223,6 @@
             </div>
           </div>
 
-          <!-- Interactive "When Should I Leave Home?" Estimator -->
-          <div style="background:var(--bg-canvas); padding:14px; border-radius:12px; border:1px solid var(--border-subtle);">
-            <label for="my-ticket-input" style="font-size:13px; font-weight:700; display:block; margin-bottom:8px;">
-              已拿號碼牌？輸入您的掛號號碼試算建議抵達時間：
-            </label>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <select id="my-ticket-room" class="field-input" style="flex:1; min-width:120px;" aria-label="選擇診間">
-                <option value="1">一診（目前 28 號）</option>
-                <option value="2">二診（目前 19 號）</option>
-              </select>
-              <input type="number" id="my-ticket-input" class="field-input num-mono" style="width:110px;" min="1" max="120" value="34" aria-label="輸入掛號號碼">
-              <button type="button" class="btn-amber" id="btn-calc-arrival">推算候診</button>
-            </div>
-            <p id="ticket-eta-result" style="font-size:13px; color:var(--brand-primary); font-weight:700; margin:10px 0 0;">
-              示範：一診 34 號前方還有 6 號，依每號 5 分鐘試算為 30 分鐘。不是實際候診時間。
-            </p>
-          </div>
-
-
           <div class="trust-metrics-strip">
             <div class="metric-mini">
               <strong>兩科演練</strong>
@@ -2185,7 +2166,7 @@
       });
 
       // =========================================================================
-      // 4. SIMULATED QUEUE BOARD & ARRIVAL ESTIMATOR
+      // 4. SIMULATED QUEUE BOARD
       // =========================================================================
       function syncQueueReadouts() {
         var r1Wait = roomWaiting(1);
@@ -2209,44 +2190,12 @@
         document.getElementById('ctrl-room2-badge').textContent = '目前叫號 #' + state.room2Current;
         document.getElementById('his-kpi-total').textContent = String(activeTotal(1) + activeTotal(2));
 
-        var selRoom = document.getElementById('my-ticket-room');
-        if (selRoom && selRoom.options.length >= 2) {
-          selRoom.options[0].textContent = '一診（目前 ' + state.room1Current + ' 號）';
-          selRoom.options[1].textContent = '二診（目前 ' + state.room2Current + ' 號）';
-        }
-
         var floatBtn = document.getElementById('btn-floating-ai');
         if (floatBtn) {
           floatBtn.innerHTML = '<span class="pulse-dot" style="background:#FFFFFF;"></span><span>AI 接線客服｜一診 #' + state.room1Current + '・二診 #' + state.room2Current + '</span>';
         }
 
-        calculateTicketETA();
       }
-
-      function calculateTicketETA() {
-        var roomVal = document.getElementById('my-ticket-room').value;
-        var myNo = parseInt(document.getElementById('my-ticket-input').value, 10);
-        var out = document.getElementById('ticket-eta-result');
-        if (isNaN(myNo) || myNo < 1) {
-          out.textContent = '請輸入有效的正整數掛號號碼（例如 34）。';
-          return;
-        }
-        var current = roomVal === '1' ? state.room1Current : state.room2Current;
-        var roomLabel = roomVal === '1' ? '一診' : '二診';
-        var diff = myNo - current;
-        if (diff === 0) {
-          out.textContent = roomLabel + ' ' + myNo + ' 號在示範叫號中已輪到；此頁未連接實際診所。';
-        } else if (diff < 0) {
-          out.textContent = roomLabel + ' 目前已看到 ' + current + ' 號（您的 ' + myNo + ' 號已過號 ' + Math.abs(diff) + ' 號）。這是過號演練，實際安排不由此頁決定。';
-        } else {
-          var mins = diff * 5;
-          out.textContent = roomLabel + ' ' + myNo + ' 號前方尚有 ' + diff + ' 位，示範預估約 ' + mins + ' 分鐘，不是實際候診時間。';
-        }
-      }
-
-      document.getElementById('btn-calc-arrival').addEventListener('click', calculateTicketETA);
-      document.getElementById('my-ticket-room').addEventListener('change', calculateTicketETA);
-      document.getElementById('my-ticket-input').addEventListener('input', calculateTicketETA);
 
       // =========================================================================
       // 5. SYMPTOM FILTER & QUICK SPECIALTY BOOKING
