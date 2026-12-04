@@ -4178,6 +4178,11 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
             back.addEventListener('click',function () {
               var ticket = getDemoTicketSnapshot(rec,activeFormBookings,state.records,state.cancelledNumbers);
               if (!ticket) return;
+              const department = document.getElementById('demo-book-dept');
+              if (department.value !== 'ent') {
+                department.value = 'ent';
+                department.dispatchEvent(new Event('change',{bubbles:true}));
+              }
               state.lastTicket = Object.assign({},ticket);
               renderBookingReceipt(state.lastTicket);
               switchView('view-booking');
