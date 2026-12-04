@@ -1614,8 +1614,8 @@
               <p id="demo-book-hold-message" role="status"></p>
               <button type="button" class="btn-secondary" id="demo-book-hold-choice" hidden>選一診早診（不會掛號）</button>
             </div>
-            <div id="sunday-guard-banner" style="display:none; margin-bottom:16px; padding:12px 14px; border-radius:10px; background:var(--accent-amber-soft); color:var(--accent-amber); font-size:13px; font-weight:700;">
-              貼心防呆提醒：您原選日期為週日休診日，系統已自動為您順延至最近開診週一，避免白跑一趟！
+            <div id="sunday-guard-banner" role="status" tabindex="-1" style="display:none; margin-bottom:16px; padding:12px 14px; border-radius:10px; background:var(--accent-amber-soft); color:var(--accent-amber); font-size:13px; font-weight:700;">
+              週日不開放這項示範掛號。請自行選擇其他日期；沒有變更日期或建立掛號。
             </div>
 
             <h3 style="margin:0 0 14px; font-size:18px;">Step 3. 確認示範掛號</h3>
@@ -2612,20 +2612,12 @@
       }
 
       function enforceSundayGuardrail(dateInput) {
-        if (!dateInput.value) return;
-        var parts = dateInput.value.split('-');
-        var dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-        var banner = document.getElementById('sunday-guard-banner');
-        if (dt.getDay() === 0) {
-          dt.setDate(dt.getDate() + 1);
-          var y = dt.getFullYear();
-          var m = ('0' + (dt.getMonth() + 1)).slice(-2);
-          var d = ('0' + dt.getDate()).slice(-2);
-          dateInput.value = y + '-' + m + '-' + d;
-          banner.style.display = 'block';
-        } else {
-          banner.style.display = 'none';
-        }
+        const raw = dateInput.value;
+        const civil = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(raw+'T00:00:00Z') : null;
+        const sunday = Boolean(civil && Number.isFinite(+civil) &&
+          civil.toISOString().slice(0,10) === raw && civil.getUTCDay() === 0);
+        document.getElementById('sunday-guard-banner').style.display = sunday ? 'block' : 'none';
+        return sunday;
       }
 
       document.getElementById('book-date').addEventListener('change', function () {
@@ -3591,6 +3583,10 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
             status.textContent = gate === 'reuse-existing' ? '這次就診已有一張後續示範掛號。' : '請選原就診日期之後且非週日的有效日期，沒有建立掛號。';
             status.focus(); return;
           }
+        }
+        if (!demoReturnIntent && enforceSundayGuardrail(document.getElementById('book-date'))) {
+          focusJourneyTarget(document.getElementById('sunday-guard-banner'));
+          return;
         }
         // A reason or source change is not a new appointment for the same sample and slot.
         var bookingKey = JSON.stringify([nameVal, phoneVal, last4Val, dateVal, sessionVal]);
