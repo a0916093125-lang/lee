@@ -1357,7 +1357,7 @@
           <span class="badge badge-teal">同分頁預約與櫃檯交接展示</span>
           <h2 class="section-title" id="booking-h2">模擬掛號與進度查詢</h2>
           <p class="section-desc">
-            預約成功會取得示範號碼與檢核碼。抵達後由櫃檯確認報到，才加入候診；報到前可在此查詢或取消預約。
+            預約成功會取得示範號碼與檢核碼。抵達後由櫃檯確認報到，才加入候診；可用憑證查詢；預約日期未過且尚未報到，才可線上取消。
           </p>
         </div>
       </div>
@@ -1504,7 +1504,7 @@
           <div class="card">
             <h3 style="margin:0 0 8px; font-size:18px;">查詢／取消已預約掛號</h3>
             <p style="font-size:13px; color:var(--text-muted); margin:0 0 12px;">
-              填入上方憑證的完整檢核碼（只貼 VERIFY 那一行即可），才可查到並取消同一張尚未報到的示範掛號。虛構末四碼（如 <code class="num-mono">2026</code>）只供查閱，不能取消。請勿輸入真實個資。
+              填入上方憑證的完整檢核碼（只貼 VERIFY 那一行即可），可查到原憑證。預約日期未過且尚未報到時，才可取消該筆示範掛號。虛構末四碼（如 <code class="num-mono">2026</code>）只供查閱，不能取消。請勿輸入真實個資。
             </p>
             <div style="display:flex; gap:8px; margin-bottom:14px;">
               <input type="text" id="lookup-query-input" class="field-input num-mono" placeholder="完整檢核碼或虛構末四碼" aria-label="完整檢核碼或虛構末四碼">
@@ -3300,7 +3300,9 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           var identity = document.createElement('strong'), lookupStatus = document.createElement('div');
           identity.textContent = rec.patientName + '（末四碼 ' + rec.idLast4 + '）— ' + (rec.room === 1 ? '一診' : '二診') + ' #' + rec.seqNo + ' 號';
           lookupStatus.style.cssText = 'font-size:12px; color:var(--text-muted);';
-          lookupStatus.textContent = rec.chiefComplaint + '｜狀態：' + rec.status + (rec.demoRx ? '｜' + demoPharmacyStatus(rec) : '');
+          const visibleStatus = rec.webArrival === 'reserved' && clinicArrivalDateGate(rec,Date.now()) === 'past'
+            ? '預約日期已過・仍可查詢' : rec.status;
+          lookupStatus.textContent = rec.chiefComplaint + '｜狀態：' + visibleStatus + (rec.demoRx ? '｜' + demoPharmacyStatus(rec) : '');
           left.appendChild(identity);
           left.appendChild(lookupStatus);
           row.appendChild(left);
