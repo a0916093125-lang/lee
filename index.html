@@ -6568,15 +6568,9 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
             demoCancellationReceipts.set(saved.verifyHash,Object.freeze({
               room:saved.room,no:saved.ticketNo,day:saved.date,session:saved.session
             }));
-            if (state.lastTicket?.room === removed.room && state.lastTicket.ticketNo === removed.seqNo) {
-              document.getElementById('ticket-status-pill').textContent = '這張模擬號碼已取消';
-              refreshPatientQueueReceipt(removed.room);
-              renderCareReminder(state.lastTicket);
-              renderDemoFollowup(state.lastTicket);
-              document.getElementById('demo-return-start').hidden = true;
-              renderJourneyJump(state.lastTicket);
-              renderDemoSessionEdit(state.lastTicket);
-              renderDemoTicketExport(state.lastTicket);
+            if (state.lastTicket?.verifyHash === saved.verifyHash &&
+                state.lastTicket.room === saved.room && state.lastTicket.ticketNo === saved.ticketNo) {
+              renderBookingReceipt(state.lastTicket);
             }
             syncQueueReadouts();
             renderLookupResults(document.getElementById('lookup-query-input').value);
