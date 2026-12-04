@@ -2634,7 +2634,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
       }
       function canWithdrawDemoContact(rec) {
         var item = rec && rec.demoFollowup;
-        return !!(item && item.visitId === rec.id && item.choice === 'contact' && (item.status === 'new' || item.status === 'seen'));
+        return !!(item && item.visitId === rec.id && item.choice === 'contact' && (item.status === 'new' || item.status === 'seen' || item.status === 'acknowledged'));
       }
       function canRequestDemoContactAfterUpdate(rec) {
         var item = rec && rec.demoFollowup;
@@ -2653,7 +2653,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
           rec.demoFollowup = Object.freeze(Object.assign({},rec.demoFollowup,{status:'seen'})); return true;
         }
         if (action === 'withdraw' && data === rec.id && canWithdrawDemoContact(rec)) {
-          rec.demoFollowup = Object.freeze(Object.assign({},rec.demoFollowup,{status:'withdrawn'})); return true;
+          rec.demoFollowup = Object.freeze(Object.assign({},rec.demoFollowup,{status:'withdrawn',nextShift:false})); return true;
         }
         if (action === 'acknowledge' && data === rec.id && contactAwaitingAcknowledgement(rec)) {
           rec.demoFollowup = Object.freeze(Object.assign({},rec.demoFollowup,{status:'acknowledged'})); return true;
