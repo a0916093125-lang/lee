@@ -1301,52 +1301,9 @@
         </aside>
       </div>
 
-      <section class="card section-block" id="specialty-entry-demo" aria-labelledby="specialty-entry-title" style="display:none!important" hidden inert>
-        <span class="badge badge-teal">診所服務體驗 Demo</span>
-        <h2 id="specialty-entry-title">同一套流程，選耳鼻喉科或牙科</h2>
-        <p>選一個虛構科別，看看同樣的預約、報到和等候流程，如何讀取不同的排班設定。分鐘數只供這個 Demo，不代表實際看診時間或醫療建議。</p>
-        <div class="hero-cta-row" style="align-items:end;">
-          <div><label for="specialty-entry-dept">示範科別</label><select id="specialty-entry-dept" class="field-input"><option value="ent">耳鼻喉科</option><option value="dental">牙科</option></select></div>
-          <div><label for="specialty-entry-visit">行政預約類型</label><select id="specialty-entry-visit" class="field-input"><option value="first">初診</option><option value="return">回診</option></select></div>
-        </div>
-        <p id="specialty-entry-summary" role="status">耳鼻喉科初診：示範佔用 15 分鐘。</p>
-        <p id="specialty-entry-example">10:00–10:20 有 20 分鐘，放得下；10:25–10:40 有 15 分鐘，也放得下。</p>
-        <p id="specialty-entry-path">耳鼻喉科示範：選時段 → 櫃檯報到 → 等候叫號。</p>
-        <div id="visit-handoff-demo" aria-labelledby="visit-handoff-title">
-          <h3 id="visit-handoff-title">把選好的時段帶到櫃檯</h3>
-          <label for="specialty-entry-slot">帶入哪個示範空檔？</label>
-          <select id="specialty-entry-slot" class="field-input"><option value="">請選擇空檔</option><option value="0">10:00–10:20</option><option value="1">10:25–10:40</option></select>
-          <p id="specialty-entry-handoff-status" role="status">選好可用空檔，再接著練習。</p>
-          <button type="button" id="specialty-entry-handoff" disabled>用這個時段開始取號演練</button>
-          <p>這會重新開始下方的叫號演練，不建立預約。</p>
-        </div>
-        <p><a href="#demo-journey">試用兩科共用的取號與叫號演練</a> · <a href="#route-demo">試用共用無階梯動線</a></p>
-        <p>此區只供獨立取號練習，不建立預約。若要讓同一張示範憑證進入院方工作區，請使用上方「開始示範掛號」或從 AI 接線進入共用表單。</p>
-        <noscript><p>耳鼻喉科：初診 15、回診 10 分鐘；牙科：初診 30、回診 20 分鐘。以上皆為虛構設定。</p></noscript>
-      </section>
+      
 
-      <section class="card section-block" id="demo-journey" aria-labelledby="demo-journey-title" style="display:none!important" hidden inert>
-        <span class="badge badge-teal">獨立練習區</span>
-        <h2 id="demo-journey-title">走一遍：從取號到叫號</h2>
-        <p>用同一張虛構號碼牌，看訪客、櫃檯和候診看板三邊怎麼同步。不用輸入資料，也不影響其他示範。</p>
-        <ol id="demo-journey-steps" style="padding-inline-start:24px;">
-          <li id="demo-journey-s0" aria-current="step">訪客取號</li>
-          <li id="demo-journey-s1">櫃檯報到</li>
-          <li id="demo-journey-s2">候診叫號</li>
-        </ol>
-        <div class="hero-cta-row">
-          <button type="button" class="btn-primary" id="demo-journey-advance">領取示範號碼</button>
-          <button type="button" class="btn-secondary" id="demo-journey-reset" disabled>重來一次</button>
-        </div>
-        <p id="demo-journey-context" hidden></p>
-        <p id="demo-journey-slot-check" hidden><label><input type="checkbox" id="demo-journey-slot-confirm"> 櫃檯已核對這張練習號碼牌的預約時段</label></p>
-        <p id="demo-journey-status" role="status">準備好了。請先領取示範號碼。</p>
-        <dl style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr)); gap:10px; margin-bottom:0;">
-          <div><dt><strong>訪客號碼牌</strong></dt><dd id="demo-journey-ticket" style="margin:0;">尚未取號</dd></div>
-          <div><dt><strong>櫃檯報到名單</strong></dt><dd id="demo-journey-desk" style="margin:0;">沒有待報到號碼</dd></div>
-          <div><dt><strong>候診看板</strong></dt><dd id="demo-journey-board" style="margin:0;">尚無叫號</dd></div>
-        </dl>
-      </section>
+      
 
       <section class="card section-block" id="route-demo" aria-labelledby="route-demo-title">
         <h2 id="route-demo-title">無階梯動線演練</h2>
@@ -5437,55 +5394,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
   });
 }());
 </script>
-<script>
-(function () {
-  "use strict";
-  var get = function (key) { return document.getElementById("demo-journey-" + key); };
-  var advance = get("advance"), reset = get("reset"), phase = 0;
-  var ticket = "練習 01 號", ctx = null;
-  var scope = document.getElementById("demo-journey"), context = get("context"), check = get("slot-check"), confirmSlot = get("slot-confirm");
-  var rows = [
-    ["領取示範號碼", "準備好了。請先領取示範號碼。", "尚未取號", "沒有待報到號碼", "尚無叫號"],
-    ["替 01 號報到", "取號完成。現在換櫃檯確認這張號碼牌。", ticket, ticket + "｜待報到", "尚無叫號"],
-    ["呼叫 01 號", "報到完成。看板現在顯示有 1 位候診。", ticket, ticket + "｜已報到", "候診 1 位，尚未叫號"],
-    ["練習完成", "完成：訪客、櫃檯和看板的號碼一致。可重來一次。", ticket, ticket + "｜已叫號", "正在呼叫 " + ticket + "，候診 0 位"]
-  ];
-  function draw() {
-    var row = rows[phase];
-    advance.textContent = row[0];
-    ["status", "ticket", "desk", "board"].forEach(function (key, i) { get(key).textContent = row[i + 1]; });
-    var needs = Boolean(ctx && ctx.dept === "dental" && phase === 1);
-    check.hidden = !needs;
-    confirmSlot.disabled = !needs;
-    advance.disabled = phase === 3 || (needs && !confirmSlot.checked);
-    reset.disabled = phase === 0 && !ctx;
-    context.hidden = !ctx;
-    context.textContent = ctx ? "所選示範："+ctx.label+"｜"+ctx.slot : "";
-    if (needs && !confirmSlot.checked) get("status").textContent="牙科櫃檯：核對上方時段後勾選確認，這張號碼牌才能報到。";
-    for (var i = 0; i < 3; i += 1) {
-      var step = get("s" + i);
-      if (phase === i) step.setAttribute("aria-current", "step");
-      else step.removeAttribute("aria-current");
-      step.textContent = ["訪客取號", "櫃檯報到", "候診叫號"][i] + (phase > i ? "（完成）" : "");
-    }
-  }
-  advance.addEventListener("click", function () {
-    if (advance.disabled || phase >= 3) return;
-    phase += 1; draw();
-    if (phase === 1 && !check.hidden) confirmSlot.focus();
-    if (phase === 3) reset.focus();
-  });
-  confirmSlot.addEventListener("change", draw);
-  scope.addEventListener("demo-visit-start", function (ev) {
-    var d = ev.detail;
-    if (!d || !["ent","dental"].includes(d.dept) || !["first","return"].includes(d.visit) || !["10:00–10:20","10:25–10:40"].includes(d.slot)) return;
-    ctx = {dept:d.dept, slot:d.slot, label:(d.dept==="dental"?"牙科":"耳鼻喉科")+(d.visit==="first"?"初診":"回診")};
-    phase=0; confirmSlot.checked=false; draw(); advance.focus();
-  });
-  reset.addEventListener("click", function () { phase = 0; ctx = null; confirmSlot.checked = false; draw(); advance.focus(); });
-  draw();
-}());
-</script>
+
 <script>
 (function () {
   "use strict";
@@ -5833,45 +5742,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
 
 
 
-<script>
-(() => {
-  const el=k=>document.getElementById('specialty-entry-'+k);
-  const [dept,visit,summary,example,path]=['dept','visit','summary','example','path'].map(el);
-  if(![dept,visit,summary,example,path].every(Boolean)) return;
-  const config={ent:{name:'耳鼻喉科',first:15,return:10,checkin:'櫃檯報到'},dental:{name:'牙科',first:30,return:20,checkin:'櫃檯核對預約時段後報到'}};
-  const openings=[[600,620],[625,640]];
-  const slot=el('slot'), handoff=el('handoff'), msg=el('handoff-status'), target=document.getElementById('demo-journey');
-  const clock=min=>String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0');
-  const selected=()=>slot.value==='0'||slot.value==='1'?openings[Number(slot.value)]:null;
-  const updateHandoff=()=>{
-    const w=selected(), need=Object.hasOwn(config,dept.value)&&['first','return'].includes(visit.value)?config[dept.value][visit.value]:null;
-    const ok=Boolean(w&&need&&w[1]-w[0]>=need);
-    handoff.disabled=!ok;
-    msg.textContent=!w?'選好可用空檔，再接著練習。':ok?'這段空檔可開始演練。':'這段空檔不夠長，不能帶到櫃檯。';
-  };
-  const render=()=>{
-    updateHandoff();
-    if(!Object.hasOwn(config,dept.value)||!['first','return'].includes(visit.value)){
-      summary.textContent='找不到這組示範設定。';example.textContent='';path.textContent='';return;
-    }
-    const k=config[dept.value], minutes=k[visit.value];
-    summary.textContent=k.name+(visit.value==='first'?'初診':'回診')+'：示範佔用 '+minutes+' 分鐘。';
-    const a=openings.map(([start,end])=>clock(start)+'–'+clock(end)+' 有 '+(end-start)+' 分鐘，'+(minutes<=end-start?'放得下':'不夠長'));
-    example.textContent=a.join('；')+'。空檔中間的 5 分鐘不是可用時段，不能把兩段合併。';
-    path.textContent=k.name+'示範：選時段 → '+k.checkin+' → 等候叫號。';
-  };
-  dept.addEventListener('change',render);
-  visit.addEventListener('change',render);
-  slot.addEventListener('change',updateHandoff);
-  handoff.addEventListener('click',()=>{
-    updateHandoff();
-    if(handoff.disabled||!target)return;
-    const w=selected();
-    target.dispatchEvent(new CustomEvent('demo-visit-start',{detail:{dept:dept.value,visit:visit.value,slot:clock(w[0])+'–'+clock(w[1])}}));
-  });
-  render();
-})();
-</script>
+
 
 
 
