@@ -1812,14 +1812,6 @@
         </div>
       </div>
 
-        <div class="card">
-          <h3 style="margin:0 0 6px; font-size:18px;">耳鼻喉科：兩種預約入口演練結果</h3>
-          <p>只計本分頁成功建立、未取消的虛構預約。這不是實際流量，也沒有傳送或保存統計。</p>
-          <div role="status">
-            <p id="demo-booking-flow-official">一般官網：未取消預約 0 筆，已核對報到 0 筆。</p>
-            <p id="demo-booking-flow-ai">AI 推薦連結：未取消預約 0 筆，已核對報到 0 筆。</p>
-          </div>
-        </div>
     </section>
 
   </main>
@@ -3325,7 +3317,6 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         });
         if (!res.ok) { showToast('一診示範晚診已暫停新取號，請選其他示範時段。'); return; }
         activeFormBookings.set(bookingKey, {id:res.recordId, ticket:Object.assign({}, state.lastTicket)});
-        renderDemoBookingEntrances();
         if (returnOrigin) exitDemoReturnMode(false);
         focusJourneyTarget(document.getElementById('ticket-title-heading'));
         showToast('掛號成功！配發' + (res.room === 1 ? '一診' : '二診') + ' #' + res.assignedNo + ' 號（本頁模擬，非真實掛號）');
@@ -3769,29 +3760,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if (['physician-confirmed','pharmacist-verified'].includes(rec.demoRx.stage)) return '待藥房核對或領取';
         return '';
       }
-      function summarizeDemoBookingEntrances(bookings, records, cancelled) {
-        const counts = {official:[0,0], ai:[0,0]};
-        const ids = new Set();
-        for (const booking of bookings.values()) {
-          if (!booking || ids.has(booking.id)) continue;
-          const visit = canNavigateDemoTicket(booking.ticket,records,cancelled);
-          if (!visit || visit.id !== booking.id) continue;
-          const group = visit.source === '官網智慧預約系統' ? 'official' :
-            visit.source === 'AI 推薦導流（示範）' ? 'ai' : null;
-          if (!group || !['reserved','arrived','left-before-visit','no-show'].includes(visit.webArrival)) continue;
-          ids.add(visit.id);
-          counts[group][0]++;
-          if (visit.webArrival === 'arrived' || visit.webArrival === 'left-before-visit') counts[group][1]++;
-        }
-        return counts;
-      }
-      function renderDemoBookingEntrances() {
-        const counts = summarizeDemoBookingEntrances(activeFormBookings,state.records,state.cancelledNumbers);
-        document.getElementById('demo-booking-flow-official').textContent = '一般官網：未取消預約 '+counts.official[0]+' 筆，已核對報到 '+counts.official[1]+' 筆。';
-        document.getElementById('demo-booking-flow-ai').textContent = 'AI 推薦連結：未取消預約 '+counts.ai[0]+' 筆，已核對報到 '+counts.ai[1]+' 筆。';
-      }
       function renderHisTable() {
-        renderDemoBookingEntrances();
         var tbody = document.getElementById('his-records-tbody');
         if (!tbody) return;
         syncDemoHoldImpact();
