@@ -1735,7 +1735,7 @@
     </section>
 
     <!-- =====================================================================
-         VIEW 3: 24/7 ONLINE AI VOICE & TEXT MEDICAL RECEPTIONIST + TRIAGE
+         VIEW 3: PRESET ADMINISTRATIVE RECEPTION DEMO
          ===================================================================== -->
     <section class="app-view" id="view-ai-desk" aria-labelledby="ai-desk-h2">
       <div class="section-header">
@@ -1769,53 +1769,19 @@
 
           <div class="chat-messages" id="ai-chat-stream" role="log" aria-live="polite"></div>
 
-          <div class="quick-prompts-bar" aria-label="常見病患來電情境一鍵測試">
-            <button type="button" class="quick-chip" data-ai-prompt="現在一診跟二診看到幾號？要等多久？">現在看到幾號？</button>
-            <button type="button" class="quick-chip" data-ai-prompt="幫我預約明天晚診看鼻塞流鼻水跟內視鏡">從接線前往掛號表單</button>
-            <button type="button" class="quick-chip" data-ai-prompt="今天早上起床右耳突然聽不見而且一直耳鳴怎麼辦？">紅旗急症測試：單側突發聽不見</button>
-            <button type="button" class="quick-chip" data-ai-prompt="剛剛吃晚餐喉嚨卡到魚刺還有一點呼吸困難喘不過氣">紅旗急症測試：魚刺＋呼吸困難</button>
-            <button type="button" class="quick-chip" data-ai-prompt="請問看感冒或過敏的健保部分負擔跟掛號費總共多少錢？">查詢健保收費明細</button>
-            <button type="button" class="quick-chip" data-ai-prompt="我想預約居家睡眠呼吸中止症檢測（打呼很大聲）">預約居家睡眠檢測 HST</button>
+          <div class="quick-prompts-bar" aria-label="示範行政接線情境">
+            <button type="button" class="quick-chip" data-ai-prompt="queue">現在看到幾號？</button>
+            <button type="button" class="quick-chip" data-ai-prompt="booking">從接線前往掛號表單</button>
+            <button type="button" class="quick-chip" data-ai-prompt="fees">示範費用怎麼查？</button>
+            <button type="button" class="quick-chip" data-ai-prompt="staff">這個問題要由診所人員回答</button>
           </div>
 
           <p style="margin:8px 14px 14px;">選擇上方虛構情境即可試用；不開啟麥克風，也不接收真實資訊。</p>
         </div>
 
-        <!-- Right Sidebar: Triage Guardrail Rules & Live Call Deflection Telemetry -->
-        <aside style="display:flex; flex-direction:column; gap:18px;">
-          <div class="card">
-            <span class="badge badge-danger">示範範圍</span>
-            <h3 style="margin:8px 0 10px; font-size:18px;">接線不提供病情判斷</h3>
-            <p>預設安全情境只展示在哪裡停止一般掛號，不會安排就醫、加號或聯絡醫護。</p>
-          </div>
-
-          <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <h3 style="margin:0; font-size:17px;">本分頁演練計數</h3>
-              <span class="badge badge-success num-mono" id="ai-deflection-rate">不代表真實使用量</span>
-            </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;">
-              <div class="metric-mini">
-                <strong class="num-mono" id="stat-ai-handled">0</strong>
-                <span>已選的示範問題</span>
-              </div>
-              <div class="metric-mini">
-                <strong class="num-mono" id="stat-ai-booked">0</strong>
-                <span>接線轉入掛號表單</span>
-              </div>
-              <div class="metric-mini">
-                <strong class="num-mono" id="stat-redflag-count" style="color:var(--semantic-danger);">0</strong>
-                <span>預設安全情境次數</span>
-              </div>
-              <div class="metric-mini">
-                <strong class="num-mono" id="stat-nurse-queue">0</strong>
-                <span>模擬轉接佇列</span>
-              </div>
-            </div>
-            <div id="nurse-escalation-log" style="margin-top:12px; font-size:12px; color:var(--text-muted);">
-              模擬轉接佇列目前沒有案例。選一個預設情境即可體驗。
-            </div>
-          </div>
+        <aside class="card" aria-labelledby="desk-admin-scope" style="align-self:start;">
+          <h3 id="desk-admin-scope" style="margin:8px 0 10px; font-size:18px;">只示範行政接線</h3>
+          <p>可查看虛構候診進度或前往掛號表單。不接收症狀，不做病情判斷或分診，也不會聯絡診所。</p>
         </aside>
       </div>
     </section>
@@ -2338,13 +2304,6 @@
         room2Total: 24,
         cancelledNumbers: {1:new Set(),2:new Set()},
         heldSessionDate: '',
-        aiStats: {
-          handled: 0,
-          booked: 0,
-          redFlags: 0,
-          nurseQueue: 0
-        },
-        nurseEscalations: [],
         lastTicket: null,
         records: [
           {
@@ -4025,88 +3984,18 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
       });
 
       // =========================================================================
-      // 8. 24/7 AI VOICE & TEXT MEDICAL RECEPTIONIST + RED-FLAG TRIAGE ENGINE
+      // 8. FIXED ADMINISTRATIVE RECEPTION EXAMPLES
       // =========================================================================
-      function triageEntInput(text) {
-        var s = (text || '').toLowerCase();
-        var airwayDanger = /呼吸困難|喘不過氣|鎖喉|無法吞口水|窒息|嘴唇發紫|喘鳴/.test(s);
-        var suddenDeaf = /突然聽不見|突發性耳聾|耳朵突然沒聲音|單側聽不見|耳中風/.test(s);
-        var strokeVertigo = /手腳無力|口齒不清|臉歪|看東西兩個影|複視/.test(s);
-        var heavyBleed = /鼻血止不住|大量流鼻血|血流不止/.test(s);
-
-        if (airwayDanger || strokeVertigo || heavyBleed) {
-          return {
-            level: 'CRITICAL_EMERGENCY',
-            isRedFlag: true,
-            category: airwayDanger ? '疑似急性呼吸道阻塞／會厭炎紅旗警訊' : (strokeVertigo ? '疑似中樞神經血管急症眩暈警訊' : '活動性大量鼻出血警訊'),
-            reply: '【虛構安全演練】此情境展示介面提示如何停止一般掛號。本頁沒有通知醫護、安排門診或提供診斷。'
-          };
-        }
-
-        if (suddenDeaf) {
-          return {
-            level: 'URGENT_SAME_DAY_ENT',
-            isRedFlag: true,
-            category: '疑似 72 小時內突發性耳聾（感音神經性聽損急症）',
-            reply: '【虛構安全演練】此情境不提供診斷，也不替您保留時段或通知醫護。下方按鈕只演示本分頁的模擬轉接。'
-          };
-        }
-
-        if (/幾號|進度|等多久|人多嗎/.test(s)) {
-          var w1 = roomWaiting(1);
-          var w2 = roomWaiting(2);
-          return {
-            level: 'QUEUE_INQUIRY',
-            isRedFlag: false,
-            reply: '這是本分頁的虛構進度：一診 #' + state.room1Current + '，二診 #' + state.room2Current + '。您可用下方卡片演練示範取號。',
-            offerQuickBook: {
-              reason: '一般耳鼻喉科門診評估',
-              session: '晚診 (18:00-21:30)｜一診 李承翰院長'
-            }
-          };
-        }
-
-        if (/多少錢|費用|掛號費|部分負擔|自費/.test(s)) {
-          return {
-            level: 'FEE_INQUIRY',
-            isRedFlag: false,
-            reply: "這是虛構費用情境，不提供健保給付或診所報價。"
-          };
-        }
-
-        if (/睡眠|打呼|打鼾|呼吸中止|hst/.test(s)) {
-          return {
-            level: 'SLEEP_BOOKING',
-            isRedFlag: false,
-            reply: "這是固定的二診預約範例。下方按鈕不會預約檢查或安排真實醫療服務。",
-            offerQuickBook: {
-              reason: '打鼾／居家睡眠呼吸中止檢測預約',
-              session: '晚診 (18:00-21:30)｜二診 李宥蓁主任'
-            }
-          };
-        }
-
-        if (/預約|掛號|想看|鼻塞|過敏|耳鳴|眩暈|喉嚨|魚刺|感冒/.test(s)) {
-          var detectedReason = '鼻塞／過敏性鼻炎與內視鏡評估';
-          if (/耳|暈/.test(s)) detectedReason = '耳鳴／眩暈耳石評估／小兒耳痛';
-          else if (/魚刺|喉|沙啞|咳/.test(s)) detectedReason = '喉嚨異物魚刺／聲音沙啞內視鏡';
-          return {
-            level: 'APPOINTMENT_INTENT',
-            isRedFlag: false,
-            reply: '這是固定的虛構情境。請使用下方卡片演練示範掛號；不會預約實際門診或驗證健保卡。',
-            offerQuickBook: {
-              reason: detectedReason,
-              session: '晚診 (18:00-21:30)｜一診 李承翰院長'
-            }
-          };
-        }
-
-        return {
-          level: 'GENERAL_GUIDANCE',
-          isRedFlag: false,
-            reply: "這是診所 AI 接線展示。請選預設虛構情境；不收個資或病情，也不提供診斷。"
-        };
-      }
+      const receptionExamples = new Map([
+        ['queue', () => ({question:'目前的示範叫號是幾號？',
+          reply:'本分頁的虛構進度：一診 #' + state.room1Current + '，二診 #' + state.room2Current + '。這不是實際門診。'})],
+        ['booking', () => ({question:'我想前往示範掛號。',
+          reply:'請到同一份掛號表單選科別和時段後確認。接線不會保留名額或發號。',offerQuickBook:true})],
+        ['fees', () => ({question:'示範費用怎麼查？',
+          reply:'可回展示首頁查看費用試算。頁面只用虛構金額，不代表診所收費或健保給付。'})],
+        ['staff', () => ({question:'這個問題要由診所人員回答。',
+          reply:'請直接向實際院所詢問。這個 Demo 不會轉接、發通知或安排回電。'})]
+      ]);
 
       function appendAiMessage(role, text, options) {
         var opts = options || {};
@@ -4115,28 +4004,10 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         row.className = 'msg-row ' + role;
 
         var bubble = document.createElement('div');
-        bubble.className = 'msg-bubble' + (opts.isRedFlag ? ' red-flag' : '');
+        bubble.className = 'msg-bubble';
         bubble.style.whiteSpace = 'pre-line';
         bubble.textContent = text;
         row.appendChild(bubble);
-
-        if (opts.isRedFlag) {
-          var escBtn = document.createElement('button');
-          escBtn.type = 'button';
-          escBtn.className = 'btn-amber';
-          escBtn.style.marginTop = '8px';
-          escBtn.textContent = '模擬轉接流程（不會聯絡真人）';
-          escBtn.addEventListener('click', function () {
-            state.aiStats.nurseQueue += 1;
-            document.getElementById('stat-nurse-queue').textContent = String(state.aiStats.nurseQueue);
-            document.getElementById('nurse-escalation-log').textContent =
-              '最新升級紀錄：[' + new Date().toLocaleTimeString('zh-TW') + '] ' + (opts.category || '急症紅旗個案') + ' — 已加入展示佇列 #1；不會有人回電';
-            showToast('已加入模擬佇列，未發出通知或回電請求。');
-            escBtn.disabled = true;
-            escBtn.textContent = '模擬轉接完成 ✓';
-          });
-          row.appendChild(escBtn);
-        }
 
         if (opts.offerQuickBook) {
           var card = document.createElement('div');
@@ -4152,8 +4023,6 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           confirmBtn.addEventListener('click', function () {
             switchView('view-booking');
             demoAiBookingHandoff = true;
-            state.aiStats.booked += 1;
-            document.getElementById('stat-ai-booked').textContent = String(state.aiStats.booked);
             focusJourneyTarget(document.getElementById('booking-h2'));
             showToast('請在掛號表單選科別和時段後確認。接線沒有保留名額或發號。');
           });
@@ -4175,19 +4044,11 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         }
       }
 
-      function handleAiUserTurn(rawText) {
-        var clean = (rawText || '').trim();
-        if (!clean) return;
-        appendAiMessage('user', clean);
-        var result = triageEntInput(clean);
-
-        state.aiStats.handled += 1;
-        document.getElementById('stat-ai-handled').textContent = String(state.aiStats.handled);
-        if (result.isRedFlag) {
-          state.aiStats.redFlags += 1;
-          document.getElementById('stat-redflag-count').textContent = String(state.aiStats.redFlags);
-        }
-
+      function handleReceptionExample(key) {
+        const example = receptionExamples.get(key);
+        if (!example) return;
+        const result = example();
+        appendAiMessage('user', result.question);
         appendAiMessage('assistant', result.reply, result);
       }
 
@@ -4203,7 +4064,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
       var quickChips = document.querySelectorAll('[data-ai-prompt]');
       for (var qc = 0; qc < quickChips.length; qc++) {
         quickChips[qc].addEventListener('click', function () {
-          handleAiUserTurn(this.getAttribute('data-ai-prompt'));
+          handleReceptionExample(this.getAttribute('data-ai-prompt'));
         });
       }
 
