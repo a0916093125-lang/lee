@@ -1272,17 +1272,6 @@
             </p>
           </div>
 
-          <details id="ticket-watch-demo" style="margin-top:12px;padding:12px;border:1px solid var(--border-subtle);border-radius:12px;">
-            <summary style="font-weight:750;cursor:pointer;">只看我的示範號碼</summary>
-            <p style="margin-top:8px;">掛上自己的演練號碼，等這個診間叫到時，在本分頁保留一次提示。不是實況，不使用系統通知，也不收個資。</p>
-            <div style="display:flex;flex-wrap:wrap;align-items:end;gap:8px;">
-              <div><label for="ticket-watch-room" style="display:block;">追蹤哪一個診間？</label><select id="ticket-watch-room" class="field-input"><option value="1">一診</option><option value="2">二診</option></select></div>
-              <div><label for="ticket-watch-number" style="display:block;">要追蹤的示範號碼</label><input id="ticket-watch-number" class="field-input" type="number" inputmode="numeric" min="1" max="999" step="1" style="max-width:8rem;"></div>
-              <button type="button" id="ticket-watch-start" class="btn-secondary">開始追蹤</button>
-              <button type="button" id="ticket-watch-stop" class="btn-secondary" disabled>清除本頁追蹤</button>
-            </div>
-            <p id="ticket-watch-status" role="status" style="margin-top:8px;">尚未追蹤。</p>
-          </details>
 
           <div class="trust-metrics-strip">
             <div class="metric-mini">
@@ -5165,38 +5154,6 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
 
 
 
-<script>
-(function(){
-  "use strict";
-  var get=function(k){return document.getElementById("ticket-watch-"+k);};
-  var boards=[document.getElementById("board-room1-current"),document.getElementById("board-room2-current")];
-  var room=get("room"),num=get("number"),status=get("status"),stop=get("stop"), watch=null;
-  function current(i){
-    if(!boards[i])return null;
-    var t=boards[i].textContent.trim();return /^[0-9]+$/.test(t)?Number(t):null;
-  }
-  function refresh(){
-    if(!watch||watch.ended)return;
-    var n=current(watch.index);if(n===null)return;
-    var roomName=watch.index===0?"一診":"二診", msg;
-    if(n===watch.target){msg=roomName+"示範叫到 "+watch.target+" 號。此提醒只顯示一次。";watch.ended=true;}
-    else if(n>watch.target){msg=roomName+"目前示範號碼已超過 "+watch.target+" 號。未確認該號是否曾叫到。";watch.ended=true;}
-    else msg="追蹤中："+roomName+" "+watch.target+" 號。";
-    if(status.textContent!==msg)status.textContent=msg;
-  }
-  get("start").addEventListener("click",function(){
-    var target=Number(num.value), i=room.value==="1"?0:room.value==="2"?1:-1;
-    if(i<0||!Number.isInteger(target)||target<1||target>999){
-      if(!watch)status.textContent="請輸入 1 到 999 的示範號碼。";
-      if(typeof num.reportValidity==="function")num.reportValidity();return;
-    }
-    watch={index:i,target:target,ended:false};stop.disabled=false;refresh();
-  });
-  stop.addEventListener("click",function(){watch=null;stop.disabled=true;status.textContent="已清除追蹤。";});
-  var obs=new MutationObserver(refresh);
-  boards.forEach(function(board){if(board)obs.observe(board,{childList:true,characterData:true,subtree:true});});
-}());
-</script>
 
 
 
