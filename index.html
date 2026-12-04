@@ -1263,18 +1263,6 @@
 
       
 
-      <section class="card section-block" id="route-demo" aria-labelledby="route-demo-title">
-        <h2 id="route-demo-title">無階梯動線演練</h2>
-        <p>試算虛構場館從入口到服務點的無階梯路線。遇到通道或電梯停用時，練習改道，或清楚告知沒有可用路線。這不是實際場館導航。</p>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px;">
-          <div><label style="display:block;" for="route-start">從哪裡出發？</label><select id="route-start" class="field-input" style="width:100%;"><option value="main">正門</option><option value="side">側門</option></select></div>
-          <div><label style="display:block;" for="route-end">要到哪裡？</label><select id="route-end" class="field-input" style="width:100%;"><option value="desk">一樓櫃檯</option><option value="wait">二樓候診區</option></select></div>
-        </div>
-        <p><label><input type="checkbox" id="route-block-main"> 模擬正門通道封閉</label>　<label><input type="checkbox" id="route-block-lift"> 模擬電梯停用</label></p>
-        <button class="btn-primary" type="button" id="route-plan">查找無階梯路線</button>
-        <p id="route-status" role="status">請選擇起點和目的地再查找。</p>
-        <ol id="route-steps" hidden style="padding-inline-start:24px;"></ol>
-      </section>
 
 
       <section class="card section-block" id="desk-phrase" aria-labelledby="phrase-title">
@@ -4808,51 +4796,6 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
     dialog.showModal();
   });
   dialog.addEventListener("close", function () { open.focus(); });
-}());
-</script>
-<script>
-(function () {
-  "use strict";
-  var get = function (id) { return document.getElementById("route-" + id); };
-  var labels = {main:"正門", side:"側門", ramp:"側門緩坡", hall:"一樓大廳", desk:"一樓櫃檯", lift:"搭電梯到二樓", wait:"二樓候診區"};
-  var edges = [["main","hall","main"],["main","side"],["side","ramp"],["ramp","hall"],["hall","desk"],["hall","lift","lift"],["lift","wait","lift"]];
-  var status = get("status"), list = get("steps");
-  function path(start, end, blocked) {
-    if (!["main","side"].includes(start) || !["desk","wait"].includes(end)) return null;
-    var todo = [[start]], seen = new Set([start]);
-    while (todo.length) {
-      var line = todo.shift(), node = line[line.length - 1];
-      if (node === end) return line;
-      edges.forEach(function (edge) {
-        if (edge[2] && blocked.has(edge[2])) return;
-        var next = edge[0] === node ? edge[1] : edge[1] === node ? edge[0] : null;
-        if (next && !seen.has(next)) { seen.add(next); todo.push(line.concat(next)); }
-      });
-    }
-    return null;
-  }
-  function clear() { list.replaceChildren(); list.hidden = true; }
-  ["start","end","block-main","block-lift"].forEach(function (key) {
-    get(key).addEventListener("change", function () { clear(); status.textContent = "條件已變更，請重新查找。"; });
-  });
-  get("plan").addEventListener("click", function () {
-    clear();
-    var blocked = new Set();
-    if (get("block-main").checked) blocked.add("main");
-    if (get("block-lift").checked) blocked.add("lift");
-    var points = path(get("start").value, get("end").value, blocked);
-    if (!points) {
-      status.textContent = "目前沒有可用的無階梯路線。演練建議：先確認替代服務點，不指引走樓梯。";
-      return;
-    }
-    points.forEach(function (node) {
-      var step = document.createElement("li"); step.textContent = labels[node]; list.appendChild(step);
-    });
-    list.hidden = false;
-    status.textContent = points[0] === "main" && points[1] === "side"
-      ? "正門通道封閉：可沿室外平路改走側門。"
-      : "已找到此情境可用的無階梯路線。";
-  });
 }());
 </script>
   <dialog id="phrase-modal" aria-labelledby="phrase-modal-title" style="box-sizing:border-box;width:min(calc(100% - 16px),700px);max-height:calc(100% - 16px);border-radius:16px;padding:clamp(12px,4vw,32px);border:1px solid var(--border-subtle);color:var(--text-primary);background:var(--bg-surface);">
