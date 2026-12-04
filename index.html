@@ -3580,6 +3580,20 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         var label = room === 1 ? "一診" : "二診";
         var current = function () { return room === 1 ? state.room1Current : state.room2Current; };
         var pending = [], handled = new Set(), active = null;
+        let recallDayTimer;
+        function keepRecallDayCurrent() {
+          clearTimeout(recallDayTimer);
+          if (!pending.length && active === null) return;
+          const tracked = new Set(pending.concat(active === null ? [] : [active]));
+          if (!state.records.some(rec=>rec.room===room && rec.webArrival==='arrived' && tracked.has(rec.seqNo))) return;
+          const now = Date.now();
+          const today = clinicTaipeiDay(now);
+          const midnight = Date.parse(today+'T00:00:00+08:00')+86400000;
+          if (Number.isFinite(midnight) && midnight > now) recallDayTimer = setTimeout(render,midnight-now);
+        }
+        document.addEventListener('visibilitychange',function () {
+          if (document.visibilityState==='visible' && (pending.length || active !== null)) render();
+        });
         var get = function (key) { return document.getElementById("missed-" + room + "-" + key); };
         var mark = get("mark"), recall = get("recall"), status = get("status");
         var board = document.getElementById("missed-board-" + room);
@@ -3594,6 +3608,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           board.hidden = active === null;
           board.textContent = active === null ? "" : label + "過號回叫：" + active + " 號（一般叫號進度不變）";
           refreshPatientQueueReceipt(room);
+          keepRecallDayCurrent();
         }
         mark.addEventListener("click", function () {
           var no = current();
