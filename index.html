@@ -3231,6 +3231,13 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           showToast('已顯示原本的預約憑證，未重複發號。');
           return;
         }
+        const requestedRoom = sessionVal.includes('｜二診') ? 2 : 1;
+        const requestedWindow = clinicRescheduleWindow(dateVal,sessionVal,requestedRoom,Date.now());
+        if (requestedWindow !== 'open') {
+          showToast(requestedWindow === 'ended' ? '這個示範診次已結束，請選尚未結束的診次。沒有建立掛號。' : '無法核對此示範診次。沒有建立掛號。');
+          focusJourneyTarget(document.getElementById('book-session'));
+          return;
+        }
         var res = createClinicAppointment({
           patientName: nameVal,
           phone: phoneVal,
