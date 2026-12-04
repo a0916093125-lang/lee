@@ -2489,20 +2489,31 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         return !demoDatedHoldMatches(state.heldSessionDate, date, room, session);
       }
 
+      function nextDemoReceiptCode(room, no, day, session, records, cancelledReceipts) {
+        const used = new Set(records.map(rec=>rec.eRxHash));
+        for (const code of cancelledReceipts.keys()) used.add(code);
+        for (let attempt=0;attempt<256;attempt++) {
+          const code = 'LJ-ENT-' + fnv1aHash(JSON.stringify([room,no,day,session,attempt]));
+          if (!used.has(code)) return code;
+        }
+        return '';
+      }
+
       function createClinicAppointment(payload) {
         var isRoom2 = typeof payload.session === 'string' && payload.session.includes('｜二診');
         var room = isRoom2 ? 2 : 1;
         var session = payload.session || (room === 1 ? demoHoldSlot : '晚診 (18:00-21:30)｜二診 李宥蓁主任');
         if (!canCreateSample(session, room, payload.date)) return {ok:false,reason:'slot-held'};
+        var assignedNo = (room === 1 ? state.room1Total : state.room2Total) + 1;
+        var verifyHash = nextDemoReceiptCode(room,assignedNo,payload.date || '',session,state.records,demoCancellationReceipts);
+        if (!verifyHash) return {ok:false,reason:'code-unavailable'};
         if (room === 1) {
-          state.room1Total += 1;
+          state.room1Total = assignedNo;
         } else {
-          state.room2Total += 1;
+          state.room2Total = assignedNo;
         }
-        var assignedNo = room === 1 ? state.room1Total : state.room2Total;
         var currentNo = room === 1 ? state.room1Current : state.room2Current;
         var waitCount = Math.max(1, roomWaiting(room, assignedNo));
-        var verifyHash = 'LJ-ENT-' + fnv1aHash(payload.patientName + '|' + payload.idLast4 + '|' + assignedNo);
 
         var newRecord = {
           id: 'DEMO-' + room + '-' + assignedNo,
@@ -3234,7 +3245,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           demoWrittenCheckin: document.getElementById('book-demo-written-checkin').checked,
           source: returnOrigin ? '前次就診連結（示範）' : demoAiBookingHandoff ? 'AI 接線轉入（示範）' : entryRoute.ai ? 'AI 推薦導流（示範）' : '官網智慧預約系統'
         });
-        if (!res.ok) { showToast('一診示範晚診已暫停新取號，請選其他示範時段。'); return; }
+        if (!res.ok) { showToast(res.reason==='slot-held'?'一診示範晚診已暫停新取號，請選其他示範時段。':'暫時無法產生示範檢核碼，未新增掛號。'); return; }
         activeFormBookings.set(bookingKey, {id:res.recordId, ticket:Object.assign({}, state.lastTicket)});
         if (returnOrigin) exitDemoReturnMode(false);
         focusJourneyTarget(document.getElementById('ticket-title-heading'));
@@ -4288,7 +4299,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if (resolveWalkinRoute(walkRoute.value, '', state.records,state.cancelledNumbers).action !== 'allow-new') return;
         const wName = '櫃檯展示個案', wLast4 = '2026';
         var wRoom = document.getElementById('walkin-room').value;
-        createClinicAppointment({
+        var result = createClinicAppointment({
           patientName: wName,
           phone: '0900-現場掛號',
           idLast4: wLast4,
@@ -4298,6 +4309,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           adminWalkin: true,
           source: '櫃檯現場掛號（示範）'
         });
+        if (!result.ok) { showToast('暫時無法產生示範檢核碼，未新增現場掛號。'); return; }
         closeModalSafe(document.getElementById('walkin-add-modal'));
         document.getElementById('walkin-form').reset();
         showToast('已新增現場掛號病患：' + wName);
