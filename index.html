@@ -6449,6 +6449,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
             }
             syncQueueReadouts();
             renderLookupResults(document.getElementById('lookup-query-input').value);
+            focusJourneyTarget(document.querySelector('#lookup-results-box [role="status"]'));
             renderHisTable();
             showToast('已取消本分頁的模擬預約。沒有修改任何真實掛號。');
             break;
