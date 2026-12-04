@@ -1635,8 +1635,6 @@
           </p>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          <button type="button" class="btn-secondary" id="btn-export-fhir-json">匯出 HL7 FHIR R4 JSON</button>
-          <button type="button" class="btn-secondary" id="btn-export-his-csv">匯出門診清冊 CSV</button>
           <button type="button" class="btn-primary" id="btn-open-walkin-modal">+ 櫃檯現場掛號（示範）</button>
         </div>
       </div>
@@ -4358,44 +4356,6 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         closeModalSafe(document.getElementById('walkin-add-modal'));
         document.getElementById('walkin-form').reset();
         showToast('已新增現場掛號病患：' + wName);
-      });
-
-      function downloadBlobFile(filename, content, mimeType) {
-        var blob = new Blob([content], { type: mimeType });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(function () { URL.revokeObjectURL(url); }, 1200);
-      }
-
-      document.getElementById('btn-export-fhir-json').addEventListener('click', function () {
-        var allBundles = state.records.filter(function (rec) { return !rec.webArrival; }).map(buildFhirBundleForRecord);
-        downloadBlobFile('lijia-ent-fhir-r4-bundles.json', JSON.stringify(allBundles, null, 2), 'application/json;charset=utf-8');
-        showToast('已匯出標準 HL7 FHIR R4 JSON 病歷包');
-      });
-
-      document.getElementById('btn-export-his-csv').addEventListener('click', function () {
-        var header = '紀錄ID,診別,序號,姓名,證件末四碼,來源,ICD10,主訴,狀態,電子處方簽章\n';
-        var rows = state.records.filter(function (rec) { return !rec.webArrival; }).map(function (r) {
-          return [
-            r.id,
-            r.room === 1 ? '一診' : '二診',
-            r.seqNo,
-            '"' + r.patientName.replace(/"/g, '""') + '"',
-            r.idLast4,
-            '"' + r.source + '"',
-            r.icdCode,
-            '"' + r.chiefComplaint.replace(/"/g, '""') + '"',
-            r.status,
-            r.eRxHash
-          ].join(',');
-        }).join('\n');
-        downloadBlobFile('lijia-ent-his-records.csv', '\uFEFF' + header + rows, 'text/csv;charset=utf-8');
-        showToast('已匯出門診清冊 CSV 報表');
       });
 
       // =========================================================================
