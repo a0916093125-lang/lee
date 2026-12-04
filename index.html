@@ -2230,13 +2230,19 @@
       // =========================================================================
       // 7. SMART BOOKING SYSTEM, SUNDAY GUARDRAIL & APPOINTMENT LOOKUP/CANCEL
       // =========================================================================
+      function clinicTaipeiDay(nowMs) {
+        const shifted = new Date(nowMs + 8*3600000);
+        return Number.isFinite(nowMs) && Number.isFinite(+shifted) ? shifted.toISOString().slice(0,10) : '';
+      }
+      function clinicBookingDayStatus(day, today) {
+        if (!today || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return 'invalid';
+        const ms = Date.parse(day+'T00:00:00Z');
+        if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0,10)!==day) return 'invalid';
+        return day < today ? 'past' : 'allow';
+      }
       function initBookingDate() {
         var dateInput = document.getElementById('book-date');
-        var now = new Date();
-        var yyyy = now.getFullYear();
-        var mm = ('0' + (now.getMonth() + 1)).slice(-2);
-        var dd = ('0' + now.getDate()).slice(-2);
-        var todayIso = yyyy + '-' + mm + '-' + dd;
+        const todayIso = clinicTaipeiDay(Date.now());
         dateInput.min = todayIso;
         dateInput.value = todayIso;
         enforceSundayGuardrail(dateInput);
@@ -3170,13 +3176,25 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         var nameVal = '展示個案';
         var phoneVal = '0000-000-000';
         var last4Val = '2026';
-        var dateVal = document.getElementById('book-date').value;
+        const bookingDate = document.getElementById('book-date');
+        const today = clinicTaipeiDay(Date.now());
+        var dateVal = bookingDate.value;
+        const dateStatus = clinicBookingDayStatus(dateVal, today);
+        bookingDate.min = today;
+        if (dateStatus !== 'allow') {
+          const message = dateStatus === 'past'
+            ? '這個日期已過，請依台灣日期重新選擇。沒有建立掛號。'
+            : '請選有效的台灣日期。沒有建立掛號。';
+          showToast(message);
+          focusJourneyTarget(bookingDate);
+          return;
+        }
         var sessionVal = document.getElementById('book-session').value;
         const returnTicket = demoReturnIntent && demoReturnIntent.ticket;
         const returnOrigin = returnTicket && demoFollowupRecord(returnTicket);
         if (demoReturnIntent) {
           const linked = returnOrigin && activeDemoReturnFor(returnOrigin);
-          const gate = checkFollowupBookingIntent({previous:returnOrigin && {eligibleAftercare:true,visitId:returnOrigin.id,day:returnTicket.date},targetDay:dateVal,today:document.getElementById('book-date').min,activeLinkedVisit:linked && {originVisitId:linked.demoReturnFrom,active:true}});
+          const gate = checkFollowupBookingIntent({previous:returnOrigin && {eligibleAftercare:true,visitId:returnOrigin.id,day:returnTicket.date},targetDay:dateVal,today:today,activeLinkedVisit:linked && {originVisitId:linked.demoReturnFrom,active:true}});
           if (gate !== 'allow-existing-booking-form' || returnOrigin.id !== demoReturnIntent.visitId) {
             const status = document.getElementById('demo-return-mode-status');
             status.textContent = gate === 'reuse-existing' ? '這次就診已有一張後續示範掛號。' : '請選原就診日期之後且非週日的有效日期，沒有建立掛號。';
