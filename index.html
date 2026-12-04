@@ -3659,7 +3659,9 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           !(cancelled?.[rec.room] instanceof Set) || cancelled[rec.room].has(rec.seqNo) ||
           clinicRescheduleWindow(day,slot,rec.room,nowMs)!=='ended') return '';
         if (rec.webArrival==='reserved') return '待報到核對';
-        if (rec.webArrival!=='arrived' || rec.closedWithoutDemoRx) return '';
+        if (rec.webArrival!=='arrived') return '';
+        if (canCloseDemoContact(rec) && rec.demoFollowup.nextShift === true && eligibleDemoFollowup(rec)) return '交班待接回聯繫需求';
+        if (rec.closedWithoutDemoRx) return '';
         if (!rec.demoVisit || rec.demoVisit==='in-room') return '就診流程未完成';
         if (rec.demoVisit!=='finished') return '';
         if (!rec.demoRx) return '待醫師結案';
@@ -4109,13 +4111,13 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                 } else if (canCloseDemoContact(rec)) {
                   const disclosure = document.createElement('details');
                   const heading = document.createElement('summary');
-                  heading.textContent = '完成示範聯繫需求';
+                  const deferred = rec.demoFollowup.nextShift === true;
+                  heading.textContent = deferred ? '接回交班待辦' : '交班或結案';
                   heading.style.minHeight = '44px';
                   disclosure.appendChild(heading);
                   const note = document.createElement('p');
-                  note.textContent = '只結束本張憑證的模擬聯繫需求，不會傳訊息、撥電話或修改就診資料。';
+                  note.textContent = deferred ? '接回本班後才能結案。只影響這張示範憑證。' : '可留給下一班，或完成後結案。只影響這張示範憑證，不會聯繫病人。';
                   disclosure.appendChild(note);
-                  const deferred = rec.demoFollowup.nextShift === true;
                   const transfer = document.createElement('button');
                   transfer.type = 'button';
                   transfer.className = 'btn-secondary';
@@ -4125,7 +4127,8 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                   transfer.addEventListener('click',function () {
                     if (!updateDemoFollowup(rec,deferred ? 'resume-contact' : 'defer-contact',rec.id)) return;
                     renderHisTable();
-                    document.getElementById('demo-followup-staff-' + rec.id)?.focus();
+                    const nextFocus = document.getElementById('demo-followup-staff-' + rec.id) || document.getElementById('his-status-filter');
+                    focusJourneyTarget(nextFocus);
                   });
                   disclosure.appendChild(transfer);
                   const close = document.createElement('button');
