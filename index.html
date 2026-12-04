@@ -6284,6 +6284,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           state.lastTicket = Object.assign({}, prior.ticket);
           renderBookingReceipt(state.lastTicket);
           renderLookupResults(last4Val);
+          focusJourneyTarget(document.getElementById('ticket-title-heading'));
           showToast('已顯示原本的預約憑證，未重複發號。');
           return;
         }
@@ -6304,7 +6305,8 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if (!res.ok) { showToast('一診示範晚診已暫停新取號，請選其他示範時段。'); return; }
         activeFormBookings.set(bookingKey, {id:res.recordId, ticket:Object.assign({}, state.lastTicket)});
         renderDemoBookingEntrances();
-        if (returnOrigin) { exitDemoReturnMode(false); focusJourneyTarget(document.getElementById('ticket-title-heading')); }
+        if (returnOrigin) exitDemoReturnMode(false);
+        focusJourneyTarget(document.getElementById('ticket-title-heading'));
         showToast('掛號成功！配發' + (res.room === 1 ? '一診' : '二診') + ' #' + res.assignedNo + ' 號（本頁模擬，非真實掛號）');
       });
 
