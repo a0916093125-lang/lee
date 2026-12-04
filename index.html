@@ -2425,7 +2425,8 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
       function doctorCanStartAppointment(rec) {
         if (!rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'arrived' || !rec.nurseReady || rec.demoVisit ||
             (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo)) return false;
-        if (state.records.some(function (other) { return other.room === rec.room && other.demoVisit === 'in-room'; })) return false;
+        if (clinicArrivalDateGate(rec,Date.now()) !== 'allow') return false;
+         if (state.records.some(function (other) { return other.room === rec.room && other.demoVisit === 'in-room'; })) return false;
         var current = rec.room === 1 ? state.room1Current : state.room2Current;
         var recalled = queueRecalledNow[rec.room] ? queueRecalledNow[rec.room]() : null;
         return rec.seqNo === (recalled === null ? current : recalled);
@@ -3983,7 +3984,14 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                 physician.textContent = nextVisit === 'start' ? '醫師接手' : '結束示範看診';
                 physician.setAttribute('aria-label', physician.textContent + '：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
                 physician.addEventListener('click', function () {
-                  if (!doctorStepAppointment(rec,nextVisit)) return;
+                  if (!doctorStepAppointment(rec,nextVisit)) {
+                    if (nextVisit === 'start' && clinicArrivalDateGate(rec,Date.now()) !== 'allow') {
+                      renderHisTable();
+                      document.getElementById('his-status-filter').focus();
+                      showToast('這張示範憑證不是今天的診次，未接手看診。');
+                    }
+                    return;
+                  }
                   if (state.lastTicket?.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
                   renderLookupResults(document.getElementById('lookup-query-input').value);
                   renderHisTable();
