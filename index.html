@@ -2090,7 +2090,9 @@
       var footerNavs = document.querySelectorAll('[data-footer-nav]');
       for (var fn = 0; fn < footerNavs.length; fn++) {
         footerNavs[fn].addEventListener('click', function () {
-          switchView(this.getAttribute('data-footer-nav'));
+          const target = this.getAttribute('data-footer-nav');
+          switchView(target);
+          if (target === 'view-booking') focusJourneyTarget(document.getElementById('booking-h2'));
         });
       }
 
@@ -2101,10 +2103,12 @@
 
       document.getElementById('hero-cta-book').addEventListener('click', function () {
         switchView('view-booking');
+        focusJourneyTarget(document.getElementById('booking-h2'));
       });
 
       document.getElementById('location-cta-book').addEventListener('click', function () {
         switchView('view-booking');
+        focusJourneyTarget(document.getElementById('booking-h2'));
       });
 
       document.getElementById('hero-cta-staff').addEventListener('click', function () {
