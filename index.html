@@ -3943,7 +3943,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                 }
                 renderHisTable();
                 var done = document.getElementById('demo-nurse-ready-' + rec.id);
-                if (done) done.focus();
+                (done || document.getElementById('his-status-filter')).focus();
                 showToast('護理已完成 #' + rec.seqNo + ' 號的示範行政交接，尚未看診。');
               });
               actions.appendChild(prepare);
@@ -4121,7 +4121,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                   renderLookupResults(document.getElementById('lookup-query-input').value);
                   renderHisTable();
                   var result = document.getElementById('demo-nurse-ready-' + rec.id);
-                  if (result) result.focus();
+                  (result || document.getElementById('his-status-filter')).focus();
                   showToast(expectedRx + '：' + demoPharmacyStatus(rec) + '。');
                 });
                 actions.appendChild(pharmacy);
