@@ -2323,7 +2323,7 @@
       function queueCanCall(room, no) {
         if (state.cancelledNumbers[room].has(no)) return false;
         var visit = state.records.find(function (rec) { return rec.room === room && rec.seqNo === no && rec.webArrival; });
-        return !visit || (visit.webArrival === 'arrived' && clinicArrivalDateGate(visit,Date.now())==='allow');
+        return !visit || (visit.webArrival === 'arrived' && visit.demoVisit !== 'finished' && clinicArrivalDateGate(visit,Date.now())==='allow');
       }
 const noShowSessions = [["早診 (08:30-12:00)｜一診 李承翰院長","12:00",1],["午診 (14:30-17:30)｜二診 李宥蓁主任","17:30",2],["晚診 (18:00-21:30)｜一診 李承翰院長","21:30",1],["晚診 (18:00-21:30)｜二診 李宥蓁主任","21:30",2]];
 function clinicSessionEndMs(day, slot, room) {
@@ -2443,8 +2443,8 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
           rec.examSummary = '醫師已接手同一張示範票，未建立診斷。';
         } else if (step === 'finish' && rec && state.records.indexOf(rec) >= 0 && rec.demoVisit === 'in-room' &&
                    !state.cancelledNumbers[rec.room].has(rec.seqNo)) {
-          if (queueFinishRecall[rec.room]) queueFinishRecall[rec.room](rec.seqNo);
           rec.demoVisit = 'finished';
+          if (queueFinishRecall[rec.room]) queueFinishRecall[rec.room](rec.seqNo);
           rec.status = '示範看診結束';
           rec.examSummary = '示範看診已結束，未做診斷、未簽發處方。';
         } else return false;
@@ -3649,7 +3649,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         });
         queueRecalledNow[room] = function () { return active; };
         queuePendingRecall[room] = function () { return pending.slice(); };
-        queueFinishRecall[room] = function (no) { if (active === no) { active = null; render(); } };
+        queueFinishRecall[room] = function (no) { if (active === no) active = null; render(); };
         queueDeskLate[room] = function (no) {
           if (no >= current() || pending.indexOf(no) >= 0 || handled.has(no) || !queueCanCall(room,no)) return;
           pending.push(no);
