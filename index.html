@@ -2592,7 +2592,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
 
         renderBookingReceipt(state.lastTicket);
         syncQueueReadouts();
-        renderLookupResults(payload.idLast4);
+        refreshLookupAfterBooking(payload.idLast4);
         renderHisTable();
 
         return {
@@ -3212,7 +3212,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if (result && result.status === 'changed') {
           state.lastTicket = result.ticket;
           renderBookingReceipt(result.ticket);
-          renderLookupResults(result.ticket.idLast4);
+          refreshLookupAfterBooking(result.ticket.idLast4);
           renderHisTable();
         }
         if (result && (result.status === 'ended' || result.status === 'unverified')) renderDemoSessionEdit(ticket);
@@ -3288,7 +3288,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           }
           state.lastTicket = Object.assign({}, prior.ticket);
           renderBookingReceipt(state.lastTicket);
-          renderLookupResults(last4Val);
+          refreshLookupAfterBooking(last4Val);
           focusJourneyTarget(document.getElementById('ticket-title-heading'));
           showToast('已顯示原本的預約憑證，未重複發號。');
           return;
@@ -3389,9 +3389,15 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         return items.get(key) || null;
       }
 
+      var lookupExplicitlySearched = false;
+      function refreshLookupAfterBooking(suggestedLast4) {
+        const input = document.getElementById('lookup-query-input');
+        renderLookupResults(lookupExplicitlySearched ? input.value : suggestedLast4);
+      }
       function renderLookupResults(keyword, userSubmitted) {
         var box = document.getElementById('lookup-results-box');
         if (box.firstElementChild?.dataset.lookupEditing === '1' && userSubmitted !== true) return;
+        if (userSubmitted === true) lookupExplicitlySearched = true;
         var q = (keyword || '').trim().toLowerCase();
         var matches = patientLookupRows(q,state.records,state.cancelledNumbers);
         box.replaceChildren();
