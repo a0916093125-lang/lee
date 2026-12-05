@@ -2433,6 +2433,18 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
       var queuePendingRecall = {};
       var queueFinishRecall = {};
       var queueRefreshRecall = {};
+      function demoPriorRoomBlock(rec, nowMs) {
+        if (!rec || (rec.room !== 1 && rec.room !== 2) || rec.webArrival !== 'arrived' ||
+            !rec.nurseReady || rec.demoVisit || state.cancelledNumbers[rec.room].has(rec.seqNo) ||
+            clinicArrivalDateGate(rec,nowMs) !== 'allow') return null;
+        const called = rec.room === 1 ? state.room1Current : state.room2Current;
+        const recalled = queueRecalledNow[rec.room] ? queueRecalledNow[rec.room]() : null;
+        if (rec.seqNo !== (recalled === null ? called : recalled)) return null;
+        const active = state.records.filter(other => other !== rec && other.room === rec.room && other.demoVisit === 'in-room');
+        if (active.length !== 1 || state.cancelledNumbers[rec.room].has(active[0].seqNo) ||
+            clinicArrivalDateGate(active[0],nowMs) !== 'past') return null;
+        return active[0];
+      }
       function doctorCanStartAppointment(rec) {
         if (!rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'arrived' || !rec.nurseReady || rec.demoVisit ||
             (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo)) return false;
@@ -3838,8 +3850,8 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           ? document.activeElement.closest('tr')?.id : '';
 
         var filtered = state.records.filter(function (r) {
-          var matchSt = closeout ? !!demoCloseoutStage(r,reviewDay,reviewSlot,nowMs,state.cancelledNumbers) : role ? clinicNextRole(r, (r.room===1||r.room===2)&&state.cancelledNumbers[r.room].has(r.seqNo),
-            role==='doctor'&&doctorCanStartAppointment(r))===role : st==='held:review' ?
+          var matchSt = closeout ? !!demoCloseoutStage(r,reviewDay,reviewSlot,nowMs,state.cancelledNumbers) : role ? (clinicNextRole(r, (r.room===1||r.room===2)&&state.cancelledNumbers[r.room].has(r.seqNo),
+            role==='doctor'&&doctorCanStartAppointment(r))===role || role==='doctor'&&Boolean(demoPriorRoomBlock(r,nowMs))) : st==='held:review' ?
             isDatedHoldReservation(r,state.heldSessionDate,demoHoldSlot,state.cancelledNumbers) : st === 'all' || r.status === st;
           var matchQ = receiptSearch ? receiptSearch.record===r : !q ||
             r.patientName.toLowerCase().indexOf(q) !== -1 ||
@@ -4041,6 +4053,26 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               done.textContent = rec.demoRx ? demoPharmacyStatus(rec) + '｜' + rec.demoRx.id : rec.closedWithoutDemoRx ? '無處方結案，不進藥房流程' : rec.demoVisit === 'finished' ? '已結束看診，待醫師確認有無示範處方' :
                 rec.demoVisit === 'in-room' ? '醫師已接手' : '已交接給醫師，尚未看診';
               actions.appendChild(done);
+              const earlier = demoPriorRoomBlock(rec,nowMs);
+              if (earlier) {
+                const note = document.createElement('p');
+                note.textContent = '本診間仍有前次 #' + earlier.seqNo + ' 看診未結束，本次須等待醫師處理。';
+                actions.appendChild(note);
+                const review = document.createElement('button');
+                review.type = 'button';
+                review.className = 'btn-secondary';
+                review.style.minHeight = '44px';
+                review.textContent = '查看前次未結束紀錄';
+                review.addEventListener('click',function () {
+                  if (!review.isConnected || demoPriorRoomBlock(rec,Date.now()) !== earlier) return;
+                  document.getElementById('his-search-input').value = '';
+                  filter.value = 'task:doctor';
+                  renderHisTable();
+                  focusJourneyTarget(document.getElementById('demo-staff-ticket-' + earlier.id));
+                });
+                actions.appendChild(review);
+              }
+
               if (canWithdrawNurseHandoff(rec)) {
                 var withdrawal = document.createElement('details');
                 var undoTitle = document.createElement('summary');
