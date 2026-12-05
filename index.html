@@ -4526,6 +4526,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
       if ((rec.room !== 1 && rec.room !== 2) || !Number.isInteger(rec.seqNo)) return [];
       var role = clinicNextRole(rec, cancelled[rec.room].has(rec.seqNo), false);
       var steps = {
+        "doctor:pharmacy-held": "領取暫停，待醫師再確認",
         "pharmacy:physician-confirmed": "待藥師核對",
         "pharmacy:pharmacist-verified": "待示範領取",
         "followup:new": "待查看回報",
@@ -4533,7 +4534,8 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         "followup:acknowledged": "聯繫需求已受理，待本班處理",
         "followup:acknowledged-deferred": "聯繫需求已交班，待接回"
       };
-      var stage = role === "pharmacy" ? rec.demoRx?.stage : role === "followup" ? rec.demoFollowup?.status : "";
+      var stage = role === "pharmacy" || role === "doctor" && rec.demoRx?.stage === "pharmacy-held"
+        ? rec.demoRx?.stage : role === "followup" ? rec.demoFollowup?.status : "";
       if (role === "followup" && stage === "acknowledged" && rec.demoFollowup.nextShift === true) stage = "acknowledged-deferred";
       var label = steps[role + ":" + stage];
       return label ? [{ room:rec.room, number:rec.seqNo, id:rec.id, stage:role + ":" + stage, label:label }] : [];
@@ -4543,7 +4545,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
   function pendingText(list) {
     return list.length ? list.map(function(item) {
       return (item.room === 1 ? "一診" : "二診") + " #" + item.number + "｜" + item.label;
-    }).join("\n") : "無待藥師或櫃檯處理的就診後項目。";
+    }).join("\n") : "無待醫師、藥師或櫃檯處理的就診後項目。";
   }
   function line(room, called, wait) { return room + "：目前叫號 " + called + "，候診估算 " + wait + " 位。"; }
   capture.addEventListener("click", function () {
