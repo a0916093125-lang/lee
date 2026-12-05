@@ -4301,7 +4301,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                     if (!updateDemoFollowup(rec,'seen',rec.id)) return;
                     if (state.lastTicket?.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderDemoFollowup(state.lastTicket);
                     renderHisTable();
-                    var next = document.getElementById('demo-followup-staff-' + rec.id);
+                    const next = document.getElementById('demo-followup-staff-' + rec.id) || document.getElementById('his-status-filter');
                     if (next) next.focus();
                   });
                   actions.appendChild(seen);
