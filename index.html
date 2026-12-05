@@ -3821,7 +3821,11 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           clinicRescheduleWindow(day,slot,rec.room,nowMs)!=='ended') return '';
         if (rec.webArrival==='reserved') return '待報到核對';
         if (rec.webArrival!=='arrived') return '';
-        if (canCloseDemoContact(rec) && rec.demoFollowup.nextShift === true && eligibleDemoFollowup(rec)) return '交班待接回聯繫需求';
+        if (eligibleDemoFollowup(rec) && rec.demoFollowup?.visitId === rec.id) {
+          if (canCloseDemoContact(rec)) return rec.demoFollowup.nextShift === true ? '交班待接回聯繫需求' : '聯繫需求已受理，待本班處理';
+          if (contactAwaitingAcknowledgement(rec)) return '回報已讀，待受理聯繫需求';
+          if (rec.demoFollowup.status === 'new') return '待查看示範回報';
+        }
         if (rec.closedWithoutDemoRx) return '';
         if (!rec.demoVisit || rec.demoVisit==='in-room') return '就診流程未完成';
         if (rec.demoVisit!=='finished') return '';
