@@ -2743,6 +2743,9 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         if (no < current) return '一般叫號已超過您的示範號碼；如未看診，請向櫃檯確認。';
         return '櫃檯已確認報到，請在候診區留意' + roomLabel + '叫號。';
       }
+      function demoReservedReceiptGuidance(visit, nowMs) {
+        return ({future:'請在預約日期到櫃檯核對本張示範憑證。', past:'這張示範憑證的預約日期已過，仍可查詢，但不能報到。', ended:'這個示範診次已結束，原憑證仍可查詢，不再受理報到。', unverified:'目前無法核對示範預約日期，暫不能報到。', allow:'抵達後由櫃檯核對這張憑證，才會進入候診。'}[clinicDeskArrivalGate(visit,nowMs)]);
+      }
       function refreshPatientQueueReceipt(room) {
         var ticket = state.lastTicket;
         if (!ticket || (ticket.room !== 1 && ticket.room !== 2) || (room && ticket.room !== room)) return;
@@ -2751,6 +2754,8 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         var text;
         if (state.cancelledNumbers[ticket.room].has(ticket.ticketNo)) {
           text = '這張示範預約已取消，不會再叫號。';
+        } else if (visit && visit.webArrival === 'reserved') {
+          text = demoReservedReceiptGuidance(visit,Date.now());
         } else if (visit && visit.webArrival === 'arrived' && !visit.demoVisit && !visit.demoRx && !visit.closedWithoutDemoRx) {
           const dayStatus = clinicArrivalDateGate(visit,Date.now());
           if (dayStatus !== 'allow') {
@@ -2797,7 +2802,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         document.getElementById('ticket-assigned-no').textContent = '#' + ticket.ticketNo + ' 號';
         document.getElementById('ticket-eta-summary').textContent =
           visit && visit.webArrival ? (visit.webArrival === 'left-before-visit' ? '櫃檯已記錄看診前離開；不再列入候診，原示範憑證仍可核對。' : visit.webArrival === 'no-show' ? '櫃檯已將這張示範預約登記為未到診，不再叫號。' : visit.webArrival === 'reserved'
-            ? ({future:'請在預約日期到櫃檯核對本張示範憑證。', past:'這張示範憑證的預約日期已過，仍可查詢，但不能報到。', ended:'這個示範診次已結束，原憑證仍可查詢，不再受理報到。', unverified:'目前無法核對示範預約日期，暫不能報到。', allow:'抵達後由櫃檯核對這張憑證，才會進入候診。'}[clinicDeskArrivalGate(visit,Date.now())])
+            ? demoReservedReceiptGuidance(visit,Date.now())
             : visit.demoVisit === 'in-room' ? '醫師已接手這張示範票。'
             : visit.demoRx ? demoPharmacyStatus(visit) + '。'
             : visit.closedWithoutDemoRx ? '示範已結案，沒有處方，不需到藥房。'
