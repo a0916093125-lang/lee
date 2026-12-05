@@ -2065,10 +2065,20 @@
       // =========================================================================
       var demoReturnIntent = null;
       var demoAiBookingHandoff = false;
-      function switchView(viewId) {
+      const demoViewHistoryKey='workflow-'+Math.random().toString(36).slice(2);
+      const demoViewHeadings=new Map([
+        ['view-marketing','hero-h1'],['view-booking','booking-h2'],
+        ['view-ai-desk','ai-desk-h2'],['view-his-db','his-db-h2']
+      ]);
+      let demoViewHistoryOn=false;
+      function switchView(viewId, fromHistory=false) {
         if (viewId === 'view-eo-lab') viewId = 'view-marketing';
         demoAiBookingHandoff = false;
         if (demoReturnIntent && viewId !== 'view-booking') exitDemoReturnMode(true);
+        if (demoViewHistoryOn && !fromHistory && state.activeView!==viewId && demoViewHeadings.has(viewId)) {
+          try { history.pushState({demoViewKey:demoViewHistoryKey,view:viewId},''); }
+          catch { demoViewHistoryOn=false; }
+        }
         state.activeView = viewId;
         var views = document.querySelectorAll('.app-view');
         for (var i = 0; i < views.length; i++) {
@@ -2105,6 +2115,21 @@
           notice.textContent='此示範連結先帶入「'+label+'」，可自行更換科別。請自行選日期與時段並確認；尚未保留名額或掛號。';
         }
       }
+
+      try {
+        history.replaceState({demoViewKey:demoViewHistoryKey,view:state.activeView},'');
+        demoViewHistoryOn=true;
+      } catch {}
+      window.addEventListener('popstate',function(event) {
+        const item=event.state;
+        if (!item || item.demoViewKey!==demoViewHistoryKey || !demoViewHeadings.has(item.view)) return;
+        if (state.activeView===item.view) return;
+        switchView(item.view,true);
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{
+          if (state.activeView===item.view && history.state?.demoViewKey===demoViewHistoryKey && history.state.view===item.view)
+            focusJourneyTarget(document.getElementById(demoViewHeadings.get(item.view)));
+        }));
+      });
 
       var navTabs = document.querySelectorAll('[data-view-target]');
       for (var t = 0; t < navTabs.length; t++) {
