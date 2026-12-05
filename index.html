@@ -1402,6 +1402,7 @@
               <p id="demo-book-hold-message" role="status"></p>
               <button type="button" class="btn-secondary" id="demo-book-hold-choice" hidden>選一診早診（不會掛號）</button>
             </div>
+            <p id="demo-book-substitute-note" role="status" hidden></p>
             <div id="sunday-guard-banner" role="status" tabindex="-1" style="display:none; margin-bottom:16px; padding:12px 14px; border-radius:10px; background:var(--accent-amber-soft); color:var(--accent-amber); font-size:13px; font-weight:700;">
               週日不開放這項示範掛號。請自行選擇其他日期；沒有變更日期或建立掛號。
             </div>
@@ -1694,6 +1695,15 @@
         <button type="button" class="btn-secondary" id="demo-hold-review" style="min-height:44px" hidden>在清單核對受影響的預約</button>
       </section>
 
+      <section class="card" aria-labelledby="demo-substitute-title" style="margin-bottom:24px;">
+        <h3 id="demo-substitute-title">一診晚診代診公告（示範）</h3>
+        <p>讓病人用原憑證查看代診。這項公告不改時段、診間、叫號或報到方式，不傳送通知。</p>
+        <label class="field-label" for="demo-substitute-date">指定代診日期（示範）</label>
+        <input type="date" id="demo-substitute-date" class="field-input" style="min-height:44px;">
+        <button type="button" id="demo-substitute-toggle" class="btn-secondary" style="min-height:44px;">顯示代診公告</button>
+        <p id="demo-substitute-status" role="status"></p>
+      </section>
+
       <section id="demo-dental-desk" class="card" aria-labelledby="demo-dental-desk-title" style="margin-bottom:24px;" hidden>
         <h3 id="demo-dental-desk-title">牙科櫃檯：核對示範預約</h3>
         <p>核對預約憑證後確認報到。牙科尚未接入叫號。</p>
@@ -1881,6 +1891,7 @@
         room2Total: 24,
         cancelledNumbers: {1:new Set(),2:new Set()},
         heldSessionDate: '',
+        substituteSessionDate: '',
         lastTicket: null,
         records: [
           {
@@ -2061,8 +2072,9 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
         if (viewId === 'view-his-db') {
           syncDemoDatedHold();
+          updateDemoSubstituteAdmin();
           renderHisTable();
-        }
+        } else if (viewId === 'view-booking') updateDemoSubstituteBooking();
       }
 
       function bookingRoute(hash, params) {
@@ -2235,7 +2247,7 @@
         return {
           title:'報到小卡（示範）',
           rows:[['示範號碼',(t.room === 1 ? '一診' : '二診') + ' #' + t.ticketNo],
-            ['時段',t.date + ' ' + t.session],['示範檢核碼',t.verifyHash]],
+            ['時段',t.date + ' ' + demoFriendlySession(t.date,t.room,t.session)],['示範檢核碼',t.verifyHash]],
           note:'僅供本頁流程演練，不是真實預約、醫療或付費憑證。'
         };
       }
@@ -2299,6 +2311,42 @@
       });
 
       var demoHoldSlot = '晚診 (18:00-21:30)｜一診 李承翰院長';
+      function demoIsSubstitute(day,room,slot,now=Date.now()) {
+        return !!state.substituteSessionDate && state.substituteSessionDate===day && room===1 &&
+          slot===demoHoldSlot && clinicRescheduleWindow(day,slot,room,now)==='open';
+      }
+      function demoFriendlySession(day,room,slot,eligible=true) {
+        return eligible && demoIsSubstitute(day,room,slot)
+          ? '晚診 (18:00-21:30)｜一診 示範代診醫師' : slot;
+      }
+      function demoSubstituteVisitEligible(visit) {
+        return !!(visit && !visit.demoVisit && ['reserved','arrived'].includes(visit.webArrival));
+      }
+      function updateDemoSubstituteBooking() {
+        const date=document.getElementById('book-date'), select=document.getElementById('book-session');
+        const note=document.getElementById('demo-book-substitute-note');
+        const target=Array.from(select.options).find(o=>o.value===demoHoldSlot);
+        const active=demoIsSubstitute(date.value,1,demoHoldSlot);
+        if (target) target.textContent='晚診 (18:00–21:30)｜一診 '+(active?'示範代診醫師':'李承翰院長');
+        const show=active && select.value===demoHoldSlot;
+        note.hidden=!show;
+        note.textContent=show?'此診次由示範代診醫師看診，原有報到方式不變。':'';
+      }
+      function updateDemoSubstituteAdmin() {
+        const date=document.getElementById('demo-substitute-date'), button=document.getElementById('demo-substitute-toggle');
+        const now=Date.now(), active=state.substituteSessionDate;
+        date.min=clinicTaipeiDay(now);
+        const selected=date.value;
+        const valid=clinicBookingDayStatus(selected,date.min)==='allow' &&
+          new Date(selected+'T00:00:00Z').getUTCDay()!==0 &&
+          clinicRescheduleWindow(selected,demoHoldSlot,1,now)==='open';
+        date.disabled=!!active;
+        button.disabled=!active&&!valid;
+        button.textContent=active?'清除代診公告':'顯示代診公告';
+        document.getElementById('demo-substitute-status').textContent=active
+          ? active + (demoIsSubstitute(active,1,demoHoldSlot,now)?'｜原時段及原憑證不變。':'｜診次已過，可清除這則公告。')
+          : valid?'尚無代診公告。':'請選擇非週日且尚未結束的日期。';
+      }
       function demoHeldBookingChoice(heldDate, day, selected, options, when) {
         if (!demoDatedHoldMatches(heldDate, day, 1, selected) || clinicRescheduleWindow(day,selected,1,when)!=='open')
           return {held:false, alternate:''};
@@ -2323,8 +2371,11 @@
         const select=document.getElementById('book-session');
         select.value=view.alternate;
         updateDemoHeldBookingChoice();
+        updateDemoSubstituteBooking();
         select.focus();
       });
+      document.getElementById('book-date').addEventListener('change',updateDemoSubstituteBooking);
+      document.getElementById('book-session').addEventListener('change',updateDemoSubstituteBooking);
       document.getElementById('book-date').addEventListener('change',updateDemoHeldBookingChoice);
       document.getElementById('book-session').addEventListener('change',updateDemoHeldBookingChoice);
       function queueCanCall(room, no) {
@@ -2791,7 +2842,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
           visit ? ticket.patientName + ' 您好，已完成 ' + (room === 1 ? '一診' : '二診') + ' 預約掛號' : '無法核對示範憑證';
         const parentVisit = visit && visit.demoReturnFrom && state.records.find(r => r.id === visit.demoReturnFrom);
         document.getElementById('ticket-detail-lines').textContent =
-          '日期時段：' + ticket.date + ' ' + ticket.session + '｜項目：' + ticket.reason +
+          '日期時段：' + ticket.date + ' ' + demoFriendlySession(ticket.date,room,ticket.session,demoSubstituteVisitEligible(visit)) + '｜項目：' + ticket.reason +
           (canNavigateDemoTicket(ticket,state.records,state.cancelledNumbers)?.demoWrittenCheckin === true ? '｜已標記希望櫃檯用文字說明（示範）' : '') +
           (parentVisit ? '｜前次示範憑證：' + parentVisit.eRxHash : '');
         const lastRescheduleLine = document.getElementById('demo-last-reschedule');
@@ -3382,7 +3433,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         var access = demoTicketExport(t,state.records,state.cancelledNumbers);
         if (!access) { showToast('目前沒有可複製的示範憑證。'); return; }
         var summary = '【模擬資料｜非真實掛號，不可做為憑證】' +
-          (t.room === 1 ? '一診' : '二診') + ' #' + t.ticketNo + ' 號｜時段：' + t.date + ' ' + t.session +
+          (t.room === 1 ? '一診' : '二診') + ' #' + t.ticketNo + ' 號｜時段：' + t.date + ' ' + demoFriendlySession(t.date,t.room,t.session,demoSubstituteVisitEligible(canNavigateDemoTicket(t,state.records,state.cancelledNumbers))) +
           '\n示範狀態：' + access.status + '\nVERIFY: ' + t.verifyHash;
         copyTextSafe(summary, '示範憑證摘要');
       });
@@ -3939,7 +3990,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           if (rec.webArrival) {
             tr.id = 'demo-staff-ticket-' + rec.id;
             [ (rec.room === 1 ? '一診' : '二診') + ' #' + rec.seqNo, rec.patientName + '（末四碼 ' + rec.idLast4 + '）',
-              rec.source + '｜' + rec.slotLabel + (demoLastRescheduleText(rec) ? '｜' + demoLastRescheduleText(rec) : ''), '未確認', rec.examSummary + ' 過敏：' + rec.allergy,
+              rec.source + '｜' + (demoSubstituteVisitEligible(rec) ? rec.slotLabel.slice(0,11) + demoFriendlySession(rec.slotLabel.slice(0,10),rec.room,rec.slotLabel.slice(11)) : rec.slotLabel) + (demoLastRescheduleText(rec) ? '｜' + demoLastRescheduleText(rec) : ''), '未確認', rec.examSummary + ' 過敏：' + rec.allergy,
               rec.status + (closeout ? '｜收班核對：'+demoCloseoutStage(rec,reviewDay,reviewSlot,nowMs,state.cancelledNumbers) : '') + (rec.nurseReady ? '｜護理交接完成' : '') + '｜' + rec.eRxHash + (rec.demoRx ? '｜' + demoPharmacyStatus(rec) : '')
             ].forEach(function (text) {
               var cell = document.createElement('td');
@@ -4705,7 +4756,36 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if (state.lastTicket && state.lastTicket.ticketNo) renderBookingReceipt(state.lastTicket);
         renderHisTable();
       });
+      let demoSubstituteExpiryTimer;
+      function refreshDemoSubstitute() {
+        clearTimeout(demoSubstituteExpiryTimer);
+        updateDemoSubstituteAdmin();
+        updateDemoSubstituteBooking();
+        if (state.lastTicket?.ticketNo) renderBookingReceipt(state.lastTicket);
+        const now=Date.now(), end=clinicSessionEndMs(state.substituteSessionDate,demoHoldSlot,1);
+        if (end!==null && end>now) demoSubstituteExpiryTimer=setTimeout(function(){
+          refreshDemoSubstitute();
+          if (state.activeView==='view-his-db') renderHisTable();
+        },Math.min(2147483647,end-now));
+      }
+      document.getElementById('demo-substitute-toggle').addEventListener('click',function() {
+        const date=document.getElementById('demo-substitute-date');
+        updateDemoSubstituteAdmin();
+        if (this.disabled) return;
+        const cleared=!!state.substituteSessionDate;
+        state.substituteSessionDate=cleared?'':date.value;
+        refreshDemoSubstitute();
+        renderHisTable();
+        if (cleared) date.focus();
+      });
       initBookingDate();
+      const substituteInput=document.getElementById('demo-substitute-date');
+      substituteInput.value=document.getElementById('book-date').value;
+      substituteInput.addEventListener('input',updateDemoSubstituteAdmin);
+      document.addEventListener('visibilitychange',function() {
+        if (document.visibilityState==='visible' && state.substituteSessionDate) refreshDemoSubstitute();
+      });
+      refreshDemoSubstitute();
       var demoHoldDateInput = document.getElementById('demo-hold-date');
       demoHoldDateInput.min = document.getElementById('book-date').min;
       demoHoldDateInput.value = document.getElementById('book-date').value;
