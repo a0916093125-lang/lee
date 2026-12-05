@@ -1035,6 +1035,8 @@
       .specialty-grid {
         grid-template-columns: 1fr;
       }
+      #view-booking .split-grid { grid-template-columns: minmax(0, 1fr); }
+      #view-booking .split-grid > * { min-width: 0; }
     }
 
     @media (max-width: 640px) {
@@ -1510,9 +1512,9 @@
             <p style="font-size:13px; color:var(--text-muted); margin:0 0 12px;">
               填入上方憑證的完整檢核碼（只貼 VERIFY 那一行即可），可查到原憑證。預約日期未過且尚未報到時，才可取消該筆示範掛號。虛構末四碼（如 <code class="num-mono">2026</code>）只供查閱，不能取消。請勿輸入真實個資。
             </p>
-            <div style="display:flex; gap:8px; margin-bottom:14px;">
-              <input type="text" id="lookup-query-input" class="field-input num-mono" placeholder="完整檢核碼或虛構末四碼" aria-label="完整檢核碼或虛構末四碼">
-              <button type="button" class="btn-amber" id="btn-run-lookup">查詢紀錄</button>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+              <input type="text" id="lookup-query-input" class="field-input num-mono" style="flex:1 1 14em; min-width:0; max-width:100%;" placeholder="完整檢核碼或虛構末四碼" aria-label="完整檢核碼或虛構末四碼">
+              <button type="button" class="btn-amber" id="btn-run-lookup" style="max-width:100%; min-height:44px;">查詢紀錄</button>
             </div>
             <div id="lookup-results-box" style="display:flex; flex-direction:column; gap:10px;"></div>
           </div>
