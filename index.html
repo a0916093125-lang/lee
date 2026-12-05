@@ -1403,12 +1403,20 @@
               <button type="button" class="btn-secondary" id="demo-book-hold-choice" hidden>選一診早診（不會掛號）</button>
             </div>
             <p id="demo-book-substitute-note" role="status" hidden></p>
+            <p id="demo-last-seat-status" role="status" tabindex="-1" hidden></p>
             <div id="sunday-guard-banner" role="status" tabindex="-1" style="display:none; margin-bottom:16px; padding:12px 14px; border-radius:10px; background:var(--accent-amber-soft); color:var(--accent-amber); font-size:13px; font-weight:700;">
               週日不開放這項示範掛號。請自行選擇其他日期；沒有變更日期或建立掛號。
             </div>
 
             <h3 style="margin:0 0 14px; font-size:18px;">2. 確認示範掛號</h3>
             <p style="margin:0 0 12px;">使用固定虛構個案，不用填姓名、電話、證件或病史。掛號後只在本分頁顯示示範憑證，不會發送到號通知。</p>
+            <div class="field-group" style="margin-bottom:12px;">
+              <label class="field-label" for="book-demo-guest">虛構個案</label>
+              <select id="book-demo-guest" class="field-input">
+                <option value="original">展示個案</option>
+                <option value="alternate">另一位展示個案（測試名額）</option>
+              </select>
+            </div>
             <div class="field-group" style="margin-bottom:12px;">
               <label class="field-label" for="book-visit-type">示範就診類型</label>
               <select id="book-visit-type" name="checkinMode" class="field-input">
@@ -2601,9 +2609,32 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
       function demoDatedHoldMatches(heldDate, date, room, session) {
         return !!heldDate && heldDate === date && room === 1 && session === demoHoldSlot;
       }
-      function canCreateSample(session, room, date) {
-        return !demoDatedHoldMatches(state.heldSessionDate, date, room, session);
+      const demoLastSeatSession = '早診 (08:30-12:00)｜一診 李承翰院長';
+      function demoBookingBlock(session, room, date, online) {
+        if (demoDatedHoldMatches(state.heldSessionDate, date, room, session)) return 'slot-held';
+        if (online && room === 1 && session === demoLastSeatSession && date &&
+            state.records.some(rec=>rec.room===room && rec.webArrival &&
+              rec.slotLabel===date+' '+session && !state.cancelledNumbers[room].has(rec.seqNo))) return 'slot-full';
+        return '';
       }
+      function canCreateSample(session, room, date) {
+        return !demoBookingBlock(session, room, date, true);
+      }
+      function paintDemoLastSeat(message) {
+        const out = document.getElementById('demo-last-seat-status');
+        const day = document.getElementById('book-date').value;
+        const session = document.getElementById('book-session').value;
+        out.hidden = !message && (!day || session!==demoLastSeatSession ||
+          clinicRescheduleWindow(day,session,1,Date.now())!=='open' ||
+          clinicBookingDayStatus(day,clinicTaipeiDay(Date.now()))!=='allow' || new Date(day+'T12:00:00Z').getUTCDay()===0);
+        out.textContent = out.hidden ? '' : message || (demoBookingBlock(session,1,day,true)==='slot-full'
+          ? '一診早診的示範名額已滿。已有預約仍可查看原憑證。' : '一診早診剩 1 個線上示範名額。');
+      }
+      const watchLastSeat = () => paintDemoLastSeat();
+      document.getElementById('book-date').addEventListener('change',watchLastSeat);
+      document.getElementById('book-session').addEventListener('change',watchLastSeat);
+      document.getElementById('demo-book-hold-choice').addEventListener('click',watchLastSeat);
+      document.getElementById('smart-booking-form').addEventListener('focusin',watchLastSeat);
 
       function nextDemoReceiptCode(room, no, day, session, records, cancelledReceipts) {
         const used = new Set(records.map(rec=>rec.eRxHash));
@@ -2619,7 +2650,8 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         var isRoom2 = typeof payload.session === 'string' && payload.session.includes('｜二診');
         var room = isRoom2 ? 2 : 1;
         var session = payload.session || (room === 1 ? demoHoldSlot : '晚診 (18:00-21:30)｜二診 李宥蓁主任');
-        if (!canCreateSample(session, room, payload.date)) return {ok:false,reason:'slot-held'};
+        const block=demoBookingBlock(session,room,payload.date,payload.formJourney===true);
+        if (block) return {ok:false,reason:block};
         var assignedNo = (room === 1 ? state.room1Total : state.room2Total) + 1;
         var verifyHash = nextDemoReceiptCode(room,assignedNo,payload.date || '',session,state.records,demoCancellationReceipts);
         if (!verifyHash) return {ok:false,reason:'code-unavailable'};
@@ -3234,6 +3266,9 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
       function exitDemoReturnMode(restoreDate) {
         if (!demoReturnIntent) return;
         if (restoreDate) document.getElementById('book-date').value = demoReturnIntent.originalDate;
+        const guest = document.getElementById('book-demo-guest');
+        guest.value = demoReturnIntent.originalGuest;
+        guest.disabled = false;
         demoReturnIntent = null;
         document.getElementById('demo-return-mode').hidden = true;
         document.getElementById('demo-return-mode-status').textContent = '';
@@ -3256,7 +3291,10 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         }
         if (demoReturnIntent) return document.getElementById('book-date').focus();
         const date = document.getElementById('book-date');
-        demoReturnIntent = Object.freeze({ticket:ticket,visitId:rec.id,originalDate:date.value});
+        const guest = document.getElementById('book-demo-guest');
+        demoReturnIntent = Object.freeze({ticket:ticket,visitId:rec.id,originalDate:date.value,originalGuest:guest.value});
+        guest.value = ticket.idLast4==='2046' ? 'alternate' : 'original';
+        guest.disabled = true;
         date.value = '';
         document.getElementById('sunday-guard-banner').style.display = 'none';
         document.getElementById('demo-return-mode').hidden = false;
@@ -3330,7 +3368,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if (result && (result.status === 'ended' || result.status === 'unverified')) renderDemoSessionEdit(ticket);
         var status = document.getElementById('demo-session-status');
         status.textContent = result && result.status === 'changed' ? '已更換示範時段，檢核碼不變。' :
-          result && result.status === 'unavailable' ? '新時段已暫停或已有預約，原預約保留。' :
+          result && result.status === 'unavailable' ? '新時段額滿、暫停或已有預約，原預約保留。' :
           result && (result.status === 'ended' || result.status === 'unverified') ? clinicRescheduleWindowMessage(result.status) : '這張預約目前不能更換時段。';
         status.focus();
       });
@@ -3358,9 +3396,10 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
 
       document.getElementById('smart-booking-form').addEventListener('submit', function (e) {
         e.preventDefault();
-        var nameVal = '展示個案';
+        const alternateGuest = demoReturnIntent ? demoReturnIntent.ticket.idLast4==='2046' : document.getElementById('book-demo-guest').value==='alternate';
+        var nameVal = alternateGuest ? '另一位展示個案' : '展示個案';
         var phoneVal = '0000-000-000';
-        var last4Val = '2026';
+        var last4Val = alternateGuest ? '2046' : '2026';
         const bookingDate = document.getElementById('book-date');
         const today = clinicTaipeiDay(Date.now());
         var dateVal = bookingDate.value;
@@ -3426,8 +3465,15 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           demoWrittenCheckin: document.getElementById('book-demo-written-checkin').checked,
           source: returnOrigin ? '前次就診連結（示範）' : demoAiBookingHandoff ? 'AI 接線轉入（示範）' : entryRoute.ai ? 'AI 推薦導流（示範）' : '官網智慧預約系統'
         });
+        if (!res.ok && res.reason==='slot-full') {
+          const message='這天的一診早診示範名額已滿，請改選時段。沒有建立掛號。';
+          focusJourneyTarget(document.getElementById('demo-last-seat-status'));
+          paintDemoLastSeat(message);
+          showToast(message); return;
+        }
         if (!res.ok) { showToast(res.reason==='slot-held'?'一診示範晚診已暫停新取號，請選其他示範時段。':'暫時無法產生示範檢核碼，未新增掛號。'); return; }
         activeFormBookings.set(bookingKey, {id:res.recordId, ticket:Object.assign({}, state.lastTicket)});
+        paintDemoLastSeat();
         document.getElementById('book-demo-written-checkin').checked = false;
         if (returnOrigin) exitDemoReturnMode(false);
         focusJourneyTarget(document.getElementById('ticket-title-heading'));
