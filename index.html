@@ -3108,9 +3108,10 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
   if(activeLinkedVisit&&activeLinkedVisit.originVisitId===previous.visitId&&activeLinkedVisit.active===true)return 'reuse-existing';
   return 'allow-existing-booking-form';
 }
-      function activeDemoReturnFor(rec) {
+      function activeDemoReturnFor(rec, nowMs = Date.now()) {
         return state.records.find(function (r) {
-          return r.demoReturnFrom === rec.id && r.webArrival !== 'no-show' && r.webArrival !== 'left-before-visit' && !state.cancelledNumbers[r.room].has(r.seqNo);
+          return r.demoReturnFrom === rec.id && r.webArrival !== 'no-show' && r.webArrival !== 'left-before-visit' &&
+            !(r.webArrival === 'reserved' && clinicArrivalDateGate(r, nowMs) === 'past') && !state.cancelledNumbers[r.room].has(r.seqNo);
         }) || null;
       }
       function exitDemoReturnMode(restoreDate) {
