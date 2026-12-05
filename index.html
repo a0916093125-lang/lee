@@ -1169,7 +1169,7 @@
             </div>
             <h2 style="font-size:20px; font-weight:800; margin:0 0 6px;">雙診間叫號展示</h2>
 
-            <button type="button" class="btn-secondary" id="project-open" aria-haspopup="dialog" style="margin-top:12px;">開啟大字投影</button>
+            <button type="button" class="btn-secondary" id="project-open" aria-haspopup="dialog" style="margin-top:12px;">開啟同步投影</button>
             <div id="demo-notice-display" role="status" hidden style="padding:12px; margin:0 0 12px; border:1px solid var(--border-subtle); border-radius:10px; background:var(--accent-amber-soft);">
               <strong>模擬候診公告</strong>
               <p id="demo-notice-message" style="margin:4px 0 0;"></p>
@@ -5083,29 +5083,104 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         <p id="project-recall-2" hidden style="color:#ffe283;font-size:clamp(17px,3vw,28px);margin:8px 0 0;"></p>
       </section>
     </div>
-    <p style="color:#e0efff;">此畫面只顯示本分頁的模擬診間號碼，不顯示姓名或病歷。</p>
+    <p style="color:#e0efff;">未開啟獨立視窗，這裡只顯示開啟當下的示範號碼。若要同步，請允許開啟新視窗後再試。</p>
     <form method="dialog"><button type="submit" class="btn-secondary" id="project-close" autofocus>返回一般畫面</button></form>
   </dialog>
   <style>#project-dialog::backdrop{background:#080f19f5}</style>
 <script>
 (function () {
-  var open = document.getElementById("project-open");
-  var dialog = document.getElementById("project-dialog");
-  function get(id) { return document.getElementById(id); }
-  function number(raw) { return /^\d{1,4}$/.test(raw) ? raw + " 號" : "暫無"; }
-  open.addEventListener("click", function () {
-    if (dialog.open) return;
-    [1,2].forEach(function (room) {
-      get("project-" + room).textContent = number(get("board-room" + room + "-current").textContent.trim());
-      var source = get("missed-board-" + room);
-      var match = !source.hidden && source.textContent.match(/過號回叫：(\d{1,4}) 號/);
-      var target = get("project-recall-" + room);
-      target.hidden = !match;
-      target.textContent = match ? "過號回叫：" + number(match[1]) : "";
-    });
+  const openerButton=document.getElementById('project-open'), dialog=document.getElementById('project-dialog');
+  const ids=[1,2];
+  const get=id=>document.getElementById(id);
+  let projection=null;
+  const number=raw=>/^\d{1,4}$/.test(raw)?raw+' 號':'暫無';
+  function sample(room) {
+    const source=get('missed-board-'+room);
+    const label=room===1?'一診':'二診';
+    const raw=source.textContent.trim();
+    const match=!source.hidden&&raw.startsWith(label)&&/^過號回叫：(\d{1,4}) 號(?:（[^）]*）)?$/.exec(raw.slice(label.length));
+    return {current:number(get('board-room'+room+'-current').textContent.trim()),recall:match?'過號回叫：'+number(match[1]):''};
+  }
+  function snapshot() {
+    if(dialog.open)return;
+    for(const room of ids){
+      const v=sample(room),r=get('project-recall-'+room);
+      get('project-'+room).textContent=v.current;r.hidden=!v.recall;r.textContent=v.recall;
+    }
     dialog.showModal();
+  }
+  function owns(view){
+    try {return !!view&&!view.output.closed&&view.output.document===view.doc;}
+    catch {return false;}
+  }
+  function stop(){
+    const view=projection;
+    projection=null;
+    if(!view)return;
+    view.observer.disconnect();
+    if(!owns(view))return;
+    view.message.textContent='同步已停止。請從原示範頁重新開啟。';
+    for(const r of view.rows){
+      r.current.textContent='暫無';r.recall.textContent='';r.recall.hidden=true;
+    }
+  }
+  function makeScreen(output){
+    const doc=output.document;
+    output.opener=null;
+    doc.title='候診叫號同步投影（示範）';doc.documentElement.lang='zh-Hant-TW';
+    const meta=doc.createElement('meta');meta.name='viewport';meta.content='width=device-width, initial-scale=1';
+    doc.head.append(meta);
+    doc.body.style.cssText='background:#101928;color:#fff;margin:0;padding:clamp(16px,5vw,52px);font:1rem/1.5 system-ui';
+    const add=(parent,tag,text,style)=>{
+      const element=doc.createElement(tag);element.textContent=text;
+      if(style)element.style.cssText=style;
+      parent.append(element);return element;
+    };
+    doc.body.replaceChildren();
+    const main=add(doc.body,'main','');
+    add(main,'h1','候診看板｜同步投影','font-size:clamp(24px,5vw,56px);margin:0 0 16px');
+    const message=add(main,'p','僅顯示原分頁的示範叫號；非實際門診。');
+    message.setAttribute('role','status');
+    const grid=add(main,'div','','display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px');
+    const rows=ids.map(room=>{
+      const box=add(grid,'section','','border:1px solid #93b8e2;border-radius:12px;padding:16px');
+      add(box,'h2',(room===1?'一診':'二診')+'｜一般叫號','margin:0');
+      const current=add(box,'p','暫無','font-size:clamp(44px,11vw,144px);font-weight:800;margin:0');
+      current.id='sync-board-'+room;
+      const recall=add(box,'p','','color:#ffe283;font-size:clamp(20px,4vw,48px);margin:.4em 0');
+      recall.id='sync-recall-'+room;recall.hidden=true;
+      return {current,recall};
+    });
+    const update=()=>{
+      if(projection?.output!==output)return;
+      if(!owns(projection)){stop();return;}
+      for(const room of ids){
+        const expected=sample(room),r=rows[room-1];
+        r.current.textContent=expected.current;
+        r.recall.textContent=expected.recall;
+        r.recall.hidden=!expected.recall;
+      }
+    };
+    const observer=new MutationObserver(update);
+    for(const room of ids)for(const id of ['board-room'+room+'-current','missed-board-'+room])
+      observer.observe(get(id),{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+    projection={output,doc,rows,message,observer};update();
+  }
+  openerButton.addEventListener('click',()=>{
+    if(owns(projection)){try{projection.output.focus();}catch{}return;}
+    stop();
+    let output;
+    try{
+      output=window.open('about:blank','_blank','popup,width=960,height=680');
+      if(output){makeScreen(output);return;}
+    }catch{
+      try{if(output&&!output.closed&&output.location.href==='about:blank')output.close();}catch{}
+      stop();
+    }
+    snapshot();
   });
-  dialog.addEventListener("close", function () { open.focus(); });
+  window.addEventListener('pagehide',stop);
+  dialog.addEventListener('close',()=>openerButton.focus());
 }());
 </script>
   <dialog id="phrase-modal" aria-labelledby="phrase-modal-title" style="box-sizing:border-box;width:min(calc(100% - 16px),700px);max-height:calc(100% - 16px);border-radius:16px;padding:clamp(12px,4vw,32px);border:1px solid var(--border-subtle);color:var(--text-primary);background:var(--bg-surface);">
