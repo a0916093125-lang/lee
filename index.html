@@ -2428,6 +2428,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
       var queueRecalledNow = {};
       var queuePendingRecall = {};
       var queueFinishRecall = {};
+      var queueRefreshRecall = {};
       function doctorCanStartAppointment(rec) {
         if (!rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'arrived' || !rec.nurseReady || rec.demoVisit ||
             (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo)) return false;
@@ -2442,6 +2443,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
           rec.demoVisit = 'in-room';
           rec.status = '看診中';
           rec.examSummary = '醫師已接手同一張示範票，未建立診斷。';
+          if (queueRefreshRecall[rec.room]) queueRefreshRecall[rec.room]();
         } else if (step === 'finish' && rec && state.records.indexOf(rec) >= 0 && rec.demoVisit === 'in-room' &&
                    !state.cancelledNumbers[rec.room].has(rec.seqNo)) {
           rec.demoVisit = 'finished';
@@ -3626,11 +3628,14 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         var get = function (key) { return document.getElementById("missed-" + room + "-" + key); };
         var mark = get("mark"), recall = get("recall"), status = get("status");
         var board = document.getElementById("missed-board-" + room);
-        function canRecall() { return pending.length > 0 && queueCanCall(room,pending[0]) && pending[0] < current() && active === null; }
+        function mayPendRecall(no) {
+          return queueCanCall(room,no) && !state.records.some(r=>r.room===room && r.seqNo===no && r.webArrival && r.demoVisit==='in-room');
+        }
+        function canRecall() { return pending.length > 0 && mayPendRecall(pending[0]) && pending[0] < current() && active === null; }
         function render() {
-          pending = pending.filter(function (n) { return queueCanCall(room,n); });
+          pending = pending.filter(mayPendRecall);
           if (active !== null && !queueCanCall(room,active)) active = null;
-          mark.disabled = pending.indexOf(current()) !== -1 || handled.has(current()) || !queueCanCall(room,current());
+          mark.disabled = pending.indexOf(current()) !== -1 || handled.has(current()) || !mayPendRecall(current());
           recall.disabled = !canRecall();
           status.textContent = (pending.length ? "待回叫：" + pending.join("、") + " 號。" : "無待回叫號碼。")
             + (active !== null ? " 正在回叫 " + active + " 號。" : (pending.length && !canRecall() ? " 請先推進一般叫號。" : ""));
@@ -3641,7 +3646,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         }
         mark.addEventListener("click", function () {
           var no = current();
-          if (pending.indexOf(no) !== -1 || handled.has(no) || !queueCanCall(room,no)) return;
+          if (pending.indexOf(no) !== -1 || handled.has(no) || !mayPendRecall(no)) return;
           pending.push(no); render();
         });
         recall.addEventListener("click", function () {
@@ -3656,9 +3661,10 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         });
         queueRecalledNow[room] = function () { return active; };
         queuePendingRecall[room] = function () { return pending.slice(); };
+        queueRefreshRecall[room] = render;
         queueFinishRecall[room] = function (no) { if (active === no) active = null; render(); };
         queueDeskLate[room] = function (no) {
-          if (no >= current() || pending.indexOf(no) >= 0 || handled.has(no) || !queueCanCall(room,no)) return;
+          if (no >= current() || pending.indexOf(no) >= 0 || handled.has(no) || !mayPendRecall(no)) return;
           pending.push(no);
           pending.sort(function (a, b) { return a - b; });
           render();
