@@ -2397,7 +2397,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
       function deskMayRecordWaitingDeparture(rec) {
         if(!rec || (rec.room!==1&&rec.room!==2)) return false;
         const room=rec.room, current=room===1?state.room1Current:state.room2Current;
-        return mayRecordWaitingDeparture(rec,state.records,state.cancelledNumbers,current,
+        return clinicArrivalDateGate(rec,Date.now())==='allow' && mayRecordWaitingDeparture(rec,state.records,state.cancelledNumbers,current,
           queuePendingRecall[room]?.()||[],queueRecalledNow[room]?.()??null);
       }
       function deskRecordWaitingDeparture(rec,confirmedId) {
@@ -3867,7 +3867,16 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               button.textContent='確認這張示範票已離場';
               button.setAttribute('aria-label',button.textContent+'：'+(rec.room===1?'一診':'二診')+' '+rec.seqNo+' 號');
               button.addEventListener('click',function(){
-                if(!deskRecordWaitingDeparture(rec,rec.id)) return;
+                if(!deskRecordWaitingDeparture(rec,rec.id)) {
+                  if(clinicArrivalDateGate(rec,Date.now())!=='allow') {
+                    if(state.lastTicket?.verifyHash===rec.eRxHash) renderBookingReceipt(state.lastTicket);
+                    renderLookupResults(document.getElementById('lookup-query-input').value);
+                    renderHisTable();
+                    focusJourneyTarget(document.getElementById('demo-staff-ticket-'+rec.id)?.firstElementChild||document.getElementById('his-status-filter'));
+                    showToast('這張示範憑證不是今天的診次，未變更離場紀錄。');
+                  }
+                  return;
+                }
                 if(state.lastTicket?.verifyHash===rec.eRxHash) renderBookingReceipt(state.lastTicket);
                 renderLookupResults(document.getElementById('lookup-query-input').value);
                 syncQueueReadouts();
