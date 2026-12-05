@@ -3312,6 +3312,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         });
         if (!res.ok) { showToast(res.reason==='slot-held'?'一診示範晚診已暫停新取號，請選其他示範時段。':'暫時無法產生示範檢核碼，未新增掛號。'); return; }
         activeFormBookings.set(bookingKey, {id:res.recordId, ticket:Object.assign({}, state.lastTicket)});
+        document.getElementById('book-demo-written-checkin').checked = false;
         if (returnOrigin) exitDemoReturnMode(false);
         focusJourneyTarget(document.getElementById('ticket-title-heading'));
         showToast('掛號成功！配發' + (res.room === 1 ? '一診' : '二診') + ' #' + res.assignedNo + ' 號（本頁模擬，非真實掛號）');
