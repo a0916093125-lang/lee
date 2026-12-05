@@ -2060,6 +2060,7 @@
         }
         window.scrollTo({ top: 0, behavior: 'smooth' });
         if (viewId === 'view-his-db') {
+          syncDemoDatedHold();
           renderHisTable();
         }
       }
@@ -2299,7 +2300,8 @@
 
       var demoHoldSlot = '晚診 (18:00-21:30)｜一診 李承翰院長';
       function demoHeldBookingChoice(heldDate, day, selected, options, when) {
-        if (!demoDatedHoldMatches(heldDate, day, 1, selected)) return {held:false, alternate:''};
+        if (!demoDatedHoldMatches(heldDate, day, 1, selected) || clinicRescheduleWindow(day,selected,1,when)!=='open')
+          return {held:false, alternate:''};
         const alternate = alternateDemoSession({room:1,session:selected},options);
         return {held:true,alternate:alternate && clinicRescheduleWindow(day,alternate,1,when)==='open' ? alternate : ''};
       }
@@ -2796,7 +2798,8 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         lastRescheduleLine.textContent = demoLastRescheduleText(visit);
         lastRescheduleLine.hidden = !lastRescheduleLine.textContent;
         if (visit && visit.webArrival === 'reserved' && !state.cancelledNumbers[room].has(ticket.ticketNo) &&
-            demoDatedHoldMatches(state.heldSessionDate, ticket.date, room, ticket.session)) {
+            demoDatedHoldMatches(state.heldSessionDate, ticket.date, room, ticket.session) &&
+            clinicRescheduleWindow(ticket.date,ticket.session,room,Date.now())==='open') {
           document.getElementById('ticket-detail-lines').textContent += '｜此示範診次暫停新取號，原預約保留，待櫃檯確認。';
         }
         document.getElementById('ticket-assigned-no').textContent = '#' + ticket.ticketNo + ' 號';
@@ -4652,17 +4655,24 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         var dateInput = document.getElementById('demo-hold-date');
         var toggle = document.getElementById('demo-hold-toggle');
         var active = state.heldSessionDate !== '';
-        dateInput.min = clinicTaipeiDay(Date.now());
-        var valid = dateInput.validity.valid && clinicBookingDayStatus(dateInput.value,dateInput.min) === 'allow' &&
+        const now = Date.now();
+        const expired = active && clinicRescheduleWindow(state.heldSessionDate,demoHoldSlot,1,now)==='ended';
+        dateInput.min = clinicTaipeiDay(now);
+        const dayValid = dateInput.validity.valid && clinicBookingDayStatus(dateInput.value,dateInput.min) === 'allow' &&
           new Date(dateInput.value + 'T00:00:00Z').getUTCDay() !== 0;
+        const ended = dayValid && clinicRescheduleWindow(dateInput.value,demoHoldSlot,1,now)==='ended';
+        const valid = dayValid && !ended;
         dateInput.disabled = active;
         toggle.disabled = !active && !valid;
-        toggle.setAttribute('aria-pressed', String(active));
-        toggle.textContent = active ? '恢復這一天的一診示範晚診' : '暫停指定日期的一診示範晚診';
-        document.getElementById('demo-hold-status').textContent = active
-          ? state.heldSessionDate + '｜一診晚診暫停新取號，原預約保留。'
-          : valid ? '目前無日期例外，可設定選定日期。' : '請選擇非週日且未過期的示範日期。';
-        document.getElementById('demo-booking-hold').textContent = active
+        toggle.setAttribute('aria-pressed', String(active && !expired));
+        toggle.textContent = expired ? '清除已結束的暫停設定' :
+          active ? '恢復這一天的一診示範晚診' : '暫停指定日期的一診示範晚診';
+        document.getElementById('demo-hold-status').textContent = expired
+          ? state.heldSessionDate + '｜此示範診次已結束，原預約仍可核對。清除設定後可選其他日期。'
+          : active ? state.heldSessionDate + '｜一診晚診暫停新取號，原預約保留。'
+          : valid ? '目前無日期例外，可設定選定日期。'
+          : ended ? '這個示範診次已結束，請另選日期。' : '請選擇非週日且未過期的示範日期。';
+        document.getElementById('demo-booking-hold').textContent = active && !expired
           ? state.heldSessionDate + ' 一診晚診暫停新取號；其他日期及診次照常。'
           : '目前無指定日期暫停。';
         syncDemoHoldImpact();
@@ -4679,8 +4689,10 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         var dateInput = document.getElementById('demo-hold-date');
         syncDemoDatedHold();
         if (this.disabled) return;
-        state.heldSessionDate = state.heldSessionDate ? '' : dateInput.value;
+        const clearing = state.heldSessionDate !== '';
+        state.heldSessionDate = clearing ? '' : dateInput.value;
         syncDemoDatedHold();
+        if (clearing) dateInput.focus();
         updateDemoHeldBookingChoice();
         if (state.lastTicket && state.lastTicket.ticketNo) renderBookingReceipt(state.lastTicket);
         renderHisTable();
@@ -4690,6 +4702,9 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
       demoHoldDateInput.min = document.getElementById('book-date').min;
       demoHoldDateInput.value = document.getElementById('book-date').value;
       demoHoldDateInput.addEventListener('input', syncDemoDatedHold);
+      document.addEventListener('visibilitychange',function () {
+        if (document.visibilityState === 'visible') syncDemoDatedHold();
+      });
       syncDemoDatedHold();
       syncQueueReadouts();
       renderLookupResults('');
