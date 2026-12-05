@@ -1440,6 +1440,8 @@
             <select id="demo-dental-type" class="field-input"><option value="return">回診（演練 20 分鐘）</option><option value="first">初診（演練 30 分鐘）</option></select>
             <label class="field-label" for="demo-dental-slot">2031-01-02 演練時段</label>
             <select id="demo-dental-slot" class="field-input" required><option value="">請選擇</option><option value="dental-am1">10:00–10:20</option><option value="dental-am2">10:25–10:40</option><option value="dental-pm">14:00–14:30</option></select>
+            <label style="display:flex;gap:8px;align-items:center;min-height:44px;"><input type="checkbox" id="demo-dental-step-free" style="width:20px;height:20px;"> 本次演練無階梯動線</label>
+            <p style="font-size:13px;">只帶入示範診椅安排，不填個人資料，也不代表實際院所設施。</p>
             <button type="submit" class="btn-primary" style="margin-top:12px;min-height:44px;">確認牙科示範預約</button>
             <p id="demo-dental-status" role="status"></p>
             <button type="button" class="btn-secondary" id="demo-dental-jump" hidden style="min-height:44px;">到牙科櫃檯查看同一張預約</button>
@@ -3000,6 +3002,9 @@ function planDemoHandoff(selection, alreadyReserved, slotList=demoSlots) {
 }
 // Private transaction candidate for booking and reception. No real data, persistence or calls.
 // Candidate for room availability handoff in the fictional dental workflow. Not deployed.
+function supportsDemoDentalRoute(record, chair) {
+  return !!record && !!chair && (record.stepFreeRoute !== true || chair.stepFreeRoute === true);
+}
 function assignDemoDentalChair(record, chairs, choice) {
   if(!record || record.team!=='dental-demo' || record.status!=='arrived' ||
      !/^DEMO-DENTAL-\d{3}$/.test(record.code)) return {ok:false,reason:'not-arrived'};
@@ -3007,6 +3012,7 @@ function assignDemoDentalChair(record, chairs, choice) {
   if(chairs.some(c=>c.assignedCode===record.code)) return {ok:false,reason:'already-assigned'};
   const selected=chairs.find(c=>c.id===choice && c.team==='dental-demo');
   if(!selected || selected.status!=='ready' || selected.assignedCode)return {ok:false,reason:'chair-unavailable'};
+  if(!supportsDemoDentalRoute(record,selected)) return {ok:false,reason:'route-not-supported'};
   return {ok:true,chairs:chairs.map(c=>c===selected?Object.freeze({...c,status:'allocated',assignedCode:record.code}):c)};
 }
 
@@ -3017,7 +3023,7 @@ function seatDemoDentalAppointment(record, chairs, chairId, shownCode) {
      new Set(chairs.map(c=>c.id)).size!==chairs.length ||
      chairs.filter(c=>c.assignedCode===shownCode).length!==1)return null;
   const seat=chairs.find(c=>c.id===chairId && c.team==='dental-demo' && c.status==='allocated' && c.assignedCode===shownCode);
-  return seat ? chairs.map(c=>c===seat?Object.freeze({...c,status:'seated'}):c) : null;
+  return supportsDemoDentalRoute(record,seat) ? chairs.map(c=>c===seat?Object.freeze({...c,status:'seated'}):c) : null;
 }
 
 // Private prototype: release one simulated chair after staff handoff, never auto-ready it.
@@ -3052,7 +3058,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
     if(!proposed.ok)return result(false,proposed.reason);
     const draft=proposed.draft, prior=reservations.get(draft.key);
     if(prior)return prior.visit===draft.visit?result(true,'existing',prior):result(false,'occupied');
-    const record=Object.freeze({...draft,team,department:'dental',code:'DEMO-DENTAL-'+String(next++).padStart(3,'0'),status:'reserved'});
+    const record=Object.freeze({...draft,team,department:'dental',stepFreeRoute:selection.stepFreeRoute===true,code:'DEMO-DENTAL-'+String(next++).padStart(3,'0'),status:'reserved'});
     reservations.set(draft.key,record);
     return result(true,'created',record);
   }
@@ -3082,13 +3088,13 @@ function createDentalIntakeDemo(slotList=demoSlots) {
       {
         const e=name=>document.getElementById('demo-dental-'+name);
         const dept=document.getElementById('demo-book-dept'), form=e('book'), slot=e('slot'), type=e('type');
-        const status=e('status'), jump=e('jump'), desk=e('desk'), rows=e('rows'), feedback=e('feedback');
+        const status=e('status'), jump=e('jump'), desk=e('desk'), rows=e('rows'), feedback=e('feedback'), route=e('step-free');
         const presented=e('presented'), back=e('return');
         const day='2031-01-02', team='dental-demo';
         const slots=[{id:'dental-am1',team:'dental',day,from:600,to:620},{id:'dental-am2',team:'dental',day,from:625,to:640},{id:'dental-pm',team:'dental',day,from:840,to:870}];
         const intake=createDentalIntakeDemo(slots);
         let receipt='', returnReceipt='';
-        let chairs=[{id:'A',team,status:'reset-pending'},{id:'B',team,status:'ready'}];
+        let chairs=[{id:'A',team,status:'reset-pending',stepFreeRoute:true},{id:'B',team,status:'ready',stepFreeRoute:false}];
         const labels={'reset-pending':'待確認可用',ready:'可安排',allocated:'已保留',seated:'已入座','equipment-hold':'設備暫停安排'};
         const chairOf=code=>chairs.find(c=>c.assignedCode===code);
         const released=new Map();
@@ -3106,7 +3112,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
           feedback.focus();
         }
         const fmt=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
-        const line=rec=>rec.code+'｜'+rec.day+' '+fmt(rec.start)+'–'+fmt(rec.end)+'｜'+(rec.visit==='first'?'初診':'回診')+'｜'+(rec.status==='cancelled'?'已由示範櫃檯取消，不再受理報到':released.has(rec.code)?'本次診椅安排已結束（示範）':chairOf(rec.code)?(chairOf(rec.code).status==='seated'?'工作人員已確認入座，請等醫療人員（示範）':'工作人員已保留診椅，請等現場引導'):rec.status==='arrived'?(backToWaiting.has(rec.code)?'已回候診，原報到有效':'櫃檯已確認報到，未取叫號號碼'):'待櫃檯核對報到');
+        const line=rec=>rec.code+'｜'+rec.day+' '+fmt(rec.start)+'–'+fmt(rec.end)+'｜'+(rec.visit==='first'?'初診':'回診')+'｜'+(rec.stepFreeRoute?'無階梯動線演練｜':'')+(rec.status==='cancelled'?'已由示範櫃檯取消，不再受理報到':released.has(rec.code)?'本次診椅安排已結束（示範）':chairOf(rec.code)?(chairOf(rec.code).status==='seated'?'工作人員已確認入座，請等醫療人員（示範）':'工作人員已保留診椅，請等現場引導'):rec.status==='arrived'?(backToWaiting.has(rec.code)?'已回候診，原報到有效':'櫃檯已確認報到，未取叫號號碼'):'待櫃檯核對報到');
         function renderReceipt() {
           const rec=intake.getVisible(team).find(r=>r.code===receipt);
           status.textContent=rec?line(rec):'';
@@ -3116,7 +3122,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
           const records=intake.getVisible(team);
           desk.hidden=!records.length;
           back.textContent=returnReceipt?'返回牙科預約：'+returnReceipt:'返回病人的牙科預約';
-          e('chair-summary').textContent='牙科診椅：'+chairs.map(c=>c.id+' '+labels[c.status]).join('｜')+'。僅演練工作人員安排，不會自動叫號。';
+          e('chair-summary').textContent='牙科診椅：'+chairs.map(c=>c.id+' '+labels[c.status]+(c.stepFreeRoute?'（無階梯動線示範）':'')).join('｜')+'。僅演練工作人員安排，不會自動叫號。';
           rows.replaceChildren();
           presented.replaceChildren(new Option('尚未核對',''));
           for(const r of records)if(r.status==='reserved')presented.add(new Option(r.code,r.code));
@@ -3203,7 +3209,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
               } else {
                 const choices=document.createElement('div');
                 for(const chair of chairs) {
-                  if(chair.status==='ready') choices.append(chairBtn('保留診椅 '+chair.id+'：'+rec.code,()=>{
+                  if(chair.status==='ready'&&supportsDemoDentalRoute(rec,chair)) choices.append(chairBtn('保留診椅 '+chair.id+'：'+rec.code,()=>{
                     const active=intake.getVisible(team).find(current=>current.code===rec.code);
                     if(released.has(rec.code))return;
                     const request=assignDemoDentalChair(active,chairs,chair.id);
@@ -3213,7 +3219,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
                   }));
                 }
                 if(!choices.childElementCount) {
-                  const waiting=document.createElement('p');waiting.textContent='目前無可用診椅，保留原報到狀態。';choices.append(waiting);
+                  const waiting=document.createElement('p');waiting.textContent=rec.stepFreeRoute ? '符合無階梯動線的示範診椅尚不可用，原報到保留。' : '目前無可用診椅，保留原報到狀態。';choices.append(waiting);
                 }
                 row.append(choices);
               }
@@ -3258,7 +3264,8 @@ function createDentalIntakeDemo(slotList=demoSlots) {
         dept.addEventListener('change',renderScope);
         form.addEventListener('submit',event=>{
           event.preventDefault();
-          const answer=intake.confirm({department:dept.value,visit:type.value,day,slotId:slot.value});
+          const requestedRoute=route.checked;
+          const answer=intake.confirm({department:dept.value,visit:type.value,day,slotId:slot.value,stepFreeRoute:requestedRoute});
           if(!answer.ok) {
             const message=answer.reason==='too-short'?'這段空檔不夠長，兩段不可合併。請另選時段。':answer.reason==='occupied'?'這段示範時段已有預約，請另選。':'請選擇有效的示範時段。';
             renderReceipt();
@@ -3269,9 +3276,12 @@ function createDentalIntakeDemo(slotList=demoSlots) {
           receipt=answer.record.code;
           returnReceipt=receipt;
           feedback.textContent='';
+          route.checked=answer.record.stepFreeRoute;
           renderReceipt();renderDesk();
+          if(answer.reason==='existing'&&requestedRoute!==answer.record.stepFreeRoute)
+            status.textContent+='｜重複送出未修改原憑證的動線。';
         });
-        for(const field of [type,slot])field.addEventListener('change',renderReceipt);
+        for(const field of [type,slot,route])field.addEventListener('change',renderReceipt);
         jump.addEventListener('click',()=>{
           if(!intake.getVisible(team).some(r=>r.code===receipt))return;
           switchView('view-his-db');
@@ -3284,6 +3294,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
           dept.value='dental';
           type.value=selected.visit;
           slot.value=selected.slotId;
+          route.checked=selected.stepFreeRoute;
           renderScope();
           switchView('view-booking');
           requestAnimationFrame(()=>focusJourneyTarget(status));
