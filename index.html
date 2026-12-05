@@ -2465,8 +2465,15 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
           clinicDeskArrivalGate(rec,Date.now())==='allow' &&
           !state.cancelledNumbers[rec.room].has(rec.seqNo);
       }
+      function demoChangeDeskReview(rec, expectedId, next) {
+        if (!rec || rec.id!==expectedId || !state.records.includes(rec) || rec.webArrival!=='reserved' ||
+            clinicDeskArrivalGate(rec,Date.now())!=='allow' || state.cancelledNumbers[rec.room].has(rec.seqNo) ||
+            (rec.demoDeskReviewPending===true)===next) return false;
+        rec.demoDeskReviewPending=next;
+        return true;
+      }
       function deskCheckIn(rec) {
-        if (!rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'reserved' || clinicDeskArrivalGate(rec,Date.now())!=='allow' ||
+        if (!rec || state.records.indexOf(rec) < 0 || rec.demoDeskReviewPending===true || rec.webArrival !== 'reserved' || clinicDeskArrivalGate(rec,Date.now())!=='allow' ||
             (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo)) return false;
         var current = rec.room === 1 ? state.room1Current : state.room2Current;
         rec.webArrival = 'arrived';
@@ -2863,6 +2870,8 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         return '櫃檯已確認報到，請在候診區留意' + roomLabel + '叫號。';
       }
       function demoReservedReceiptGuidance(visit, nowMs) {
+        if (visit.demoDeskReviewPending===true && clinicDeskArrivalGate(visit,nowMs)==='allow')
+          return '原示範預約保留，請等櫃檯再核對。尚未報到，不列入候診。';
         return ({future:'請在預約日期到櫃檯核對本張示範憑證。', past:'這張示範憑證的預約日期已過，仍可查詢，但不能報到。', ended:'這個示範診次已結束，原憑證仍可查詢，不再受理報到。', unverified:'目前無法核對示範預約日期，暫不能報到。', allow:'抵達後由櫃檯核對這張憑證，才會進入候診。'}[clinicDeskArrivalGate(visit,nowMs)]);
       }
       function refreshPatientQueueReceipt(room) {
@@ -4186,7 +4195,29 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                 }
                 showToast('櫃檯已核對 #' + rec.seqNo + ' 號示範憑證。' + (rec.status === '已報到・過號' ? '請使用過號回叫。' : '已列入候診。'));
               });
+              desk.disabled = rec.demoDeskReviewPending===true;
               actions.appendChild(desk);
+              const pending = rec.demoDeskReviewPending===true;
+              const review = document.createElement('details'), label = document.createElement('summary');
+              const explanation = document.createElement('p'), decide = document.createElement('button');
+              review.id = 'demo-desk-review-'+rec.id; review.open = pending;
+              label.textContent = pending ? '櫃檯待複核｜原預約保留' : '櫃檯：需要再核對';
+              label.style.minHeight = '44px';
+              explanation.textContent = pending
+                ? '此憑證尚未報到。複核完成後還要按「確認已到診」，才會進入候診。'
+                : '暫不報到。保留同一張示範預約與名額，不記錄證件或原因。';
+              decide.type='button';decide.className='btn-secondary';decide.style.minHeight='44px';
+              decide.textContent=pending?'完成複核，回到待報到':'標記待複核（不報到）';
+              decide.setAttribute('aria-label',decide.textContent+'：'+(rec.room===1?'一診':'二診')+' '+rec.seqNo+' 號');
+              const expectedId=rec.id;
+              decide.addEventListener('click',function(){
+                if(!decide.isConnected || !review.open || !demoChangeDeskReview(rec,expectedId,!pending))return;
+                if(state.lastTicket?.verifyHash===rec.eRxHash)renderBookingReceipt(state.lastTicket);
+                renderLookupResults(document.getElementById('lookup-query-input').value);
+                renderHisTable();
+                focusJourneyTarget(document.querySelector('#demo-desk-review-'+expectedId+' summary')||filter);
+              });
+              review.append(label,explanation,decide);actions.appendChild(review);
               }
               if (missedAppointmentEligibility(rec,Date.now(),state.cancelledNumbers)==='ask-desk-confirm') {
                 const group=document.createElement('details'), label=document.createElement('summary'), explanation=document.createElement('p'), confirm=document.createElement('button');
