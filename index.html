@@ -1487,6 +1487,7 @@
             <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:14px;">
               <button type="button" class="btn-secondary" style="flex:1; min-height:42px; font-size:14px;" id="btn-print-ticket" disabled>列印示範報到小卡</button>
               <button type="button" class="btn-secondary" style="flex:1; min-height:42px; font-size:14px;" id="btn-copy-ticket" disabled>複製示範憑證摘要</button>
+              <button type="button" class="btn-secondary" style="flex:1;min-height:44px;font-size:14px;" id="btn-copy-lookup-code" disabled>只複製查詢碼</button>
             </div>
             <button type="button" id="demo-show-counter-code" class="btn-secondary" style="min-height:44px;margin-top:10px;" aria-haspopup="dialog" disabled>放大出示報到碼</button>
             <dialog id="demo-counter-code-card" class="app-modal" aria-labelledby="demo-counter-code-title" style="max-width:min(26rem,calc(100vw - 24px));">
@@ -2219,6 +2220,7 @@
         }
         document.getElementById('btn-print-ticket').disabled = access?.checkinCard !== true;
         document.getElementById('btn-copy-ticket').disabled = !access;
+        document.getElementById('btn-copy-lookup-code').disabled = !access;
         document.getElementById('demo-ticket-export-note').textContent = access ?
           (access.checkinCard ? '報到前可列印小卡。複製會包含目前狀態。' : access.expired ? '示範預約日期已過，不能出示報到卡；仍可複製已過期的摘要。' : '此憑證無需再報到，仍可複製含狀態的摘要。') :
           '目前沒有可分享的示範憑證。取消紀錄請用原檢核碼查詢。';
@@ -3326,6 +3328,15 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           (t.room === 1 ? '一診' : '二診') + ' #' + t.ticketNo + ' 號｜時段：' + t.date + ' ' + t.session +
           '\n示範狀態：' + access.status + '\nVERIFY: ' + t.verifyHash;
         copyTextSafe(summary, '示範憑證摘要');
+      });
+
+      document.getElementById('btn-copy-lookup-code').addEventListener('click', function () {
+        var t = state.lastTicket;
+        if (!demoTicketExport(t,state.records,state.cancelledNumbers)) {
+          showToast('目前沒有可複製的示範檢核碼。');
+          return;
+        }
+        copyTextSafe(t.verifyHash,'示範檢核碼');
       });
 
       function patientLookupRows(raw, records, cancelled) {
