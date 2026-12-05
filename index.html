@@ -2889,7 +2889,7 @@ function setDemoDentalChairAvailability(chairs, selected, action) {
 }
 
 function createDentalIntakeDemo(slotList=demoSlots) {
-  const team='dental-demo', reservations=new Map();
+  const team='dental-demo', reservations=new Map(), cancelled=new Map();
   let next=1;
   const result=(ok,reason,record)=>({ok,reason,record:record||null});
   function confirm(selection) {
@@ -2903,7 +2903,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
     return result(true,'created',record);
   }
   function getVisible(viewedTeam) {
-    return viewedTeam===team ? [...reservations.values()] : [];
+    return viewedTeam===team ? [...reservations.values(),...cancelled.values()].sort((a,b)=>Number(a.code.slice(12))-Number(b.code.slice(12))) : [];
   }
   function arrive(viewedTeam,presentedCode) {
     if(viewedTeam!==team || typeof presentedCode!=='string')return result(false,'wrong-team-or-ticket');
@@ -2913,7 +2913,16 @@ function createDentalIntakeDemo(slotList=demoSlots) {
     reservations.set(prior.key,changed);
     return result(true,'arrived',changed);
   }
-  return Object.freeze({confirm,getVisible,arrive});
+  function cancelAtDesk(viewedTeam,presentedCode,confirmed) {
+    if (viewedTeam!==team || confirmed!==true || typeof presentedCode!=='string')return result(false,'exact-confirmation-required');
+    const prior=[...reservations.values()].find(r=>r.code===presentedCode);
+    if(!prior||prior.status!=='reserved')return result(false,'not-reserved');
+    const changed=Object.freeze({...prior,status:'cancelled'});
+    reservations.delete(prior.key);
+    cancelled.set(prior.code,changed);
+    return result(true,'cancelled',changed);
+  }
+  return Object.freeze({confirm,getVisible,arrive,cancelAtDesk});
 }
 
       {
@@ -2943,7 +2952,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
           feedback.focus();
         }
         const fmt=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
-        const line=rec=>rec.code+'｜'+rec.day+' '+fmt(rec.start)+'–'+fmt(rec.end)+'｜'+(rec.visit==='first'?'初診':'回診')+'｜'+(released.has(rec.code)?'本次診椅安排已結束（示範）':chairOf(rec.code)?(chairOf(rec.code).status==='seated'?'工作人員已確認入座，請等醫療人員（示範）':'工作人員已保留診椅，請等現場引導'):rec.status==='arrived'?(backToWaiting.has(rec.code)?'已回候診，原報到有效':'櫃檯已確認報到，未取叫號號碼'):'待櫃檯核對報到');
+        const line=rec=>rec.code+'｜'+rec.day+' '+fmt(rec.start)+'–'+fmt(rec.end)+'｜'+(rec.visit==='first'?'初診':'回診')+'｜'+(rec.status==='cancelled'?'已由示範櫃檯取消，不再受理報到':released.has(rec.code)?'本次診椅安排已結束（示範）':chairOf(rec.code)?(chairOf(rec.code).status==='seated'?'工作人員已確認入座，請等醫療人員（示範）':'工作人員已保留診椅，請等現場引導'):rec.status==='arrived'?(backToWaiting.has(rec.code)?'已回候診，原報到有效':'櫃檯已確認報到，未取叫號號碼'):'待櫃檯核對報到');
         function renderReceipt() {
           const rec=intake.getVisible(team).find(r=>r.code===receipt);
           status.textContent=rec?line(rec):'';
@@ -2979,6 +2988,26 @@ function createDentalIntakeDemo(slotList=demoSlots) {
                 feedback.focus();
               });
               row.append(button);
+              const cancellation=document.createElement('details'), summary=document.createElement('summary'),
+                helper=document.createElement('p'), input=document.createElement('input');
+              summary.textContent='櫃檯取消牙科預約：'+rec.code;
+              summary.style.minHeight='44px';
+              helper.textContent='請核對完整示範憑證 '+rec.code+'，再確認取消。只有這個時段會釋出。';
+              input.type='text';input.maxLength=24;input.autocomplete='off';input.spellcheck=false;
+              input.className='field-input';
+              input.setAttribute('aria-label','輸入要取消的完整牙科憑證：'+rec.code);
+              const confirm=chairBtn('確認取消：'+rec.code,()=>{
+                if(!cancellation.open)return;
+                if(input.value.trim()!==rec.code){
+                  feedback.textContent='完整憑證不符，沒有取消任何預約。';
+                  input.focus();
+                  return;
+                }
+                const changed=intake.cancelAtDesk(team,rec.code,true);
+                if(!changed.ok)return;
+                publishChairState('已取消 '+rec.code+' 並釋出該示範時段，未修改其他預約。',rec.code);
+              });
+              cancellation.append(summary,helper,input,confirm);row.append(cancellation);
             }
             if(released.has(rec.code)) {
               const history=document.createElement('p');history.textContent='紀錄：本次診椅 '+released.get(rec.code)+' 安排已結束。';row.append(history);
