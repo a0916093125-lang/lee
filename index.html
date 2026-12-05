@@ -4538,7 +4538,8 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         var dateInput = document.getElementById('demo-hold-date');
         var toggle = document.getElementById('demo-hold-toggle');
         var active = state.heldSessionDate !== '';
-        var valid = dateInput.validity.valid && !!dateInput.value && dateInput.value >= dateInput.min &&
+        dateInput.min = clinicTaipeiDay(Date.now());
+        var valid = dateInput.validity.valid && clinicBookingDayStatus(dateInput.value,dateInput.min) === 'allow' &&
           new Date(dateInput.value + 'T00:00:00Z').getUTCDay() !== 0;
         dateInput.disabled = active;
         toggle.disabled = !active && !valid;
@@ -4562,6 +4563,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
       });
       document.getElementById('demo-hold-toggle').addEventListener('click', function () {
         var dateInput = document.getElementById('demo-hold-date');
+        syncDemoDatedHold();
         if (this.disabled) return;
         state.heldSessionDate = state.heldSessionDate ? '' : dateInput.value;
         syncDemoDatedHold();
