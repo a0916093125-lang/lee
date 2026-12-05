@@ -3062,9 +3062,13 @@ function createDentalIntakeDemo(slotList=demoSlots) {
           requestAnimationFrame(()=>focusJourneyTarget(document.getElementById('desk-'+receipt)));
         });
         back.addEventListener('click',()=>{
-          if(!intake.getVisible(team).some(rec=>rec.code===returnReceipt))return;
-          receipt=returnReceipt;
-          dept.value='dental';renderScope();
+          const selected=intake.getVisible(team).find(rec=>rec.code===returnReceipt);
+          if(!selected)return;
+          receipt=selected.code;
+          dept.value='dental';
+          type.value=selected.visit;
+          slot.value=selected.slotId;
+          renderScope();
           switchView('view-booking');
           requestAnimationFrame(()=>focusJourneyTarget(status));
         });
