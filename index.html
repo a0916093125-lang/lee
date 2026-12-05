@@ -1356,8 +1356,11 @@
         <div>
           <span class="badge badge-teal">同分頁預約與櫃檯交接展示</span>
           <h2 class="section-title" id="booking-h2">模擬掛號與進度查詢</h2>
-          <p class="section-desc">
+          <p class="section-desc" id="demo-book-intro-ent">
             預約成功會取得示範號碼與檢核碼。抵達後由櫃檯確認報到，才加入候診；可用憑證查詢；預約日期未過且尚未報到，才可線上取消。
+          </p>
+          <p class="section-desc" id="demo-book-intro-dental" hidden>
+            牙科使用固定虛構時段。取得憑證後，可到示範櫃檯報到並由工作人員安排診椅。本區不加入叫號，沒有線上取消。
           </p>
         </div>
       </div>
@@ -1421,7 +1424,6 @@
             </button>
           </form>
           <form id="demo-dental-book" hidden>
-            <p>固定虛構資料，只在這個分頁示範牙科櫃檯報到，不加入叫號。</p>
             <label class="field-label" for="demo-dental-type">牙科就診類型</label>
             <select id="demo-dental-type" class="field-input"><option value="return">回診（演練 20 分鐘）</option><option value="first">初診（演練 30 分鐘）</option></select>
             <label class="field-label" for="demo-dental-slot">2031-01-02 演練時段</label>
@@ -3033,6 +3035,8 @@ function createDentalIntakeDemo(slotList=demoSlots) {
         }
         function renderScope() {
           const dental=dept.value==='dental';
+          document.getElementById('demo-book-intro-ent').hidden=dental;
+          document.getElementById('demo-book-intro-dental').hidden=!dental;
           form.hidden=!dental;
           document.getElementById('smart-booking-form').hidden=dental;
           document.getElementById('demo-booking-hold').hidden=dental;
