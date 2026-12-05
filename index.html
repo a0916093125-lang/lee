@@ -2458,6 +2458,13 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         const end = clinicSessionEndMs(rec.slotLabel.slice(0,10), rec.slotLabel.slice(11), rec.room);
         return end === null ? 'unverified' : nowMs >= end ? 'ended' : 'allow';
       }
+      function demoMayRecordWrittenExplanation(rec, expectedId) {
+        return !!rec && rec.id===expectedId && state.records.includes(rec) &&
+          rec.demoWrittenCheckin===true && !rec.demoWrittenExplanationDone &&
+          rec.webArrival==='arrived' && !rec.nurseReady && !rec.demoVisit &&
+          clinicDeskArrivalGate(rec,Date.now())==='allow' &&
+          !state.cancelledNumbers[rec.room].has(rec.seqNo);
+      }
       function deskCheckIn(rec) {
         if (!rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'reserved' || clinicDeskArrivalGate(rec,Date.now())!=='allow' ||
             (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo)) return false;
@@ -4073,8 +4080,31 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
             var actions = document.createElement('td');
             if (rec.demoWrittenCheckin === true && (rec.webArrival === 'reserved' || (rec.webArrival === 'arrived' && !rec.nurseReady))) {
               var communication = document.createElement('p');
-              communication.textContent = '報到提醒（示範）：這張票希望用文字說明。';
+              const hasExplained = rec.demoWrittenExplanationDone===true;
+              communication.id = 'demo-written-explanation-' + rec.id;
+              communication.textContent = hasExplained
+                ? '報到交接（示範）：櫃檯已用文字說明。'
+                : rec.webArrival==='reserved' ? '報到提醒（示範）：這張票希望用文字說明。'
+                : '報到提醒（示範）：這張票希望用文字說明，尚未確認。';
               actions.appendChild(communication);
+              const expectedId = rec.id;
+              if (demoMayRecordWrittenExplanation(rec,expectedId)) {
+                const acknowledge = document.createElement('button');
+                acknowledge.type = 'button';
+                acknowledge.className = 'btn-secondary';
+                acknowledge.style.minHeight = '44px';
+                acknowledge.textContent = '記錄櫃檯已用文字說明';
+                acknowledge.setAttribute('aria-label',acknowledge.textContent+'：'+(rec.room===1?'一診':'二診')+' '+rec.seqNo+' 號');
+                acknowledge.addEventListener('click',function(){
+                  if(!demoMayRecordWrittenExplanation(rec,expectedId))return;
+                  rec.demoWrittenExplanationDone = true;
+                  renderHisTable();
+                  focusJourneyTarget(document.getElementById('demo-written-explanation-'+expectedId) ||
+                    document.getElementById('his-status-filter'));
+                  showToast('已記錄這張示範憑證的文字說明。');
+                });
+                actions.appendChild(acknowledge);
+              }
             }
             if (isDatedHoldReservation(rec,state.heldSessionDate,demoHoldSlot,state.cancelledNumbers)) {
               var heldNotice = document.createElement('p');
