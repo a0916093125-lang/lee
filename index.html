@@ -2727,6 +2727,13 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         if (state.cancelledNumbers[ticket.room].has(ticket.ticketNo)) {
           text = '這張示範預約已取消，不會再叫號。';
         } else if (visit && visit.webArrival === 'arrived' && !visit.demoVisit && !visit.demoRx && !visit.closedWithoutDemoRx) {
+          const dayStatus = clinicArrivalDateGate(visit,Date.now());
+          if (dayStatus !== 'allow') {
+            text = dayStatus === 'past' ? '這張示範憑證的候診日期已過。報到紀錄仍可查詢，不列入今天的叫號。' :
+              '目前無法以這張示範憑證核對當日候診，請返回查詢。';
+            if (output.textContent !== text) output.textContent = text;
+            return;
+          }
           var current = ticket.room === 1 ? state.room1Current : state.room2Current;
           var recalled = queueRecalledNow[ticket.room] ? queueRecalledNow[ticket.room]() : null;
           var pending = queuePendingRecall[ticket.room] ? queuePendingRecall[ticket.room]() : [];
@@ -2734,6 +2741,9 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         }
         if (text && output.textContent !== text) output.textContent = text;
       }
+      document.addEventListener('visibilitychange',function () {
+        if (document.visibilityState==='visible') refreshPatientQueueReceipt();
+      });
       function renderBookingReceipt(ticket) {
         var room = ticket.room;
         var isCancelled = (room === 1 || room === 2) && state.cancelledNumbers[room].has(ticket.ticketNo);
