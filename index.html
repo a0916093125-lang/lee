@@ -3632,7 +3632,9 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           return queueCanCall(room,no) && !state.records.some(r=>r.room===room && r.seqNo===no && r.webArrival && r.demoVisit==='in-room');
         }
         function canRecall() { return pending.length > 0 && mayPendRecall(pending[0]) && pending[0] < current() && active === null; }
+        var lastRenderedCurrent = current();
         function render() {
+          lastRenderedCurrent = current();
           pending = pending.filter(mayPendRecall);
           if (active !== null && !queueCanCall(room,active)) active = null;
           mark.disabled = pending.indexOf(current()) !== -1 || handled.has(current()) || !mayPendRecall(current());
@@ -3656,7 +3658,8 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         });
         ["next","prev"].forEach(function (key) {
           document.getElementById("btn-room" + room + "-" + key).addEventListener("click", function () {
-            active = null; render(); renderHisTable();
+            if (current() === lastRenderedCurrent) return;
+          active = null; render(); renderHisTable();
           });
         });
         queueRecalledNow[room] = function () { return active; };
