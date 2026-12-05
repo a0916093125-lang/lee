@@ -3389,8 +3389,9 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         return items.get(key) || null;
       }
 
-      function renderLookupResults(keyword) {
+      function renderLookupResults(keyword, userSubmitted) {
         var box = document.getElementById('lookup-results-box');
+        if (box.firstElementChild?.dataset.lookupEditing === '1' && userSubmitted !== true) return;
         var q = (keyword || '').trim().toLowerCase();
         var matches = patientLookupRows(q,state.records,state.cancelledNumbers);
         box.replaceChildren();
@@ -3422,6 +3423,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
             openReceipt.style.minHeight = '44px';
             openReceipt.textContent = '開啟這張示範憑證';
             openReceipt.addEventListener('click', function () {
+              if (!openReceipt.isConnected) return;
               var input = document.getElementById('lookup-query-input');
               var ticket = sameTabReceipt(input.value,rec.id,state.records,state.cancelledNumbers,activeFormBookings);
               if (!ticket) {
@@ -3444,6 +3446,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
             cancelBtn.style.cssText = 'min-height:36px; padding:6px 12px; font-size:12px; color:var(--semantic-danger); border-color:var(--semantic-danger);';
             cancelBtn.textContent = '取消預約釋出名額';
             cancelBtn.addEventListener('click', function () {
+              if (!cancelBtn.isConnected) return;
               var current = patientLookupRows(document.getElementById('lookup-query-input').value,state.records,state.cancelledNumbers);
               if (!current.canCancel || current.rows[0]?.id !== rec.id) {
                 renderLookupResults(document.getElementById('lookup-query-input').value);
@@ -3486,9 +3489,18 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         }
       }
 
+      document.getElementById('lookup-query-input').addEventListener('input', function () {
+        const box = document.getElementById('lookup-results-box');
+        if (box.firstElementChild?.dataset.lookupEditing === '1') return;
+        const note = document.createElement('p');
+        note.setAttribute('role','status');
+        note.dataset.lookupEditing = '1';
+        note.textContent = '查詢碼已變更，請重新查詢。';
+        box.replaceChildren(note);
+      });
       document.getElementById('demo-lookup-form').addEventListener('submit', function (event) {
         event.preventDefault();
-        renderLookupResults(document.getElementById('lookup-query-input').value);
+        renderLookupResults(document.getElementById('lookup-query-input').value,true);
       });
 
       // =========================================================================
