@@ -1385,7 +1385,8 @@
             <div class="form-grid" style="margin-bottom:18px;">
               <div class="field-group">
                 <label class="field-label" for="book-date">預約看診日期</label>
-                <input type="date" id="book-date" name="date" class="field-input num-mono" required>
+                <input type="date" id="book-date" name="date" class="field-input num-mono" aria-describedby="book-demo-day-window" required>
+                <p id="book-demo-day-window" role="status" style="margin:6px 0 0;"></p>
               </div>
               <div class="field-group">
                 <label class="field-label" for="book-session">門診時段與診間</label>
@@ -2296,12 +2297,32 @@
         if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0,10)!==day) return 'invalid';
         return day < today ? 'past' : 'allow';
       }
+      function updateDemoEntReleaseWindow(now=Date.now()) {
+        const dateInput = document.getElementById('book-date');
+        const today = clinicTaipeiDay(now);
+        if (!today) return {status:'invalid',today:''};
+        const last = new Date(Date.parse(today+'T00:00:00Z')+14*86400000).toISOString().slice(0,10);
+        dateInput.min = today;
+        dateInput.max = last;
+        const day = dateInput.value;
+        const civil = clinicBookingDayStatus(day,today);
+        const status = civil==='allow' && day>last ? 'not-released' : civil;
+        const note = document.getElementById('book-demo-day-window');
+        const message = status==='not-released' ? '這個日期的示範掛號尚未開放。目前最晚可選 '+last+'，沒有建立掛號。' :
+          '耳鼻喉科開放選擇 '+today+' 至 '+last+'（台灣日期、週日不開放）；是否有名額依所選診次。';
+        if (note.textContent!==message) note.textContent=message;
+        return {status,today,last,message};
+      }
       function initBookingDate() {
         var dateInput = document.getElementById('book-date');
-        const todayIso = clinicTaipeiDay(Date.now());
-        dateInput.min = todayIso;
-        dateInput.value = todayIso;
+        dateInput.value = clinicTaipeiDay(Date.now());
+        updateDemoEntReleaseWindow();
         enforceSundayGuardrail(dateInput);
+        dateInput.addEventListener('input',()=>updateDemoEntReleaseWindow());
+        dateInput.addEventListener('invalid',()=>updateDemoEntReleaseWindow());
+        document.getElementById('smart-booking-form').addEventListener('focusin',()=>updateDemoEntReleaseWindow());
+        document.getElementById('btn-submit-booking').addEventListener('click',()=>updateDemoEntReleaseWindow(),true);
+        document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updateDemoEntReleaseWindow();});
       }
 
       function enforceSundayGuardrail(dateInput) {
@@ -2626,7 +2647,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         const session = document.getElementById('book-session').value;
         out.hidden = !message && (!day || session!==demoLastSeatSession ||
           clinicRescheduleWindow(day,session,1,Date.now())!=='open' ||
-          clinicBookingDayStatus(day,clinicTaipeiDay(Date.now()))!=='allow' || new Date(day+'T12:00:00Z').getUTCDay()===0);
+          updateDemoEntReleaseWindow().status!=='allow' || new Date(day+'T12:00:00Z').getUTCDay()===0);
         out.textContent = out.hidden ? '' : message || (demoBookingBlock(session,1,day,true)==='slot-full'
           ? '一診早診的示範名額已滿。已有預約仍可查看原憑證。' : '一診早診剩 1 個線上示範名額。');
       }
@@ -3401,12 +3422,12 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         var phoneVal = '0000-000-000';
         var last4Val = alternateGuest ? '2046' : '2026';
         const bookingDate = document.getElementById('book-date');
-        const today = clinicTaipeiDay(Date.now());
+        const release = updateDemoEntReleaseWindow();
+        const today = release.today;
         var dateVal = bookingDate.value;
-        const dateStatus = clinicBookingDayStatus(dateVal, today);
-        bookingDate.min = today;
+        const dateStatus = release.status;
         if (dateStatus !== 'allow') {
-          const message = dateStatus === 'past'
+          const message = dateStatus === 'not-released' ? release.message : dateStatus === 'past'
             ? '這個日期已過，請依台灣日期重新選擇。沒有建立掛號。'
             : '請選有效的台灣日期。沒有建立掛號。';
           showToast(message);
