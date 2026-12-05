@@ -3108,7 +3108,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
 }
       function activeDemoReturnFor(rec) {
         return state.records.find(function (r) {
-          return r.demoReturnFrom === rec.id && r.webArrival !== 'no-show' && !state.cancelledNumbers[r.room].has(r.seqNo);
+          return r.demoReturnFrom === rec.id && r.webArrival !== 'no-show' && r.webArrival !== 'left-before-visit' && !state.cancelledNumbers[r.room].has(r.seqNo);
         }) || null;
       }
       function exitDemoReturnMode(restoreDate) {
