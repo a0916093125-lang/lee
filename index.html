@@ -4399,6 +4399,9 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if (!result.ok) { showToast('暫時無法產生示範檢核碼，未新增現場掛號。'); return; }
         closeModalSafe(document.getElementById('walkin-add-modal'));
         document.getElementById('walkin-form').reset();
+        document.getElementById('his-search-input').value = '';
+        document.getElementById('his-status-filter').value = 'all';
+        renderHisTable();
         showToast('已新增現場掛號病患：' + wName);
       });
 
