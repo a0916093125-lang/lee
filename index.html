@@ -2000,19 +2000,18 @@
       }
 
       function fallbackCopy(text, label) {
+        var opener = document.activeElement;
         var ta = document.createElement('textarea');
         ta.value = text;
         ta.style.position = 'fixed';
         ta.style.opacity = '0';
         document.body.appendChild(ta);
         ta.select();
-        try {
-          document.execCommand('copy');
-          showToast('已複製' + label + '至剪貼簿');
-        } catch (err) {
-          showToast('請手動選取文字複製');
-        }
-        document.body.removeChild(ta);
+        var copied = false;
+        try { copied = document.execCommand('copy') === true; } catch (err) {}
+        ta.remove();
+        if (opener && document.contains(opener) && opener !== document.body) opener.focus({preventScroll:true});
+        showToast(copied ? '已複製' + label + '至剪貼簿' : '未能複製。可直接選取畫面上的示範檢核碼。');
       }
 
       function openModalSafe(dialogEl) {
