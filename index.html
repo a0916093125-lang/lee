@@ -2537,10 +2537,15 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         rec.examSummary = '示範結案，未開立處方。不進入藥房流程。';
         return true;
       }
-      function doctorConfirmDemoRx(rec, acknowledged) {
-        if (acknowledged !== true || !rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'arrived' ||
+      function doctorConfirmDemoRx(rec, acknowledged, route='internal') {
+        if (!['internal','outside'].includes(route) || acknowledged !== true || !rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'arrived' ||
             !rec.nurseReady || rec.demoVisit !== 'finished' || rec.demoRx || rec.closedWithoutDemoRx ||
             (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo)) return false;
+        if (route==='outside') {
+          rec.demoRx=Object.freeze({id:'SAMPLE-OUTSIDE-'+rec.room+'-'+rec.seqNo,visitId:rec.id,stage:'outside-unverified'});
+          rec.status='示範院外領藥・未核對';
+          return true;
+        }
         rec.demoRx = Object.freeze({ id: 'SAMPLE-RX-' + rec.room + '-' + rec.seqNo, visitId: rec.id,
           stage: 'physician-confirmed', instruction: '虛構展示項目 A；沒有真實藥名、劑量或服用指示。',
           reminderCopy: '溫馨提醒：如果有實際用藥，請依醫師或藥師已確認的指示；這則示範不代表服藥時間。' });
@@ -2548,6 +2553,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
       }
       function demoPharmacyStatus(rec) {
         if (!rec || !rec.demoRx) return '';
+        if (rec.demoRx.stage === 'outside-unverified') return '院外領藥情境（僅示範）；本站無法核對是否已領取';
         if (rec.demoRx.stage === 'physician-withdrawn') return '醫師已撤回示範文件，不需到藥房';
         if (rec.demoRx.stage === 'dispensed') return '示範已領取，不涉及實際給藥';
         if (rec.demoRx.stage === 'pharmacy-held') return '示範領取暫停，等醫師再確認';
@@ -4256,7 +4262,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                 rxReview.textContent = '醫師查看示範處方';
                 rx.appendChild(rxReview);
                 var rxInfo = document.createElement('p');
-                rxInfo.textContent = '虛構展示項目 A。沒有藥名、劑量或服用指示，不可當作處方。';
+                rxInfo.textContent = '請選本次示範的領藥方式。不會開立真實處方、傳送資料或聯絡藥局。';
                 rx.appendChild(rxInfo);
                 var approve = document.createElement('button');
                 approve.type = 'button';
@@ -4274,6 +4280,21 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                   showToast('已確認虛構處方 ' + rec.demoRx.id + '，待藥師核對；尚未發藥。');
                 });
                 rx.appendChild(approve);
+                var outside = document.createElement('button');
+                outside.type='button';
+                outside.className='btn-secondary';
+                outside.style.cssText='min-height:44px; margin-inline-start:4px; margin-top:4px;';
+                outside.textContent='記錄院外領藥（僅示範）';
+                outside.setAttribute('aria-label',outside.textContent+'：'+(rec.room===1?'一診':'二診')+' '+rec.seqNo+' 號');
+                outside.addEventListener('click',function() {
+                  if (!outside.isConnected || !doctorConfirmDemoRx(rec,true,'outside')) return;
+                  if (canNavigateDemoTicket(state.lastTicket,state.records,state.cancelledNumbers) === rec) renderBookingReceipt(state.lastTicket);
+                  renderLookupResults(document.getElementById('lookup-query-input').value);
+                  renderHisTable();
+                  focusJourneyTarget(document.getElementById('demo-nurse-ready-'+rec.id) || filter);
+                  showToast('已記在本頁，未傳送資料，也未確認領取。');
+                });
+                rx.appendChild(outside);
                 actions.appendChild(rx);
               }
               if (rec.demoRx && (rec.demoRx.stage === 'physician-confirmed' || rec.demoRx.stage === 'pharmacist-verified')) {
