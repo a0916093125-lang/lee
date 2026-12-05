@@ -3750,7 +3750,15 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         ["next","prev"].forEach(function (key) {
           document.getElementById("btn-room" + room + "-" + key).addEventListener("click", function () {
             if (current() === lastRenderedCurrent) return;
-          active = null; render(); renderHisTable();
+            const interrupted = active;
+            active = null;
+            if (interrupted !== null && mayPendRecall(interrupted) &&
+                state.records.some(r=>r.room===room && r.seqNo===interrupted &&
+                  r.webArrival==='arrived' && !r.demoVisit)) {
+              handled.delete(interrupted);
+              if (!pending.includes(interrupted)) pending.unshift(interrupted);
+            }
+            render(); renderHisTable();
           });
         });
         queueRecalledNow[room] = function () { return active; };
