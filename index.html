@@ -2909,7 +2909,8 @@ function createDentalIntakeDemo(slotList=demoSlots) {
           b.addEventListener('click',action);
           return b;
         };
-        function publishChairState(note) {
+        function publishChairState(note, successfulCode) {
+          if (successfulCode) returnReceipt=successfulCode;
           renderDesk(); renderReceipt();
           feedback.textContent=note;
           feedback.focus();
@@ -2967,7 +2968,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
                     const next=seatDemoDentalAppointment(active,chairs,assigned.id,rec.code);
                     if(!next)return;
                     chairs=next;
-                    publishChairState(rec.code+' 已確認入座；不會自動開始處置。');
+                    publishChairState(rec.code+' 已確認入座；不會自動開始處置。',rec.code);
                   }));
                   const choiceInfo=document.createElement('p');
                   choiceInfo.textContent='尚未入座可暫退候診，原報到保留。';row.append(choiceInfo);
@@ -2978,7 +2979,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
                     if(!next)return;
                     chairs=next;
                     backToWaiting.add(rec.code);
-                    publishChairState(rec.code+' 已回到候診（報到保留），診椅 '+assigned.id+' 待工作人員確認。');
+                    publishChairState(rec.code+' 已回到候診（報到保留），診椅 '+assigned.id+' 待工作人員確認。',rec.code);
                   }));
                 }
                 row.append(chairBtn('結束診椅 '+assigned.id+' 安排：'+rec.code,()=>{
@@ -2987,7 +2988,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
                   if(!next)return;
                   chairs=next;
                   released.set(rec.code,assigned.id);
-                  publishChairState('已結束 '+rec.code+' 的診椅安排。診椅 '+assigned.id+' 尚不可安排。');
+                  publishChairState('已結束 '+rec.code+' 的診椅安排。診椅 '+assigned.id+' 尚不可安排。',rec.code);
                 }));
               } else {
                 const choices=document.createElement('div');
@@ -2998,7 +2999,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
                     const request=assignDemoDentalChair(active,chairs,chair.id);
                     if(!request.ok){publishChairState('這張憑證或診椅已改變，未重複安排。');return;}
                     chairs=request.chairs;
-                    publishChairState('已為 '+rec.code+' 保留診椅 '+chair.id+'。未叫號。');
+                    publishChairState('已為 '+rec.code+' 保留診椅 '+chair.id+'。未叫號。',rec.code);
                   }));
                 }
                 if(!choices.childElementCount) {
