@@ -2959,7 +2959,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         if (!rec || (rec.room !== 1 && rec.room !== 2) || state.records.indexOf(rec) < 0 ||
             state.cancelledNumbers[rec.room].has(rec.seqNo) || rec.webArrival !== 'arrived' ||
             !rec.nurseReady || rec.demoVisit !== 'finished') return false;
-        return rec.demoRx ? rec.demoRx.visitId === rec.id && ['dispensed','physician-withdrawn'].includes(rec.demoRx.stage) : rec.closedWithoutDemoRx === true;
+        return rec.demoRx ? rec.demoRx.visitId === rec.id && ['dispensed','physician-withdrawn','outside-unverified'].includes(rec.demoRx.stage) : rec.closedWithoutDemoRx === true;
       }
       function demoFollowupRecord(ticket) {
         var rec = canNavigateDemoTicket(ticket,state.records,state.cancelledNumbers);
@@ -3017,8 +3017,9 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         document.getElementById('demo-followup-contact-after-update').hidden = !canRequestDemoContactAfterUpdate(rec);
         document.getElementById('demo-followup-withdraw').hidden = !canWithdrawDemoContact(rec);
         var previousText = rec && rec.demoPreviousFollowup?.visitId === rec.id ? '先前的近況回報已查看。' : '';
+        var outsideFollowup = rec?.demoRx?.stage === 'outside-unverified' ? '可送一般近況回報；院外領藥仍未核對。' : '';
         document.getElementById('demo-followup-status').textContent = previousText + (sent ?
-          demoFollowupLabels.get(sent.choice) + '｜' + (sent.status === 'withdrawn' ? '已撤回，櫃檯不再處理；未傳送通知' : sent.status === 'closed' ? '示範聯繫需求已結案，沒有實際聯繫' : sent.status === 'acknowledged' ? '示範櫃檯已受理，仍待處理；不會實際聯繫' : sent.status === 'seen' ? (sent.choice === 'contact' ? '示範已查看，待櫃檯受理' : '示範人員已查看，尚無回覆') : '已記在本分頁，待示範人員查看') : '');
+          demoFollowupLabels.get(sent.choice) + '｜' + (sent.status === 'withdrawn' ? '已撤回，櫃檯不再處理；未傳送通知' : sent.status === 'closed' ? '示範聯繫需求已結案，沒有實際聯繫' : sent.status === 'acknowledged' ? '示範櫃檯已受理，仍待處理；不會實際聯繫' : sent.status === 'seen' ? (sent.choice === 'contact' ? '示範已查看，待櫃檯受理' : '示範人員已查看，尚無回覆') : '已記在本分頁，待示範人員查看') : outsideFollowup);
       }
       document.getElementById('demo-followup-choice').addEventListener('change',function(event) {
         document.getElementById('demo-followup-send').disabled = !demoFollowupLabels.has(event.currentTarget.value);
@@ -4390,7 +4391,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
  if(!rec.demoRx&&!rec.closedWithoutDemoRx)return "doctor";
  if(rec.demoRx?.stage==="pharmacy-held")return "doctor";
  if(["physician-confirmed","pharmacist-verified"].includes(rec.demoRx?.stage))return "pharmacy";
- if((rec.closedWithoutDemoRx||["dispensed","physician-withdrawn"].includes(rec.demoRx?.stage))&&(rec.demoFollowup?.status==="new"||contactAwaitingAcknowledgement(rec)||canCloseDemoContact(rec)))return "followup";
+ if((rec.closedWithoutDemoRx||["dispensed","physician-withdrawn"].includes(rec.demoRx?.stage)||(rec.demoRx?.stage==="outside-unverified"&&rec.demoRx.visitId===rec.id))&&(rec.demoFollowup?.status==="new"||contactAwaitingAcknowledgement(rec)||canCloseDemoContact(rec)))return "followup";
  return null;
 }
       function clinicReceiptQuery(raw,records,cancelled) {
