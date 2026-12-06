@@ -1405,6 +1405,7 @@
             </div>
             <p id="demo-book-substitute-note" role="status" hidden></p>
             <p id="demo-last-seat-status" role="status" tabindex="-1" hidden></p>
+            <style>#demo-waitlist [hidden]{display:none!important}</style>
             <div id="demo-waitlist" hidden>
               <p id="demo-waitlist-message" role="status" tabindex="-1"></p>
               <button type="button" id="demo-waitlist-join" class="btn-secondary" hidden>加入此診次候補</button>
@@ -3776,6 +3777,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               renderBookingReceipt(state.lastTicket);
             }
             syncQueueReadouts();
+            watchLastSeat();
             renderLookupResults(document.getElementById('lookup-query-input').value);
             focusJourneyTarget(document.querySelector('#lookup-results-box [role="status"]'));
             renderHisTable();
