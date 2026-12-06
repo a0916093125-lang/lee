@@ -707,6 +707,57 @@
       z-index: 3;
     }
 
+    /* Stack only the desk's actionable queue on narrow screens. */
+    @media (max-width: 600px) {
+      .table-scroll-wrap.desk-compact {
+        overflow: visible;
+        border: 0;
+        background: transparent;
+      }
+      .desk-compact table.clean-table,
+      .desk-compact table.clean-table tbody {
+        display: block;
+        min-width: 0;
+      }
+      .desk-compact table.clean-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      .desk-compact table.clean-table tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2px;
+        padding: 10px 12px;
+        margin-bottom: 10px;
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        background: var(--bg-surface);
+      }
+      .desk-compact table.clean-table tbody td {
+        min-width: 0;
+        padding: 2px 0;
+        border: 0;
+        overflow-wrap: anywhere;
+      }
+      .desk-compact table.clean-table tbody td:first-child {
+        position: static;
+        font-size: 16px;
+      }
+      .desk-compact table.clean-table tbody td[data-desk-label]::before {
+        content: attr(data-desk-label) "：";
+        color: var(--text-secondary);
+      }
+      .desk-compact table.clean-table tbody td:last-child button {
+        max-width: 100%;
+        white-space: normal;
+      }
+    }
+
     /* Form Controls */
     .form-grid {
       display: grid;
@@ -1775,20 +1826,20 @@
           <label style="display:block;">示範診別與時段 <select id="demo-closeout-slot" class="field-input" style="max-width:100%;min-height:44px;"><option value="">請選診次</option></select></label>
           <p id="demo-closeout-status" role="status"></p>
         </div>
-        <div class="table-scroll-wrap">
-          <table class="clean-table" aria-label="診所雲端病歷與掛號資料庫">
-            <thead>
-              <tr>
-                <th>序號／診別</th>
-                <th>病患姓名（末四碼）</th>
-                <th>預約來源與報到憑證</th>
-                <th>主訴與 ICD-10-CM 診斷碼</th>
-                <th>專科檢查／過敏警示</th>
-                <th>門診狀態</th>
-                <th>FHIR 病歷與操作</th>
+        <div class="table-scroll-wrap" id="his-list-wrap">
+          <table class="clean-table" role="table" aria-label="診所雲端病歷與掛號資料庫">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">序號／診別</th>
+                <th scope="col" role="columnheader">病患姓名（末四碼）</th>
+                <th scope="col" role="columnheader">預約來源與報到憑證</th>
+                <th scope="col" role="columnheader">主訴與 ICD-10-CM 診斷碼</th>
+                <th scope="col" role="columnheader">專科檢查／過敏警示</th>
+                <th scope="col" role="columnheader">門診狀態</th>
+                <th scope="col" role="columnheader">FHIR 病歷與操作</th>
               </tr>
             </thead>
-            <tbody id="his-records-tbody"></tbody>
+            <tbody id="his-records-tbody" role="rowgroup"></tbody>
           </table>
         </div>
       </div>
@@ -4188,6 +4239,8 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         var receiptSearch = clinicReceiptQuery(q,state.records,state.cancelledNumbers);
         var filter = document.getElementById('his-status-filter'), st = filter.value;
         var role = st.startsWith('task:') ? st.slice(5) : null;
+        const deskCompact = role === 'desk';
+        document.getElementById('his-list-wrap').classList.toggle('desk-compact',deskCompact);
         const closeout = st==='session:review', practiceOnly = st==='practice:created';
         const scope = document.getElementById('demo-closeout-scope'), slotSelect = document.getElementById('demo-closeout-slot');
         scope.hidden = !closeout;
@@ -4219,6 +4272,8 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if((!closeout && (role||receiptSearch||practiceOnly||st==='held:review'))&&!filtered.length){
           var emptyRow = tbody.insertRow();
           var emptyCell = emptyRow.insertCell();
+          emptyRow.setAttribute('role','row');
+          emptyCell.setAttribute('role','cell');
           emptyCell.colSpan = 7;
           emptyCell.textContent = receiptSearch ?
             ({incomplete:'請貼上完整的示範檢核碼。',ambiguous:'這個檢核碼對到多張示範票，先核對診別，不自動選票。',
@@ -4231,13 +4286,16 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         }
         filtered.forEach(function (rec) {
           var tr = document.createElement('tr');
+          tr.setAttribute('role','row');
           if (rec.webArrival) {
             tr.id = 'demo-staff-ticket-' + rec.id;
             [ (rec.room === 1 ? '一診' : '二診') + ' #' + rec.seqNo, rec.patientName + '（末四碼 ' + rec.idLast4 + '）',
               rec.source + '｜' + (demoSubstituteVisitEligible(rec) ? rec.slotLabel.slice(0,11) + demoFriendlySession(rec.slotLabel.slice(0,10),rec.room,rec.slotLabel.slice(11)) : rec.slotLabel) + (demoLastRescheduleText(rec) ? '｜' + demoLastRescheduleText(rec) : ''), '未確認', rec.examSummary + ' 過敏：' + rec.allergy,
               rec.status + (closeout ? '｜收班核對：'+demoCloseoutStage(rec,reviewDay,reviewSlot,nowMs,state.cancelledNumbers) : '') + (rec.nurseReady ? '｜護理交接完成' : '') + '｜' + rec.eRxHash + (rec.demoRx ? '｜' + demoPharmacyStatus(rec) : '')
-            ].forEach(function (text) {
+            ].forEach(function (text, index) {
               var cell = document.createElement('td');
+              cell.setAttribute('role','cell');
+              if(deskCompact && index>0) cell.dataset.deskLabel = ['', '虛構個案','來源與時段','診斷','院方提示','狀態與檢核碼'][index];
               cell.textContent = text;
               tr.appendChild(cell);
             });
@@ -4792,6 +4850,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               requestAnimationFrame(function () { focusJourneyTarget(document.getElementById('ticket-title-heading')); });
             });
             actions.appendChild(back);
+            actions.setAttribute('role','cell');
             tr.appendChild(actions);
             tbody.appendChild(tr);
             return;
@@ -4811,6 +4870,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               '<button type="button" class="btn-secondary js-view-fhir" style="min-height:36px; padding:6px 10px; font-size:12px;">檢視 FHIR R4</button>' +
             '</div></td>';
 
+          for (const cell of tr.cells) cell.setAttribute('role','cell');
           var viewBtn = tr.querySelector('.js-view-fhir');
           viewBtn.addEventListener('click', function () {
             var modal = document.getElementById('fhir-detail-modal');
