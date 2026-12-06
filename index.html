@@ -3488,6 +3488,87 @@ function createDentalIntakeDemo(slotList=demoSlots) {
         for (var booking of bookings.values()) if (booking.id === rec.id && canNavigateDemoTicket(booking.ticket, records, cancelled) === rec) return booking.ticket;
         return null;
       }
+      function prepareSameDayRoomTransfer({actor, intent, record, ticket, records, cancelled, totals, current, opened, trustedSlots, today, now}) {
+ if(actor!=='desk-demo'||intent?.confirmed!==true||!record||!ticket||!Array.isArray(records)||!records.includes(record))return {ok:false,reason:'requires-desk-confirmation'};
+ const from=record.room,to=intent.toRoom;
+ if(![1,2].includes(from)||![1,2].includes(to)||from===to||record.adminWalkin||record.webArrival!=='reserved'||
+    record.demoVisit||record.demoRx||record.nurseReady||record.demoDeskReviewPending)return {ok:false,reason:'ineligible-visit'};
+ if(intent.id!==record.id||intent.fromRoom!==from||intent.fromNo!==record.seqNo||intent.fromSlot!==record.slotLabel||
+    !/^LJ-ENT-[0-9A-F]{6}$/.test(intent.code)||intent.code!==record.eRxHash||intent.code!==ticket.verifyHash||
+    ticket.room!==from||ticket.ticketNo!==record.seqNo||record.slotLabel!==ticket.date+' '+ticket.session||
+    records.filter(x=>x.eRxHash===intent.code).length!==1)return {ok:false,reason:'stale-or-wrong-ticket'};
+ const date=typeof ticket.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(ticket.date)?new Date(ticket.date+'T00:00:00Z'):null;
+ const taipei=Number.isFinite(now)?new Date(now+8*3600000):null;
+ if(!date||!Number.isFinite(+date)||!taipei||!Number.isFinite(+taipei)||date.toISOString().slice(0,10)!==today||
+    taipei.toISOString().slice(0,10)!==today||date.getUTCDay()===0||intent.day!==today||
+    !Array.isArray(trustedSlots)||!trustedSlots.some(x=>x.room===to&&x.day===today&&x.slot===intent.toSlot)||
+    typeof opened!=='function'||opened(today,intent.toSlot,to,now)!=='open')return {ok:false,reason:'destination-unverified'};
+ if(!(cancelled?.[from] instanceof Set)||!(cancelled?.[to] instanceof Set)||cancelled[from].has(record.seqNo)||
+    !Number.isSafeInteger(record.seqNo)||!Number.isSafeInteger(current?.[from])||record.seqNo<=current[from]||
+    !Number.isSafeInteger(totals?.[from])||totals[from]<record.seqNo||
+    !Number.isSafeInteger(totals?.[to])||totals[to]>=Number.MAX_SAFE_INTEGER||
+    !Number.isSafeInteger(current?.[to])||totals[to]<current[to])return {ok:false,reason:'queue-unverified'};
+ const next=totals[to]+1;
+ if(cancelled[to].has(next)||records.some(x=>x.room===to&&x.seqNo===next))return {ok:false,reason:'occupied-destination-number'};
+ return {ok:true,uid:record.id,code:ticket.verifyHash,removeCallable:{room:from,no:record.seqNo},
+   nextTicket:{...ticket,room:to,ticketNo:next,session:intent.toSlot},
+   nextRecord:{...record,room:to,seqNo:next,slotLabel:today+' '+intent.toSlot},
+   destinationTotal:next};
+}
+      function demoDeskRoomTransferSetup(rec, now) {
+        const ticket=getDemoTicketSnapshot(rec,activeFormBookings,state.records,state.cancelledNumbers);
+        if(!ticket) return null;
+        const today=clinicTaipeiDay(now), to=rec.room===1?2:1;
+        const opened=(day,slot,room,ts)=>!state.pausedRoom[room] && canCreateSample(slot,room,day)
+          ? clinicRescheduleWindow(day,slot,room,ts) : 'unavailable';
+        const choices=noShowSessions.map(([slot,_end,room])=>({slot,room,day:today}));
+        const dest=choices.find(x=>x.room===to && opened(today,x.slot,to,now)==='open');
+        if(!dest)return null;
+        return {ticket,today,to,dest,choices,opened};
+      }
+      function addDemoDeskRoomTransfer(rec, actions, filter, now) {
+        const draft=demoDeskRoomTransferSetup(rec,now);
+        if(!draft)return;
+        const intent={id:rec.id,fromRoom:rec.room,fromNo:rec.seqNo,fromSlot:rec.slotLabel,toRoom:draft.to,toSlot:draft.dest.slot,day:draft.today};
+        const inputFor=(setup,ms,code)=>({actor:'desk-demo',intent:{...intent,confirmed:true,code},record:rec,
+          ticket:setup.ticket,records:state.records,cancelled:state.cancelledNumbers,
+          totals:{1:state.room1Total,2:state.room2Total},current:{1:state.room1Current,2:state.room2Current},
+          opened:setup.opened,trustedSlots:setup.choices,today:setup.today,now:ms});
+        if(!prepareSameDayRoomTransfer(inputFor(draft,now,rec.eRxHash)).ok)return;
+        const section=document.createElement('details'), summary=document.createElement('summary');
+        summary.textContent='櫃檯換診（虛構）';
+        const detail=document.createElement('p');
+        detail.textContent='原 '+draft.ticket.session+' → '+draft.dest.slot+'。只換同日耳鼻喉診間和候診號，檢核碼不變。';
+        const label=document.createElement('label');label.style.display='block';
+        label.textContent='輸入這張示範票的完整檢核碼';
+        const proof=document.createElement('input');proof.type='text';proof.size=18;proof.maxLength=13;proof.autocomplete='off';proof.spellcheck=false;
+        const apply=document.createElement('button');apply.type='button';apply.className='btn-secondary';apply.style.minHeight='44px';apply.textContent='確認換到'+(draft.to===1?'一診':'二診');
+        const status=document.createElement('p');status.setAttribute('role','status');
+        label.append(proof);section.append(summary,detail,label,apply,status);actions.append(section);
+        apply.addEventListener('click',()=>{
+          const ms=Date.now(), latest=demoDeskRoomTransferSetup(rec,ms);
+          const plan=section.isConnected && section.open && filter.value==='task:desk' && latest
+            ? prepareSameDayRoomTransfer(inputFor(latest,ms,proof.value.trim().toUpperCase())) : null;
+          const oldKey=demoBookingKey(draft.ticket);
+          const saved=activeFormBookings.get(oldKey);
+          const nextKey=plan?.ok?demoBookingKey(plan.nextTicket):null;
+          if(!plan?.ok||saved?.id!==rec.id||!nextKey||activeFormBookings.has(nextKey)){
+            status.textContent='未換診。請核對完整碼及時段；原預約保留。';return;
+          }
+          state.cancelledNumbers[plan.removeCallable.room].add(plan.removeCallable.no);
+          if(plan.nextRecord.room===1)state.room1Total=plan.destinationTotal;
+          else state.room2Total=plan.destinationTotal;
+          Object.assign(rec,plan.nextRecord,{demoLastReschedule:{visitId:rec.id,date:plan.nextTicket.date,from:draft.ticket.session,to:plan.nextTicket.session}});
+          activeFormBookings.delete(oldKey);
+          activeFormBookings.set(nextKey,{id:rec.id,ticket:plan.nextTicket});
+          if(state.lastTicket?.verifyHash===plan.code){state.lastTicket=plan.nextTicket;renderBookingReceipt(plan.nextTicket);}
+          syncQueueReadouts();
+          renderLookupResults(document.getElementById('lookup-query-input').value);
+          renderHisTable();
+          filter.focus();
+          showToast('已換診；原檢核碼不變，依新診間及候診號報到。');
+        });
+      }
       function renderJourneyJump(ticket) {
         document.getElementById('demo-jump-to-staff').hidden = !canNavigateDemoTicket(ticket,state.records,state.cancelledNumbers);
       }
@@ -4328,6 +4409,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               tr.appendChild(cell);
             });
             var actions = document.createElement('td');
+            if (role==='desk' && rec.webArrival==='reserved') addDemoDeskRoomTransfer(rec,actions,filter,nowMs);
             if (rec.demoWrittenCheckin === true && (rec.webArrival === 'reserved' || (rec.webArrival === 'arrived' && !rec.nurseReady))) {
               var communication = document.createElement('p');
               const hasExplained = rec.demoWrittenExplanationDone===true;
