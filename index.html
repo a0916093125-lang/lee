@@ -2565,7 +2565,10 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
       function clinicArrivalDateGate(rec, nowMs) {
         if (!rec || (rec.room !== 1 && rec.room !== 2) || !Number.isFinite(nowMs)) return 'unverified';
         const match = /^(\d{4}-\d{2}-\d{2}) (.+)$/.exec(rec.slotLabel || '');
-        if (!match || !noShowSessions.some(([slot,end,room])=>slot===match[2] && room===rec.room)) return 'unverified';
+        if (!match) return 'unverified';
+        const knownSlot = rec.adminWalkin===true ? match[2]===demoWalkinSession(rec.room) :
+          noShowSessions.some(([slot,end,room])=>slot===match[2] && room===rec.room);
+        if (!knownSlot) return 'unverified';
         const date = Date.parse(match[1]+'T00:00:00Z');
         const taipei = new Date(nowMs+8*3600000);
         if (!Number.isFinite(date) || !Number.isFinite(+taipei) || new Date(date).toISOString().slice(0,10)!==match[1]) return 'unverified';
@@ -2603,7 +2606,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         return true;
       }
       function deskCorrectEarlyCheckIn(rec) {
-        if (!rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'arrived' ||
+        if (!rec || state.records.indexOf(rec) < 0 || rec.adminWalkin===true || rec.webArrival !== 'arrived' ||
             rec.nurseReady || rec.demoVisit || rec.demoRx || rec.closedWithoutDemoRx ||
             (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo)) return false;
         var current = rec.room === 1 ? state.room1Current : state.room2Current;
@@ -2850,6 +2853,9 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
 
       // Keep test appointments apart from the preloaded examples in this page.
       const demoPageAppointments = new WeakSet();
+      function demoWalkinSession(room) {
+        return room === 2 ? '現場門診｜二診 李宥蓁主任' : '現場門診｜一診 李承翰院長';
+      }
       function createClinicAppointment(payload) {
         var isRoom2 = typeof payload.session === 'string' && payload.session.includes('｜二診');
         var room = isRoom2 ? 2 : 1;
@@ -2877,11 +2883,11 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
           source: payload.source || '官網智慧預約系統',
           checkinMode: payload.checkinMode || '櫃檯核對（示範）',
           icdCode: '未確認',
-          webArrival: payload.formJourney ? 'reserved' : '',
+          webArrival: payload.adminWalkin===true ? 'arrived' : payload.formJourney ? 'reserved' : '',
           adminWalkin: payload.adminWalkin === true,
           demoWrittenCheckin: payload.formJourney === true && payload.demoWrittenCheckin === true,
           demoReturnFrom: payload.formJourney === true ? payload.demoReturnFrom || '' : '',
-          slotLabel: payload.formJourney ? payload.date + ' ' + session : '',
+          slotLabel: (payload.formJourney || payload.adminWalkin===true) ? payload.date + ' ' + session : '',
           chiefComplaint: payload.reason + (payload.allergyNote ? '（備註：' + payload.allergyNote + '）' : ''),
           examSummary: payload.adminWalkin ? '已建立虛構現場登記，待候診。' : '線上預約已完成建檔，待報到後由主治醫師執行專科診察',
           allergy: payload.allergyNote || '未確認',
@@ -4475,7 +4481,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                 showToast('護理已完成 #' + rec.seqNo + ' 號的示範行政交接，尚未看診。');
               });
               actions.appendChild(prepare);
-              if (rec.status === '候診中' && rec.seqNo > (rec.room === 1 ? state.room1Current : state.room2Current)
+              if (rec.adminWalkin!==true && rec.status === '候診中' && rec.seqNo > (rec.room === 1 ? state.room1Current : state.room2Current)
                   && !rec.demoVisit && !rec.demoRx && !rec.closedWithoutDemoRx &&
                   !state.cancelledNumbers[rec.room].has(rec.seqNo)) {
                 var correct = document.createElement('details');
@@ -4948,27 +4954,30 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
 
       document.getElementById('walkin-form').addEventListener('submit', function (e) {
         e.preventDefault();
-        if (resolveWalkinRoute(walkRoute.value, '', state.records,state.cancelledNumbers).action !== 'allow-new') return;
+        const modal = document.getElementById('walkin-add-modal');
+        if (!modal.hasAttribute('open') || resolveWalkinRoute(walkRoute.value, '', state.records,state.cancelledNumbers).action !== 'allow-new') return;
         const wName = '櫃檯展示個案', wLast4 = '2026';
-        var wRoom = document.getElementById('walkin-room').value;
+        const wRoom = Number(document.getElementById('walkin-room').value), today=clinicTaipeiDay(Date.now());
+        if(!today || (wRoom!==1 && wRoom!==2))return;
         var result = createClinicAppointment({
           patientName: wName,
           phone: '0900-現場掛號',
           idLast4: wLast4,
-          session: wRoom === '2' ? '現場門診｜二診 李宥蓁主任' : '現場門診｜一診 李承翰院長',
+          date: today, session: demoWalkinSession(wRoom),
           reason: '現場掛號（虛構行政情境）',
           checkinMode: '櫃檯完成示範現場報到，未讀卡',
           adminWalkin: true,
           source: '櫃檯現場掛號（示範）'
         });
         if (!result.ok) { showToast('暫時無法產生示範檢核碼，未新增現場掛號。'); return; }
-        closeModalSafe(document.getElementById('walkin-add-modal'));
+        activeFormBookings.set('walkin:'+result.recordId,{id:result.recordId,ticket:Object.assign({},state.lastTicket)});
+        closeModalSafe(modal);
         document.getElementById('walkin-form').reset();
         document.getElementById('his-search-input').value = '';
         const currentFilter = document.getElementById('his-status-filter');
         if (currentFilter.value !== 'practice:created') currentFilter.value = 'all';
         renderHisTable();
-        showToast('已新增現場掛號病患：' + wName);
+        showToast('已新增現場掛號，已報到。可將同一張示範憑證交給護理。');
       });
 
       // =========================================================================
