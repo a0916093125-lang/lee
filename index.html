@@ -1462,6 +1462,8 @@
               <span class="badge badge-success" id="ticket-status-pill">尚未掛號</span>
               <span class="num-mono" style="font-size:12px; color:var(--text-muted);" id="ticket-verify-hash" hidden></span>
             </div>
+            <style>#demo-mask-receipt-code[hidden]{display:none!important}</style>
+            <button type="button" id="demo-mask-receipt-code" class="btn-secondary" style="min-height:44px;margin:0 0 8px;" aria-controls="ticket-verify-hash" hidden>收起完整檢核碼</button>
             <h3 style="margin:0 0 8px; font-size:20px;" id="ticket-title-heading">完成示範掛號後才會顯示憑證</h3>
             <p style="font-size:14px; color:var(--text-secondary); margin:0 0 14px;" id="ticket-detail-lines">
               本頁只示範掛號憑證，不連接診所排程，不會建立真實預約。
@@ -2236,6 +2238,22 @@
         const access = demoTicketExport(t,records,cancelled);
         return access?.checkinCard && /^LJ-ENT-[0-9A-F]{6}$/.test(t.verifyHash) ? t.verifyHash : '';
       }
+      let demoPatientCodeMasked = false;
+      const demoMaskControl = document.getElementById('demo-mask-receipt-code');
+      demoMaskControl.addEventListener('click',function () {
+        const ticket = state.lastTicket;
+        if (!ticket || demoMaskControl.hidden) return;
+        demoPatientCodeMasked = !demoPatientCodeMasked;
+        if (demoPatientCodeMasked) {
+          const query=document.getElementById('lookup-query-input');
+          if (/^(?:VERIFY:\s*)?LJ-ENT-[0-9A-F]{6}$/i.test(query.value.trim().normalize('NFKC'))) {
+            query.value='';
+            query.dispatchEvent(new Event('input',{bubbles:true}));
+          }
+          document.getElementById('print-dynamic-body').replaceChildren();
+        }
+        renderBookingReceipt(ticket);
+      });
       const demoCounterDialog = document.getElementById('demo-counter-code-card');
       const demoCounterValue = document.getElementById('demo-counter-code-value');
       const demoCounterButton = document.getElementById('demo-show-counter-code');
@@ -2257,7 +2275,7 @@
         if (document.visibilityState==='visible') keepDemoCounterCurrent();
       });
       demoCounterButton.addEventListener('click',function () {
-        const code = demoCounterPresentation(state.lastTicket,state.records,state.cancelledNumbers);
+        const code = demoPatientCodeMasked ? '' : demoCounterPresentation(state.lastTicket,state.records,state.cancelledNumbers);
         if (!code) {
           renderDemoTicketExport(state.lastTicket);
           focusJourneyTarget(document.getElementById('demo-ticket-export-note'));
@@ -2274,20 +2292,20 @@
       });
       function renderDemoTicketExport(t) {
         var access = demoTicketExport(t,state.records,state.cancelledNumbers);
-        demoCounterButton.disabled = !demoCounterPresentation(t,state.records,state.cancelledNumbers);
+        demoCounterButton.disabled = demoPatientCodeMasked || !demoCounterPresentation(t,state.records,state.cancelledNumbers);
         if (demoCounterDialog.open && (demoCounterButton.disabled || demoCounterValue.textContent !== t.verifyHash)) {
           demoCounterValue.textContent = '';
           closeModalSafe(demoCounterDialog);
         }
-        document.getElementById('btn-print-ticket').disabled = access?.checkinCard !== true;
-        document.getElementById('btn-copy-ticket').disabled = !access;
-        document.getElementById('btn-copy-lookup-code').disabled = !access;
-        document.getElementById('demo-ticket-export-note').textContent = access ?
+        document.getElementById('btn-print-ticket').disabled = demoPatientCodeMasked || access?.checkinCard !== true;
+        document.getElementById('btn-copy-ticket').disabled = demoPatientCodeMasked || !access;
+        document.getElementById('btn-copy-lookup-code').disabled = demoPatientCodeMasked || !access;
+        document.getElementById('demo-ticket-export-note').textContent = demoPatientCodeMasked ? '這個示範畫面已收起完整碼，候診資訊仍可查看。要出示、列印或複製，先按顯示完整檢核碼。這不是登入保護。' : access ?
           (access.checkinCard ? '報到前可列印小卡。複製會包含目前狀態。' : access.expired ? '示範預約日期已過，不能出示報到卡；仍可複製已過期的摘要。' : '此憑證無需再報到，仍可複製含狀態的摘要。') :
           '目前沒有可分享的示範憑證。取消紀錄請用原檢核碼查詢。';
       }
       function demoPrintContent(kind) {
-        if (kind !== 'ticket') return null;
+        if (kind !== 'ticket' || demoPatientCodeMasked) return null;
         var t = state.lastTicket;
         if (!demoTicketExport(t,state.records,state.cancelledNumbers)?.checkinCard) return null;
         return {
@@ -2995,8 +3013,10 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
           ? '這張模擬號碼已取消' : visit ? visit.status + '・僅示範' : '無法核對這張示範憑證';
         const showIssued = isCancelled || !!visit;
         const verify = document.getElementById('ticket-verify-hash');
-        verify.hidden = !showIssued;
-        verify.textContent = showIssued ? 'VERIFY: ' + ticket.verifyHash : '';
+        verify.hidden = !showIssued || demoPatientCodeMasked;
+        verify.textContent = verify.hidden ? '' : 'VERIFY: ' + ticket.verifyHash;
+        demoMaskControl.hidden = !showIssued;
+        demoMaskControl.textContent = demoPatientCodeMasked ? '顯示完整檢核碼' : '收起完整檢核碼';
         document.getElementById('demo-issued-ticket-details').hidden = !showIssued;
         document.getElementById('ticket-title-heading').textContent = isCancelled ? '示範預約已取消' :
           visit ? ticket.patientName + ' 您好，已完成 ' + (room === 1 ? '一診' : '二診') + ' 預約掛號' : '無法核對示範憑證';
@@ -3004,7 +3024,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         document.getElementById('ticket-detail-lines').textContent =
           '日期時段：' + ticket.date + ' ' + demoFriendlySession(ticket.date,room,ticket.session,demoSubstituteVisitEligible(visit)) + '｜項目：' + ticket.reason +
           (canNavigateDemoTicket(ticket,state.records,state.cancelledNumbers)?.demoWrittenCheckin === true ? '｜已標記希望櫃檯用文字說明（示範）' : '') +
-          (parentVisit ? '｜前次示範憑證：' + parentVisit.eRxHash : '');
+          (parentVisit && !demoPatientCodeMasked ? '｜前次示範憑證：' + parentVisit.eRxHash : '');
         const lastRescheduleLine = document.getElementById('demo-last-reschedule');
         lastRescheduleLine.textContent = demoLastRescheduleText(visit);
         lastRescheduleLine.hidden = !lastRescheduleLine.textContent;
@@ -3619,7 +3639,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
       document.getElementById('btn-copy-ticket').addEventListener('click', function () {
         var t = state.lastTicket;
         var access = demoTicketExport(t,state.records,state.cancelledNumbers);
-        if (!access) { showToast('目前沒有可複製的示範憑證。'); return; }
+        if (demoPatientCodeMasked || !access) { showToast('目前沒有可複製的示範憑證。'); return; }
         var summary = '【模擬資料｜非真實掛號，不可做為憑證】' +
           (t.room === 1 ? '一診' : '二診') + ' #' + t.ticketNo + ' 號｜時段：' + t.date + ' ' + demoFriendlySession(t.date,t.room,t.session,demoSubstituteVisitEligible(canNavigateDemoTicket(t,state.records,state.cancelledNumbers))) +
           '\n示範狀態：' + access.status + '\nVERIFY: ' + t.verifyHash;
@@ -3628,7 +3648,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
 
       document.getElementById('btn-copy-lookup-code').addEventListener('click', function () {
         var t = state.lastTicket;
-        if (!demoTicketExport(t,state.records,state.cancelledNumbers)) {
+        if (demoPatientCodeMasked || !demoTicketExport(t,state.records,state.cancelledNumbers)) {
           showToast('目前沒有可複製的示範檢核碼。');
           return;
         }
