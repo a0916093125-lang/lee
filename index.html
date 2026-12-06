@@ -1072,6 +1072,11 @@
 </style>
 </head>
 <body>
+  <a id="demo-skip-active" href="#demo-content">跳到目前功能內容</a>
+  <style>
+    #demo-skip-active{position:fixed;left:12px;top:12px;z-index:9999;background:#fff;color:#142234;padding:10px 14px;min-height:44px;max-width:calc(100% - 24px);box-sizing:border-box;border:2px solid #142234;border-radius:8px}
+    #demo-skip-active:not(:focus){width:1px;height:1px;min-height:0;overflow:hidden;clip-path:inset(50%);padding:0;border:0;white-space:nowrap}
+  </style>
 
   <!-- Top Compliance & Showcase Banner -->
   <div class="demo-ribbon" role="region" aria-label="系統展示說明橫幅">
@@ -1127,7 +1132,7 @@
   <div id="top-anchor"></div>
   <div class="toast-stack" id="toast-container" aria-live="polite"></div>
 
-  <main class="container">
+  <main class="container" id="demo-content" tabindex="-1">
 
     <!-- =====================================================================
          VIEW 1: MARKETING WEBSITE + LIVE QUEUE + NHI CALCULATOR + E-E-A-T FAQ
@@ -2084,6 +2089,13 @@
         ['view-marketing','hero-h1'],['view-booking','booking-h2'],
         ['view-ai-desk','ai-desk-h2'],['view-his-db','his-db-h2']
       ]);
+      document.getElementById('demo-skip-active').addEventListener('click', function (event) {
+        const heading=document.getElementById(demoViewHeadings.get(state.activeView));
+        const main=document.getElementById('demo-content');
+        if (!main) return;
+        event.preventDefault();
+        focusJourneyTarget(heading?.closest('.app-view.active') ? heading : main);
+      });
       let demoViewHistoryOn=false;
       function switchView(viewId, fromHistory=false) {
         if (viewId === 'view-eo-lab') viewId = 'view-marketing';
@@ -2139,8 +2151,9 @@
         if (!item || item.demoViewKey!==demoViewHistoryKey || !demoViewHeadings.has(item.view)) return;
         if (state.activeView===item.view) return;
         switchView(item.view,true);
+        const focusAfterSwitch=document.activeElement;
         requestAnimationFrame(()=>requestAnimationFrame(()=>{
-          if (state.activeView===item.view && history.state?.demoViewKey===demoViewHistoryKey && history.state.view===item.view)
+          if (document.activeElement===focusAfterSwitch && state.activeView===item.view && history.state?.demoViewKey===demoViewHistoryKey && history.state.view===item.view)
             focusJourneyTarget(document.getElementById(demoViewHeadings.get(item.view)));
         }));
       });
