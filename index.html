@@ -1414,6 +1414,7 @@
         <div>
           <span class="badge badge-teal">同分頁預約與櫃檯交接展示</span>
           <h2 class="section-title" id="booking-h2">模擬掛號與進度查詢</h2>
+          <button type="button" class="btn-secondary" id="demo-ent-en-toggle" lang="en" aria-pressed="false" aria-controls="demo-ent-en-wrap" style="min-height:44px">English assistance (ENT)</button>
           <p class="section-desc" id="demo-book-intro-ent">
             預約成功會取得示範號碼與檢核碼。抵達後由櫃檯確認報到，才加入候診；可用憑證查詢；預約日期未過且尚未報到，才可線上取消。
           </p>
@@ -1463,6 +1464,7 @@
             <p id="demo-last-seat-status" role="status" tabindex="-1" hidden></p>
             <style>#demo-waitlist [hidden]{display:none!important}</style>
             <div id="demo-waitlist" hidden>
+              <p id="demo-ent-en-waitlist" lang="en" hidden></p>
               <p id="demo-waitlist-message" role="status" tabindex="-1"></p>
               <button type="button" id="demo-waitlist-join" class="btn-secondary" hidden>加入此診次候補</button>
               <button type="button" id="demo-waitlist-withdraw" class="btn-secondary" hidden>退出此診次候補</button>
@@ -1500,6 +1502,10 @@
               <span>希望櫃檯用文字說明報到（選填）</span>
             </label>
             <p id="book-demo-written-note" style="margin:0 0 12px;">只在這張示範票標記，不需要填原因或聯絡資料。</p>
+            <div id="demo-ent-en-wrap" hidden lang="en" style="margin:0 0 12px;overflow-wrap:anywhere">
+              <style>#demo-ent-en-wrap[hidden],#demo-ent-en-toggle[hidden]{display:none!important}.demo-ent-en-active select,.demo-ent-en-active input{min-width:0;max-width:100%}.demo-ent-en-active button{white-space:normal;overflow-wrap:anywhere;min-width:0;max-width:100%}</style>
+              <p id="demo-ent-en-status" role="status"></p>
+            </div>
             <button type="submit" class="btn-primary" style="width:100%;" id="btn-submit-booking">
               執行模擬掛號（不會預約就醫）
             </button>
@@ -1527,6 +1533,7 @@
             <style>#demo-mask-receipt-code[hidden]{display:none!important}</style>
             <button type="button" id="demo-mask-receipt-code" class="btn-secondary" style="min-height:44px;margin:0 0 8px;" aria-controls="ticket-verify-hash" hidden>收起完整檢核碼</button>
             <h3 style="margin:0 0 8px; font-size:20px;" id="ticket-title-heading">完成示範掛號後才會顯示憑證</h3>
+            <p id="demo-ent-en-receipt" hidden lang="en" style="margin:0 0 10px;overflow-wrap:anywhere"></p>
             <p style="font-size:14px; color:var(--text-secondary); margin:0 0 14px;" id="ticket-detail-lines">
               本頁只示範掛號憑證，不連接診所排程，不會建立真實預約。
             </p>
@@ -2818,6 +2825,8 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         const canJoin=x.enabled&&!x.own&&block==='slot-full'&&
           !state.records.some(r=>r.room===1&&r.idLast4===(x.guest==='alternate'?'2046':'2026')&&r.webArrival&&r.slotLabel===x.day+' '+x.session&&!state.cancelledNumbers[1].has(r.seqNo));
         join.hidden=!canJoin;withdraw.hidden=!enrolled;confirm.hidden=!(enrolled&&x.visits[0]===x.own&&!block);
+        entAssistWaitCopy=x.enabled&&x.own?(confirm.hidden?'Demo waitlist position '+(x.visits.indexOf(x.own)+1)+'. No appointment yet.':'A demo slot is available. Explicitly confirm to book it.'):(canJoin?'This slot is full. Joining the demo waitlist will not book an appointment.':'');
+        queueMicrotask(entAssistPaintWaitlist);
         const text=document.getElementById('demo-waitlist-message');
         text.textContent=enrolled?(confirm.hidden?'已候補，第 '+(x.visits.indexOf(x.own)+1)+' 位，尚未掛號。':'已有示範空位，請確認候補掛號。'):'候補只留在本分頁，不會發送通知，也不是掛號。';
         section.hidden=!(canJoin||enrolled);
@@ -3131,6 +3140,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         renderJourneyJump(ticket);
         renderDemoSessionEdit(ticket);
         renderDemoTicketExport(ticket);
+        queueMicrotask(entAssistPaint);
       }
 
 // Pure design prototype; not wired to the demo. Keys, slots, and cases are fictional.
@@ -3792,6 +3802,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         for(const item of check.matches) {
           const li=document.createElement('li'),btn=document.createElement('button');
           btn.type='button';btn.className='btn-secondary';btn.textContent='查看原憑證：'+item.slot;
+          btn.dataset.demoEnOriginal=entAssistPreview(item.slot);btn.dataset.demoZhOriginal=btn.textContent;
           btn.addEventListener('click',()=>{
             if(!btn.isConnected||demoDuplicateBox.hidden||demoDuplicateReview?.key!==check.key)return;
             const current=demoDuplicateRead();
@@ -3801,6 +3812,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
             if(!ticket){showToast('原掛號已變更，沒有新增或修改。請重新核對。');return;}
             state.lastTicket=Object.assign({},ticket);
             renderBookingReceipt(state.lastTicket);
+            entAssistSignal('retained',state.lastTicket);
             refreshLookupAfterBooking(ticket.idLast4);
             focusJourneyTarget(document.getElementById('ticket-title-heading'));
           });
@@ -3813,6 +3825,149 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         demoDuplicateApproval={key:demoDuplicateReview.key,action:'add-another'};
         try{demoDuplicateForm.requestSubmit();}finally{demoDuplicateApproval=null;}
       });
+
+      const entAssistButton=document.getElementById('demo-ent-en-toggle');
+      const entAssistWrap=document.getElementById('demo-ent-en-wrap');
+      const entAssistNote=document.getElementById('demo-ent-en-status');
+      const entAssistForm=document.getElementById('smart-booking-form');
+      const entAssistDept=document.getElementById('demo-book-dept');
+      const entAssistSlot=document.getElementById('book-session');
+      let entAssistWaitCopy='';
+      let entAssistOn=false, entAssistPhase='idle', entAssistCode='';
+      const entAssistLabels=new Map([
+        ['#booking-h2','ENT demo booking'],
+        ['label[for="demo-book-dept"]','Demo department'],
+        ['#demo-book-dept option[value="ent"]','Ear, nose and throat (demo)'],
+        ['#demo-book-dept option[value="dental"]','Dentistry (Chinese demo)'],
+        ['#demo-book-intro-ent','Use a fictional appointment on this tab. The demo desk checks the full verification code before joining the queue.'],
+        ['#smart-booking-form > p:first-child','Use only the fictional profiles below. This will not book real care.'],
+        ['#smart-booking-form > h3:nth-of-type(1)','1. Select a date and time'],
+        ['#smart-booking-form > h3:nth-of-type(2)','2. Confirm the demo booking'],
+        ['label[for="book-date"]','Appointment date (Taiwan time)'],
+        ['label[for="book-session"]','Time and room'],
+        ['label[for="book-demo-guest"]','Fictional profile'],
+        ['#book-demo-guest option[value="original"]','Demo profile'],
+        ['#book-demo-guest option[value="alternate"]','Second demo profile'],
+        ['label[for="book-visit-type"]','Demo visit type'],
+        ['#book-visit-type option:first-child','Return visit'],
+        ['#book-visit-type option:last-child','First visit'],
+        ['#book-demo-written-checkin + span','Ask for written check-in instructions (optional)'],
+        ['#book-demo-written-note','Only noted on this fictional receipt. No reason or contact information is needed.'],
+        ['#btn-submit-booking','Confirm demo booking'],
+        ['#demo-waitlist-join','Join the demo waitlist'],
+        ['#demo-waitlist-withdraw','Leave the demo waitlist'],
+        ['#demo-waitlist-claim','Confirm the waitlist booking'],
+        ['#demo-book-hold-choice','Select Room 1 morning (does not book)'],
+        ['#demo-duplicate-continue','Keep the original and add a separate booking'],
+        ['#demo-return-exit','Return to standard demo booking'],
+        ['#btn-run-lookup','Find demo receipt'],
+        ['#demo-jump-to-staff','Open this receipt in the demo staff area'],
+        ['#btn-print-ticket','Print demo check-in slip'],
+        ['#btn-copy-lookup-code','Copy full verification code']
+      ]);
+      const entAssistSlots=['Morning (08:30–12:00) · Room 1','Afternoon (14:30–17:30) · Room 2',
+        'Evening (18:00–21:30) · Room 1','Evening (18:00–21:30) · Room 2'];
+      const entAssistBackup=new Map(Array.from(entAssistLabels,([s,en])=>{
+        const el=document.querySelector(s);return [el,{original:el.textContent,language:el.getAttribute('lang'),en}];
+      }));
+      const entAssistCopy=Object.freeze({
+        idle:'Select a date and time. This does not make a booking.',
+        ai:'This demo AI link does not reserve an appointment. Select a date and time, then confirm.',
+        sunday:'Demo booking is closed on Sundays. No appointment was created.',
+        tooEarly:'Appointments are not open for this date. No appointment was created.',
+        ended:'This demo time slot has ended. No appointment was created.',
+        held:'This demo time slot is paused. No appointment was created.',
+        full:'This demo time slot is full. You may choose another slot or join the waitlist.',
+        waitlisted:'Demo waitlist only. You do not have an appointment yet.',
+        readyToClaim:'A demo slot is available. Explicitly confirm to claim it; it is not booked yet.',
+        duplicate:'You already have a demo appointment on this date. View the original or explicitly keep it and add another.',
+        unavailable:'This booking could not be confirmed. No new appointment was created.',
+        cancelled:'This fictional appointment was cancelled. No real appointment was changed.',
+        retained:'Only your existing demo appointment is shown. No new appointment was created.',
+        booked:'Demo appointment created. Show the full verification code at the demo desk. Keep this tab open.'
+      });
+      function entAssistPreview(slot){
+        const i=Array.from(entAssistSlot.options).findIndex(o=>o.value===slot);
+        return i>=0?entAssistSlots[i]:'Existing demo time';
+      }
+      function entAssistPaintWaitlist(){
+        const line=document.getElementById('demo-ent-en-waitlist');
+        line.hidden=!(entAssistOn&&entAssistDept.value==='ent'&&entAssistWaitCopy);
+        line.textContent=line.hidden?'':entAssistWaitCopy;
+      }
+      function entAssistPaintReceipt(){
+        const line=document.getElementById('demo-ent-en-receipt'),t=state.lastTicket;
+        const active=t&&canNavigateDemoTicket(t,state.records,state.cancelledNumbers);
+        const cancelled=t&&state.cancelledNumbers[t.room]?.has(t.ticketNo);
+        line.hidden=!(entAssistOn&&entAssistDept.value==='ent'&&(active||cancelled));
+        if(line.hidden){line.textContent='';return;}
+        if(cancelled){line.textContent=entAssistCopy.cancelled;return;}
+        const gate=clinicDeskArrivalGate(active,Date.now());
+        const held=demoDatedHoldMatches(state.heldSessionDate,t.date,t.room,t.session);
+        const tail=active.webArrival!=='reserved'?'Use the original fictional receipt to check this visit.':gate==='future'
+          ?'Keep this tab open. The demo desk does not check you in before the appointment date.'
+          :gate!=='allow'?'This time is no longer open for check-in. The receipt is available to review.'
+          :held?'This time is paused. The demo booking remains; check with the demo desk.'
+          :'Show the full verification code at the demo desk. Keep this tab open.';
+        line.textContent='Demo receipt · No. '+t.ticketNo+' · '+t.date+' · '+entAssistPreview(t.session)+'. '+tail;
+      }
+      function entAssistPaint(){
+        const show=entAssistOn&&entAssistDept.value==='ent';
+        entAssistButton.textContent=show?'返回中文':'English assistance (ENT)';
+        entAssistButton.setAttribute('lang',show?'zh-Hant':'en');
+        entAssistButton.setAttribute('aria-pressed',String(show));
+        entAssistWrap.hidden=!show;
+        document.getElementById('view-booking').classList.toggle('demo-ent-en-active',show);
+        const mask=document.getElementById('demo-mask-receipt-code');
+        mask.textContent=show?(demoPatientCodeMasked?'Show full verification code':'Hide full verification code')
+          :(demoPatientCodeMasked?'顯示完整檢核碼':'收起完整檢核碼');
+        if(show)mask.lang='en';else mask.removeAttribute('lang');
+        document.getElementById('lookup-query-input').placeholder=show?'Full demo verification code':'完整檢核碼或虛構末四碼';
+        document.getElementById('lookup-query-input').setAttribute('aria-label',show?'Full demo verification code or fictional last four digits':'完整檢核碼或虛構末四碼');
+        for(const btn of document.querySelectorAll('#lookup-results-box button[data-ent-en]'))btn.textContent=show?btn.dataset.entEn:btn.dataset.entZh;
+        entAssistPaintReceipt();
+        entAssistPaintWaitlist();
+        for(const [el,item] of entAssistBackup) {
+          el.textContent=show?item.en:item.original;
+          if(show)el.lang='en';else if(item.language)el.lang=item.language;else el.removeAttribute('lang');
+        }
+        for(const [i,o] of Array.from(entAssistSlot.options).entries()){
+          if(show){
+            const sub=i===2&&demoIsSubstitute(document.getElementById('book-date').value,1,o.value);
+            o.label=entAssistSlots[i]+(sub?' · covering demo clinician':'');o.lang='en';
+          } else {o.removeAttribute('label');o.removeAttribute('lang');}
+        }
+        entAssistButton.hidden=entAssistDept.value!=='ent';
+        if(!show){entAssistNote.textContent='';for(const btn of demoDuplicateList.querySelectorAll('button[data-demo-zh-original]'))btn.textContent=btn.dataset.demoZhOriginal;return;}
+        const isReceiptPhase=['booked','retained'].includes(entAssistPhase);
+        const receipt=state.lastTicket;
+        const certain=isReceiptPhase&&receipt?.verifyHash===entAssistCode&&/^LJ-ENT-[0-9A-F]{6}$/.test(entAssistCode)&&
+          !!canNavigateDemoTicket(receipt,state.records,state.cancelledNumbers);
+        entAssistNote.textContent=isReceiptPhase&&!certain?entAssistCopy.unavailable:entAssistCopy[entAssistPhase]||entAssistCopy.idle;
+        for(const btn of demoDuplicateList.querySelectorAll('button[data-demo-en-original]'))btn.textContent='View original demo receipt: '+btn.dataset.demoEnOriginal;
+      }
+      function entAssistSignal(phase,ticket=null) {
+        entAssistPhase=Object.hasOwn(entAssistCopy,phase)?phase:'unavailable';
+        entAssistCode=ticket?.verifyHash||'';
+        entAssistPaint();
+      }
+      entAssistButton.addEventListener('click',()=>{
+        if(entAssistDept.value!=='ent')return;
+        entAssistOn=!entAssistOn;
+        entAssistPaint();
+      });
+      for(const field of ['book-date','book-session','book-demo-guest','demo-book-dept']){
+        for(const ev of ['input','change'])document.getElementById(field).addEventListener(ev,()=>{
+          entAssistPhase=!document.getElementById('demo-ai-referral').hidden?'ai':'idle';entAssistCode='';
+          queueMicrotask(entAssistPaint);
+        });
+      }
+      entAssistForm.addEventListener('invalid',event=>{
+        const field=event.target;
+        entAssistSignal(field.id==='book-date'&&field.validity.rangeOverflow?'tooEarly':'unavailable');
+      },true);
+      entAssistPhase=document.getElementById('demo-ai-referral').hidden?'idle':'ai';
+      queueMicrotask(entAssistPaint);
 
       document.getElementById('smart-booking-form').addEventListener('submit', function (e) {
         e.preventDefault();
@@ -3829,6 +3984,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           const message = dateStatus === 'not-released' ? release.message : dateStatus === 'past'
             ? '這個日期已過，請依台灣日期重新選擇。沒有建立掛號。'
             : '請選有效的台灣日期。沒有建立掛號。';
+          entAssistSignal(dateStatus==='not-released'?'tooEarly':'unavailable');
           showToast(message);
           focusJourneyTarget(bookingDate);
           return;
@@ -3846,6 +4002,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           }
         }
         if (!demoReturnIntent && enforceSundayGuardrail(document.getElementById('book-date'))) {
+          entAssistSignal('sunday');
           focusJourneyTarget(document.getElementById('sunday-guard-banner'));
           return;
         }
@@ -3861,12 +4018,14 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           renderBookingReceipt(state.lastTicket);
           refreshLookupAfterBooking(last4Val);
           focusJourneyTarget(document.getElementById('ticket-title-heading'));
+          entAssistSignal('retained',state.lastTicket);
           showToast('已顯示原本的預約憑證，未重複發號。');
           return;
         }
         const requestedRoom = sessionVal.includes('｜二診') ? 2 : 1;
         const requestedWindow = clinicRescheduleWindow(dateVal,sessionVal,requestedRoom,Date.now());
         if (requestedWindow !== 'open') {
+          entAssistSignal(requestedWindow==='ended'?'ended':'unavailable');
           showToast(requestedWindow === 'ended' ? '這個示範診次已結束，請選尚未結束的診次。沒有建立掛號。' : '無法核對此示範診次。沒有建立掛號。');
           focusJourneyTarget(document.getElementById('book-session'));
           return;
@@ -3874,9 +4033,10 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if(!returnOrigin&&!claimIntent){
           const selection={flow:'online-ent',profile:alternateGuest?'alternate':'original',day:dateVal,slot:sessionVal};
           const check=duplicateBookingDecision(selection,demoDuplicateRead().rows,demoDuplicateApproval);
-          if(check.mode==='review'){showDemoDuplicateReview(selection,check);return;}
+          if(check.mode==='review'){showDemoDuplicateReview(selection,check);entAssistSignal('duplicate');return;}
           if(check.mode!=='continue-normal'){
             clearDemoDuplicateReview();
+            entAssistSignal('unavailable');
             showToast('目前無法確認原掛號，這次沒有新增或修改。請重新核對。');
             return;
           }
@@ -3900,11 +4060,11 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if (!res.ok && res.reason==='slot-full') {
           const message='這天的一診早診示範名額已滿，可改選時段或候補。沒有建立掛號。';
           focusJourneyTarget(document.getElementById('demo-last-seat-status'));
-          paintDemoLastSeat(message);paintWaitlist();
+          paintDemoLastSeat(message);paintWaitlist();entAssistSignal('full');
           showToast(message); return;
         }
-        if (!res.ok && res.reason==='slot-waitlist'){paintDemoLastSeat('此示範空位優先供原候補，尚未掛號。');paintWaitlist();return;}
-        if (!res.ok) { showToast(res.reason==='slot-held'?'一診示範晚診已暫停新取號，請選其他示範時段。':'暫時無法產生示範檢核碼，未新增掛號。'); return; }
+        if (!res.ok && res.reason==='slot-waitlist'){paintDemoLastSeat('此示範空位優先供原候補，尚未掛號。');paintWaitlist();entAssistSignal('waitlisted');return;}
+        if (!res.ok) { entAssistSignal(res.reason==='slot-held'?'held':'unavailable'); showToast(res.reason==='slot-held'?'一診示範晚診已暫停新取號，請選其他示範時段。':'暫時無法產生示範檢核碼，未新增掛號。'); return; }
         activeFormBookings.set(bookingKey, {id:res.recordId, ticket:Object.assign({}, state.lastTicket)});
         if(claimIntent?.day===dateVal&&sessionVal===demoLastSeatSession&&waitByDay.get(dateVal)?.[0]===claimIntent){
           waitByDay.set(dateVal,waitByDay.get(dateVal).slice(1));
@@ -3913,6 +4073,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         document.getElementById('book-demo-written-checkin').checked = false;
         if (returnOrigin) exitDemoReturnMode(false);
         focusJourneyTarget(document.getElementById('ticket-title-heading'));
+        entAssistSignal('booked',state.lastTicket);
         showToast('掛號成功！配發' + (res.room === 1 ? '一診' : '二診') + ' #' + res.assignedNo + ' 號（本頁模擬，非真實掛號）');
       });
 
@@ -4023,6 +4184,8 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
             openReceipt.className = 'btn-secondary';
             openReceipt.style.minHeight = '44px';
             openReceipt.textContent = '開啟這張示範憑證';
+            openReceipt.dataset.entZh=openReceipt.textContent;openReceipt.dataset.entEn='Open this demo receipt';
+            if(entAssistOn&&entAssistDept.value==='ent')openReceipt.textContent=openReceipt.dataset.entEn;
             openReceipt.addEventListener('click', function () {
               if (!openReceipt.isConnected) return;
               var input = document.getElementById('lookup-query-input');
@@ -4046,6 +4209,8 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
             cancelBtn.className = 'btn-secondary';
             cancelBtn.style.cssText = 'min-height:36px; padding:6px 12px; font-size:12px; color:var(--semantic-danger); border-color:var(--semantic-danger);';
             cancelBtn.textContent = '取消預約釋出名額';
+            cancelBtn.dataset.entZh=cancelBtn.textContent;cancelBtn.dataset.entEn='Cancel this demo appointment';
+            if(entAssistOn&&entAssistDept.value==='ent')cancelBtn.textContent=cancelBtn.dataset.entEn;
             cancelBtn.addEventListener('click', function () {
               if (!cancelBtn.isConnected) return;
               var current = patientLookupRows(document.getElementById('lookup-query-input').value,state.records,state.cancelledNumbers);
@@ -4085,6 +4250,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
             renderLookupResults(document.getElementById('lookup-query-input').value);
             focusJourneyTarget(document.querySelector('#lookup-results-box [role="status"]'));
             renderHisTable();
+            if(state.lastTicket?.verifyHash===saved.verifyHash)entAssistSignal('cancelled');
             showToast('已取消本分頁的模擬預約。沒有修改任何真實掛號。');
             break;
           }
