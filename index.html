@@ -1749,6 +1749,7 @@
             <input type="search" id="his-search-input" class="field-input" style="width:240px; min-height:42px;" aria-label="搜尋示範工作清單，可貼上完整檢核碼" placeholder="搜尋姓名、末四碼或完整檢核碼">
             <select id="his-status-filter" class="field-input" style="width:180px; min-height:42px;" aria-label="篩選看診狀態">
               <option value="all">全部狀態</option>
+              <option value="practice:created">只看本次新增的示範掛號</option>
               <option value="held:review" hidden disabled>暫停診次：待報到的原預約</option>
               <option value="session:review">收班核對：這個診次尚未完成的事項</option>
               <optgroup label="現在可處理的示範待辦">
@@ -2796,6 +2797,8 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         return '';
       }
 
+      // Keep test appointments apart from the preloaded examples in this page.
+      const demoPageAppointments = new WeakSet();
       function createClinicAppointment(payload) {
         var isRoom2 = typeof payload.session === 'string' && payload.session.includes('｜二診');
         var room = isRoom2 ? 2 : 1;
@@ -2835,6 +2838,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
           eRxHash: verifyHash
         };
 
+        demoPageAppointments.add(newRecord);
         state.records.unshift(newRecord);
         state.lastTicket = {
           ticketNo: assignedNo,
@@ -4184,7 +4188,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         var receiptSearch = clinicReceiptQuery(q,state.records,state.cancelledNumbers);
         var filter = document.getElementById('his-status-filter'), st = filter.value;
         var role = st.startsWith('task:') ? st.slice(5) : null;
-        const closeout = st==='session:review';
+        const closeout = st==='session:review', practiceOnly = st==='practice:created';
         const scope = document.getElementById('demo-closeout-scope'), slotSelect = document.getElementById('demo-closeout-slot');
         scope.hidden = !closeout;
         if (closeout && slotSelect.options.length===1) noShowSessions.forEach(([value])=>slotSelect.add(new Option(value,value)));
@@ -4196,7 +4200,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           ? document.activeElement.closest('tr')?.id : '';
 
         var filtered = state.records.filter(function (r) {
-          var matchSt = closeout ? !!demoCloseoutStage(r,reviewDay,reviewSlot,nowMs,state.cancelledNumbers) : role ? (clinicNextRole(r, (r.room===1||r.room===2)&&state.cancelledNumbers[r.room].has(r.seqNo),
+          var matchSt = practiceOnly ? demoPageAppointments.has(r) && !state.cancelledNumbers[r.room]?.has(r.seqNo) : closeout ? !!demoCloseoutStage(r,reviewDay,reviewSlot,nowMs,state.cancelledNumbers) : role ? (clinicNextRole(r, (r.room===1||r.room===2)&&state.cancelledNumbers[r.room].has(r.seqNo),
             role==='doctor'&&doctorCanStartAppointment(r))===role || role==='doctor'&&Boolean(demoPriorRoomBlock(r,nowMs))) : st==='held:review' ?
             isDatedHoldReservation(r,state.heldSessionDate,demoHoldSlot,state.cancelledNumbers) : st === 'all' || r.status === st;
           var matchQ = receiptSearch ? receiptSearch.record===r : !q ||
@@ -4212,13 +4216,14 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           reviewWindow!=='ended' ? '此示範診次尚未結束；到時段結束後再核對。' :
           '這個診次' + (q ? '符合目前搜尋的' : '') + '未完成事項：' + filtered.length + ' 張。這不是批次結案。';
         tbody.innerHTML = '';
-        if((!closeout && (role||receiptSearch||st==='held:review'))&&!filtered.length){
+        if((!closeout && (role||receiptSearch||practiceOnly||st==='held:review'))&&!filtered.length){
           var emptyRow = tbody.insertRow();
           var emptyCell = emptyRow.insertCell();
           emptyCell.colSpan = 7;
           emptyCell.textContent = receiptSearch ?
             ({incomplete:'請貼上完整的示範檢核碼。',ambiguous:'這個檢核碼對到多張示範票，先核對診別，不自動選票。',
               missing:'找不到這個檢核碼的有效示範票。',match:'找到示範票，但不在目前篩選。可改選全部狀態。'})[receiptSearch.state] :
+            practiceOnly ? (q ? '本次新增的示範掛號中，找不到符合搜尋的項目。' : '本次還沒有新增示範掛號。重新整理會開始新的演練。') :
             st==='held:review' ? '此暫停診次沒有符合條件的原預約。' : '這個篩選目前沒有可處理的示範待辦。';
         }
         if(restoreId&&!filtered.some(function(r){return 'demo-staff-ticket-'+r.id===restoreId;})) {
@@ -4900,7 +4905,8 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         closeModalSafe(document.getElementById('walkin-add-modal'));
         document.getElementById('walkin-form').reset();
         document.getElementById('his-search-input').value = '';
-        document.getElementById('his-status-filter').value = 'all';
+        const currentFilter = document.getElementById('his-status-filter');
+        if (currentFilter.value !== 'practice:created') currentFilter.value = 'all';
         renderHisTable();
         showToast('已新增現場掛號病患：' + wName);
       });
