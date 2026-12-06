@@ -1554,6 +1554,13 @@
             </div>
             <style>#demo-care-reminder[hidden],#demo-care-reminder-play[hidden]{display:none!important}</style>
             <style>#demo-return-mode[hidden],#demo-return-start[hidden],#demo-followup[hidden],#demo-followup-controls[hidden],#demo-followup-withdraw[hidden],#demo-followup-contact-after-update[hidden]{display:none!important}</style>
+            <style>#demo-admin-guidance[hidden],#demo-admin-guidance-toggle[hidden]{display:none!important}</style>
+            <section id="demo-admin-guidance" aria-labelledby="demo-admin-guidance-title" hidden style="margin-top:14px">
+              <h4 id="demo-admin-guidance-title" style="margin:0 0 6px">詢問就醫證明流程（僅演練）</h4>
+              <p style="font-size:13px">請櫃檯說明流程，不會申請、開立或寄送文件。</p>
+              <button type="button" class="btn-secondary" id="demo-admin-guidance-toggle" style="min-height:44px" hidden></button>
+              <p id="demo-admin-guidance-status" aria-live="polite" role="status" tabindex="-1"></p>
+            </section>
             <section id="demo-followup" hidden aria-labelledby="demo-followup-title" style="margin-top:14px;">
               <h4 id="demo-followup-title" style="margin:0 0 6px;">就診後近況（僅示範）</h4>
               <p style="font-size:13px;">只使用預設情境，不收集病況，也不會聯絡診所。</p>
@@ -3154,6 +3161,91 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
       document.addEventListener('visibilitychange',function () {
         if (document.visibilityState==='visible') refreshPatientQueueReceipt();
       });
+'use strict';
+// Fictional rehearsal only. The result is a same-visit administrative status, never a document.
+function clinicAdminGuidanceTransition({visit, entry=null, action, surface, receiptMatched=false}={}, lookup={}) {
+ const {currentRecord=false, cancelled=true, dateGate='unverified'}=lookup;
+ if (!currentRecord || cancelled || dateGate!=='allow' || !visit ||
+     ![1,2].includes(visit.room) || visit.webArrival!=='arrived' || !visit.nurseReady ||
+     !visit.id || (entry && entry.visitId!==visit.id)) return {changed:false,entry};
+ let target='';
+ if(action==='ask'&&surface==='ticket'&&receiptMatched===true&&visit.demoVisit==='in-room'&&!entry)target='asked';
+ if(action==='withdraw'&&surface==='ticket'&&receiptMatched===true&&visit.demoVisit==='in-room'&&entry?.stage==='asked')return {changed:true,entry:null};
+ if(action==='handoff'&&surface==='doctor'&&visit.demoVisit==='finished'&&entry?.stage==='asked')target='desk';
+ if(action==='explain'&&surface==='desk'&&visit.demoVisit==='finished'&&entry?.stage==='desk')target='explained';
+ return target?{changed:true,entry:Object.freeze({visitId:visit.id,stage:target})}:{changed:false,entry};
+}
+function clinicAdminGuidanceTask(visit, entry, surface, {currentRecord=false,cancelled=true,dateGate='unverified'}={}) {
+ if(!currentRecord||cancelled||dateGate!=='allow'||!visit||!visit.nurseReady||visit.webArrival!=='arrived'||
+    ![1,2].includes(visit.room)||!entry||entry.visitId!==visit.id)return '';
+ if(surface==='doctor'&&entry.stage==='asked'&&visit.demoVisit==='finished')return '確認同一次示範查詢後，請櫃檯說明流程';
+ if(surface==='desk'&&entry.stage==='desk'&&visit.demoVisit==='finished')return '待說明就醫證明詢問流程（僅演練）';
+ return '';
+}
+
+      const demoAdminGuidanceEntries=new WeakMap();
+      const demoAdminGuidanceButton=document.getElementById('demo-admin-guidance-toggle');
+      function demoAdminContext(rec) {
+        return {currentRecord:!!rec&&state.records.includes(rec),
+          cancelled:!rec||state.cancelledNumbers[rec.room]?.has(rec.seqNo)!==false,
+          dateGate:clinicArrivalDateGate(rec,Date.now())};
+      }
+      function demoAdminEntryFor(rec) {
+        return rec ? demoAdminGuidanceEntries.get(rec) : null;
+      }
+      function demoAdminTaskFor(rec, role) {
+        return clinicAdminGuidanceTask(rec,demoAdminEntryFor(rec),role,demoAdminContext(rec));
+      }
+      function demoAdminOriginalReceipt(ticket,rec) {
+        return !!(ticket&&rec&&sameTabReceipt(ticket.verifyHash,rec.id,state.records,state.cancelledNumbers,activeFormBookings));
+      }
+      function renderDemoAdminGuidance(ticket) {
+        const rec=ticket?canNavigateDemoTicket(ticket,state.records,state.cancelledNumbers):null;
+        const entry=demoAdminEntryFor(rec), ctx=demoAdminContext(rec);
+        const view=ctx.dateGate==='allow' && ctx.currentRecord && !ctx.cancelled && rec.webArrival==='arrived' &&
+          rec.nurseReady && (rec.demoVisit==='in-room'||(rec.demoVisit==='finished'&&!!entry)) && demoAdminOriginalReceipt(ticket,rec);
+        const status=document.getElementById('demo-admin-guidance-status');
+        document.getElementById('demo-admin-guidance').hidden=!view;
+        demoAdminGuidanceButton.hidden=!view || rec.demoVisit!=='in-room' || (!!entry&&entry.stage!=='asked');
+        demoAdminGuidanceButton.textContent=demoAdminGuidanceButton.hidden?'':entry?'撤回流程詢問':'提出流程詢問';
+        status.textContent=!view?'':entry?.stage==='asked'?'已記錄詢問，待示範醫師交接。':
+          entry?.stage==='desk'?'請到示範櫃檯聽取流程說明。':entry?.stage==='explained'?'櫃檯已記錄說明，沒有開立文件。':'';
+      }
+      function demoAdminApply(result,rec) {
+        if(!result.changed)return false;
+        if(result.entry)demoAdminGuidanceEntries.set(rec,result.entry);else demoAdminGuidanceEntries.delete(rec);
+        return true;
+      }
+      demoAdminGuidanceButton.addEventListener('click',()=>{
+        const ticket=state.lastTicket, rec=ticket?canNavigateDemoTicket(ticket,state.records,state.cancelledNumbers):null;
+        const entry=demoAdminEntryFor(rec);
+        const ok=demoAdminApply(clinicAdminGuidanceTransition({visit:rec,entry,action:entry?'withdraw':'ask',surface:'ticket',
+          receiptMatched:demoAdminOriginalReceipt(ticket,rec)},demoAdminContext(rec)),rec);
+        renderDemoAdminGuidance(ticket);
+        if(!ok){showToast('這張票目前不能變更示範詢問。');return;}
+        renderHisTable();
+        showToast(entry?'已撤回示範詢問。':'已記錄示範詢問。');
+      });
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')renderDemoAdminGuidance(state.lastTicket);});
+      function addDemoAdminTask(rec,role,actions,filter) {
+        if(!demoAdminTaskFor(rec,role))return false;
+        const btn=document.createElement('button');
+        btn.type='button';btn.className='btn-secondary';btn.style.cssText='min-height:44px;margin:6px 0';
+        btn.id='demo-admin-'+role+'-'+rec.id;
+        btn.textContent=role==='doctor'?'交櫃檯說明流程':'記錄已說明流程';
+        btn.setAttribute('aria-label',btn.textContent+'：'+(rec.room===1?'一診':'二診')+' '+rec.seqNo+' 號（僅演練）');
+        btn.addEventListener('click',()=>{
+          if(!btn.isConnected||filter.value!=='task:'+role||!demoAdminTaskFor(rec,role))return;
+          const ok=demoAdminApply(clinicAdminGuidanceTransition({visit:rec,entry:demoAdminEntryFor(rec),surface:role,
+            action:role==='doctor'?'handoff':'explain'},demoAdminContext(rec)),rec);
+          if(!ok)return;
+          renderDemoAdminGuidance(state.lastTicket);renderHisTable();
+          focusJourneyTarget(document.getElementById('demo-nurse-ready-'+rec.id)||filter);
+          showToast(role==='doctor'?'已交給示範櫃檯。':'已記錄流程說明，未開立文件。');
+        });
+        actions.appendChild(btn);return true;
+      }
+
       function renderBookingReceipt(ticket) {
         var room = ticket.room;
         var isCancelled = (room === 1 || room === 2) && state.cancelledNumbers[room].has(ticket.ticketNo);
@@ -3195,6 +3287,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         refreshPatientQueueReceipt(ticket.room);
         renderCareReminder(ticket);
         renderDemoFollowup(ticket);
+        renderDemoAdminGuidance(ticket);
         document.getElementById('demo-return-start').hidden = !demoFollowupRecord(ticket);
         renderJourneyJump(ticket);
         renderDemoSessionEdit(ticket);
@@ -4691,7 +4784,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
 
         var filtered = state.records.filter(function (r) {
           var matchSt = practiceOnly ? demoPageAppointments.has(r) && !state.cancelledNumbers[r.room]?.has(r.seqNo) : closeout ? !!demoCloseoutStage(r,reviewDay,reviewSlot,nowMs,state.cancelledNumbers) : role ? (clinicNextRole(r, (r.room===1||r.room===2)&&state.cancelledNumbers[r.room].has(r.seqNo),
-            role==='doctor'&&doctorCanStartAppointment(r))===role || role==='doctor'&&Boolean(demoPriorRoomBlock(r,nowMs))) : st==='held:review' ?
+            role==='doctor'&&doctorCanStartAppointment(r))===role || role==='doctor'&&Boolean(demoPriorRoomBlock(r,nowMs)) || !!demoAdminTaskFor(r,role)) : st==='held:review' ?
             isDatedHoldReservation(r,state.heldSessionDate,demoHoldSlot,state.cancelledNumbers) : st === 'all' || r.status === st;
           var matchQ = receiptSearch ? receiptSearch.record===r : !q ||
             r.patientName.toLowerCase().indexOf(q) !== -1 ||
@@ -4737,6 +4830,11 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               tr.appendChild(cell);
             });
             var actions = document.createElement('td');
+            if(addDemoAdminTask(rec,role,actions,filter)&&
+               clinicNextRole(rec,state.cancelledNumbers[rec.room].has(rec.seqNo),role==='doctor'&&doctorCanStartAppointment(rec))!==role){
+              actions.setAttribute('role','cell');
+              tr.appendChild(actions);tbody.appendChild(tr);return;
+            }
             if (role==='desk' && rec.webArrival==='reserved') addDemoDeskRoomTransfer(rec,actions,filter,nowMs);
             if (rec.demoWrittenCheckin === true && (rec.webArrival === 'reserved' || (rec.webArrival === 'arrived' && !rec.nurseReady))) {
               var communication = document.createElement('p');
