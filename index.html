@@ -1112,7 +1112,7 @@
       <div class="header-actions">
         <div class="live-header-badge" id="header-live-pill" title="虛構叫號資料，非實際門診">
           <span class="pulse-dot"></span>
-          <span>一診 <strong class="num-mono" id="hdr-room1-no">28</strong> 號｜二診 <strong class="num-mono" id="hdr-room2-no">19</strong> 號</span>
+          <span>一診 <strong class="num-mono" id="hdr-room1-no">28</strong> 號<span id="hdr-room1-pause"></span>｜二診 <strong class="num-mono" id="hdr-room2-no">19</strong> 號<span id="hdr-room2-pause"></span></span>
         </div>
         <button type="button" class="icon-btn" id="btn-toggle-theme" aria-label="切換深淺護眼配色">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1180,7 +1180,7 @@
               <div class="room-box">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
                   <span style="font-size:13px; font-weight:700; color:var(--text-secondary);">耳鼻喉一診（內視鏡）</span>
-                  <span class="badge badge-teal">看診中</span>
+                  <span class="badge badge-teal" role="status" id="board-room1-pause" data-paused="false">看診中</span>
                 </div>
                 <div class="room-num-display num-mono" id="board-room1-current">28</div>
                 <div style="font-size:13px; color:var(--text-secondary);">
@@ -1194,7 +1194,7 @@
               <div class="room-box">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
                   <span style="font-size:13px; font-weight:700; color:var(--text-secondary);">耳鼻喉二診（睡眠／小兒）</span>
-                  <span class="badge badge-teal">看診中</span>
+                  <span class="badge badge-teal" role="status" id="board-room2-pause" data-paused="false">看診中</span>
                 </div>
                 <div class="room-num-display num-mono" id="board-room2-current">19</div>
                 <div style="font-size:13px; color:var(--text-secondary);">
@@ -1647,6 +1647,7 @@
           <div style="display:flex; flex-wrap:wrap; gap:10px;">
             <button type="button" class="btn-primary" id="btn-room1-next">一診：呼叫下一號 (+1)</button>
             <button type="button" class="btn-secondary" id="btn-room1-prev">回上一號 (-1)</button>
+            <button type="button" class="btn-secondary" id="btn-room1-pause">一診：暫停叫號</button>
           </div>
         </div>
 
@@ -1661,6 +1662,7 @@
           <div style="display:flex; flex-wrap:wrap; gap:10px;">
             <button type="button" class="btn-primary" id="btn-room2-next">二診：呼叫下一號 (+1)</button>
             <button type="button" class="btn-secondary" id="btn-room2-prev">回上一號 (-1)</button>
+            <button type="button" class="btn-secondary" id="btn-room2-pause">二診：暫停叫號</button>
           </div>
         </div>
       </div>
@@ -1903,6 +1905,7 @@
         activeView: 'view-marketing',
         ttsEnabled: false,
         isComposingIME: false,
+        pausedRoom: {1:false,2:false},
         room1Current: 28,
         room1Total: 36,
         room2Current: 19,
@@ -2584,7 +2587,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
       function doctorCanStartAppointment(rec) {
         if (!rec || state.records.indexOf(rec) < 0 || rec.webArrival !== 'arrived' || !rec.nurseReady || rec.demoVisit ||
             (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo)) return false;
-        if (clinicArrivalDateGate(rec,Date.now()) !== 'allow') return false;
+        if (state.pausedRoom[rec.room] || clinicArrivalDateGate(rec,Date.now()) !== 'allow') return false;
          if (state.records.some(function (other) { return other.room === rec.room && other.demoVisit === 'in-room'; })) return false;
         var current = rec.room === 1 ? state.room1Current : state.room2Current;
         var recalled = queueRecalledNow[rec.room] ? queueRecalledNow[rec.room]() : null;
@@ -2976,7 +2979,8 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
           var current = ticket.room === 1 ? state.room1Current : state.room2Current;
           var recalled = queueRecalledNow[ticket.room] ? queueRecalledNow[ticket.room]() : null;
           var pending = queuePendingRecall[ticket.room] ? queuePendingRecall[ticket.room]() : [];
-          text = patientQueueGuidance(visit.seqNo,current,recalled,pending,ticket.room === 1 ? '一診' : '二診');
+          text = state.pausedRoom[ticket.room] ? (ticket.room === 1 ? '一診' : '二診') + '暫停叫號，原候診順序保留，請在候診區等候。' :
+            patientQueueGuidance(visit.seqNo,current,recalled,pending,ticket.room === 1 ? '一診' : '二診');
         }
         if (text && output.textContent !== text) output.textContent = text;
       }
@@ -3905,6 +3909,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
       // 9. CLOUD CLINIC HIS & HL7 FHIR R4 DATABASE CONSOLE + CHARTS
       // =========================================================================
       document.getElementById('btn-room1-next').addEventListener('click', function () {
+        if (state.pausedRoom[1]) return;
         var next = nextQueueNumber(1, 1);
         if (next === state.room1Current) { showToast('一診目前沒有可叫的下一號。'); return; }
         state.room1Current = next;
@@ -3914,12 +3919,14 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
       });
 
       document.getElementById('btn-room1-prev').addEventListener('click', function () {
+        if (state.pausedRoom[1]) return;
         state.room1Current = nextQueueNumber(1, -1);
         syncQueueReadouts();
         renderHisTable();
       });
 
       document.getElementById('btn-room2-next').addEventListener('click', function () {
+        if (state.pausedRoom[2]) return;
         var next = nextQueueNumber(2, 1);
         if (next === state.room2Current) { showToast('二診目前沒有可叫的下一號。'); return; }
         state.room2Current = next;
@@ -3929,6 +3936,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
       });
 
       document.getElementById('btn-room2-prev').addEventListener('click', function () {
+        if (state.pausedRoom[2]) return;
         state.room2Current = nextQueueNumber(2, -1);
         syncQueueReadouts();
         renderHisTable();
@@ -3958,22 +3966,23 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         function mayPendRecall(no) {
           return queueCanCall(room,no) && !state.records.some(r=>r.room===room && r.seqNo===no && r.webArrival && r.demoVisit==='in-room');
         }
-        function canRecall() { return pending.length > 0 && mayPendRecall(pending[0]) && pending[0] < current() && active === null; }
+        function canRecall() { return !state.pausedRoom[room] && pending.length > 0 && mayPendRecall(pending[0]) && pending[0] < current() && active === null; }
         var lastRenderedCurrent = current();
         function render() {
           lastRenderedCurrent = current();
           pending = pending.filter(mayPendRecall);
           if (active !== null && !queueCanCall(room,active)) active = null;
-          mark.disabled = pending.indexOf(current()) !== -1 || handled.has(current()) || !mayPendRecall(current());
+          mark.disabled = state.pausedRoom[room] || pending.indexOf(current()) !== -1 || handled.has(current()) || !mayPendRecall(current());
           recall.disabled = !canRecall();
-          status.textContent = (pending.length ? "待回叫：" + pending.join("、") + " 號。" : "無待回叫號碼。")
+          status.textContent = state.pausedRoom[room] ? "本診暫停叫號，待回叫號碼保留。" : (pending.length ? "待回叫：" + pending.join("、") + " 號。" : "無待回叫號碼。")
             + (active !== null ? " 正在回叫 " + active + " 號。" : (pending.length && !canRecall() ? " 請先推進一般叫號。" : ""));
-          board.hidden = active === null;
-          board.textContent = active === null ? "" : label + "過號回叫：" + active + " 號（一般叫號進度不變）";
+          board.hidden = active === null || state.pausedRoom[room];
+          board.textContent = board.hidden ? "" : label + "過號回叫：" + active + " 號（一般叫號進度不變）";
           refreshPatientQueueReceipt(room);
           keepRecallDayCurrent();
         }
         mark.addEventListener("click", function () {
+          if (state.pausedRoom[room]) return;
           var no = current();
           if (pending.indexOf(no) !== -1 || handled.has(no) || !mayPendRecall(no)) return;
           pending.push(no); render();
@@ -4000,6 +4009,18 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         queueRecalledNow[room] = function () { return active; };
         queuePendingRecall[room] = function () { return pending.slice(); };
         queueRefreshRecall[room] = render;
+        const pause = document.getElementById("btn-room" + room + "-pause");
+        pause.addEventListener("click",function () {
+          const paused = state.pausedRoom[room] = !state.pausedRoom[room];
+          for(const direction of ["next","prev"])
+            document.getElementById("btn-room" + room + "-" + direction).disabled=paused;
+          pause.textContent=label+(paused?"：恢復叫號":"：暫停叫號");
+          const boardStatus=document.getElementById("board-room"+room+"-pause");
+          boardStatus.dataset.paused=String(paused);
+          boardStatus.textContent=paused?"暫停叫號｜保留原順序":"看診中";
+          document.getElementById("hdr-room"+room+"-pause").textContent=paused?"（暫停叫號）":"";
+          render();renderHisTable();
+        });
         queueFinishRecall[room] = function (no) { if (active === no) active = null; render(); };
         queueDeskLate[room] = function (no) {
           if (no >= current() || pending.indexOf(no) >= 0 || handled.has(no) || !mayPendRecall(no)) return;
@@ -5159,7 +5180,8 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
     const label=room===1?'一診':'二診';
     const raw=source.textContent.trim();
     const match=!source.hidden&&raw.startsWith(label)&&/^過號回叫：(\d{1,4}) 號(?:（[^）]*）)?$/.exec(raw.slice(label.length));
-    return {current:number(get('board-room'+room+'-current').textContent.trim()),recall:match?'過號回叫：'+number(match[1]):''};
+    const paused=get('board-room'+room+'-pause').dataset.paused==='true';
+    return {current:paused?'暫停叫號':number(get('board-room'+room+'-current').textContent.trim()),recall:!paused&&match?'過號回叫：'+number(match[1]):''};
   }
   function snapshot() {
     if(dialog.open)return;
@@ -5222,8 +5244,8 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
       }
     };
     const observer=new MutationObserver(update);
-    for(const room of ids)for(const id of ['board-room'+room+'-current','missed-board-'+room])
-      observer.observe(get(id),{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+    for(const room of ids)for(const id of ['board-room'+room+'-current','missed-board-'+room,'board-room'+room+'-pause'])
+      observer.observe(get(id),{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['hidden','data-paused']});
     projection={output,doc,rows,message,observer};update();
   }
   openerButton.addEventListener('click',()=>{
