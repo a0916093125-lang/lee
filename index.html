@@ -1587,6 +1587,12 @@
                 <h3 id="demo-counter-code-title">出示給櫃檯（示範）</h3>
                 <p id="demo-counter-code-value" class="num-mono" style="font-size:clamp(1.5rem,7vw,2.25rem);overflow-wrap:anywhere;"></p>
                 <p>畫面只顯示本次報到碼，不會送出或確認報到。</p>
+                <style>#demo-counter-qr-canvas[hidden],#demo-counter-qr-hint[hidden]{display:none!important}</style>
+                <button type="button" id="demo-counter-qr-button" class="btn-secondary" style="min-height:44px;margin:0 0 8px"
+                        aria-controls="demo-counter-qr-canvas demo-counter-qr-hint" aria-pressed="false">顯示示範 QR 碼</button>
+                <canvas id="demo-counter-qr-canvas" width="0" height="0" hidden role="img" aria-label="僅含上方虛構檢核碼的掃描圖"
+                        style="display:block;width:174px;max-width:100%;height:auto;margin:8px 0;background:white;image-rendering:pixelated"></canvas>
+                <p id="demo-counter-qr-hint" hidden>掃描內容只有上方虛構檢核碼。將讀碼結果輸入本分頁的院方工作區搜尋欄；本頁不開啟相機，也不代為報到。</p>
                 <form method="dialog"><button type="submit" class="btn-secondary" style="min-height:44px;" autofocus>回到預約憑證</button></form>
               </div>
             </dialog>
@@ -2335,6 +2341,55 @@
       const demoCounterDialog = document.getElementById('demo-counter-code-card');
       const demoCounterValue = document.getElementById('demo-counter-code-value');
       const demoCounterButton = document.getElementById('demo-show-counter-code');
+      const demoQrButton=document.getElementById('demo-counter-qr-button');
+      const demoQrCanvas=document.getElementById('demo-counter-qr-canvas');
+      const demoQrHint=document.getElementById('demo-counter-qr-hint');
+      let demoQrExpiry, demoQrGeneration=0, demoQrModule;
+      function clearDemoCounterQr(){
+        demoQrGeneration++;clearTimeout(demoQrExpiry);
+        demoQrCanvas.width=0;demoQrCanvas.height=0;demoQrCanvas.hidden=true;demoQrHint.hidden=true;
+        demoQrButton.textContent='顯示示範 QR 碼';
+        demoQrButton.setAttribute('aria-pressed','false');
+      }
+      function getDisplayedDemoQrCode(){
+        const t=state.lastTicket;
+        if(!demoCounterDialog.open||!t||demoPatientCodeMasked)return '';
+        const rec=canNavigateDemoTicket(t,state.records,state.cancelledNumbers);
+        const gate=clinicDeskArrivalGate(rec,Date.now());
+        const code=(gate==='allow'||gate==='future')?demoCounterPresentation(t,state.records,state.cancelledNumbers):'';
+        return code===demoCounterValue.textContent&&/^LJ-ENT-[0-9A-F]{6}$/.test(code)?code:'';
+      }
+      function refreshDisplayedDemoQr(){
+        if(!demoQrCanvas.hidden&&!getDisplayedDemoQrCode())clearDemoCounterQr();
+      }
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshDisplayedDemoQr();});
+      demoQrButton.addEventListener('click',async()=>{
+        if(!demoQrCanvas.hidden){clearDemoCounterQr();return;}
+        const code=getDisplayedDemoQrCode();
+        if(!code){showToast('這張示範票不能出示掃描碼。');return;}
+        const generation=++demoQrGeneration;
+        let rows;
+        try {
+          demoQrModule ||= import('./demo-counter-qr.js');
+          rows=(await demoQrModule).makeClinicDemoQrMatrix(code);
+        } catch {
+          demoQrModule=null;
+          if(generation===demoQrGeneration&&getDisplayedDemoQrCode()===code)showToast('無法載入示範 QR 碼，仍可使用上方文字。');
+          return;
+        }
+        if(generation!==demoQrGeneration||getDisplayedDemoQrCode()!==code)return;
+        const ctx=demoQrCanvas.getContext('2d');
+        if(rows.length!==21||!ctx){showToast('無法顯示掃描碼，請使用上方文字。');return;}
+        const pixels=6, padding=4, size=(rows.length+padding*2)*pixels;
+        demoQrCanvas.width=size;demoQrCanvas.height=size;
+        ctx.fillStyle='#fff';ctx.fillRect(0,0,size,size);ctx.fillStyle='#000';
+        rows.forEach((r,y)=>r.forEach((b,x)=>{if(b)ctx.fillRect((x+padding)*pixels,(y+padding)*pixels,pixels,pixels);}));
+        demoQrCanvas.hidden=false;demoQrHint.hidden=false;
+        demoQrButton.textContent='收起示範掃描碼';demoQrButton.setAttribute('aria-pressed','true');
+        const t=state.lastTicket;const end=clinicSessionEndMs(t.date,t.session,t.room);
+        if(Number.isFinite(end))demoQrExpiry=setTimeout(refreshDisplayedDemoQr,Math.max(1,end-Date.now()));
+      });
+
       let demoCounterExpiryTimer;
       function keepDemoCounterCurrent() {
         clearTimeout(demoCounterExpiryTimer);
@@ -2359,11 +2414,13 @@
           focusJourneyTarget(document.getElementById('demo-ticket-export-note'));
           return;
         }
+        clearDemoCounterQr();
         demoCounterValue.textContent = code;
         openModalSafe(demoCounterDialog);
         keepDemoCounterCurrent();
       });
       demoCounterDialog.addEventListener('close',function () {
+        clearDemoCounterQr();
         clearTimeout(demoCounterExpiryTimer);
         demoCounterValue.textContent = '';
         if (!demoCounterButton.disabled && demoCounterButton.offsetParent) demoCounterButton.focus();
@@ -2372,9 +2429,11 @@
         var access = demoTicketExport(t,state.records,state.cancelledNumbers);
         demoCounterButton.disabled = demoPatientCodeMasked || !demoCounterPresentation(t,state.records,state.cancelledNumbers);
         if (demoCounterDialog.open && (demoCounterButton.disabled || demoCounterValue.textContent !== t.verifyHash)) {
+          clearDemoCounterQr();
           demoCounterValue.textContent = '';
           closeModalSafe(demoCounterDialog);
         }
+        refreshDisplayedDemoQr();
         document.getElementById('btn-print-ticket').disabled = demoPatientCodeMasked || access?.checkinCard !== true;
         document.getElementById('btn-copy-ticket').disabled = demoPatientCodeMasked || !access;
         document.getElementById('btn-copy-lookup-code').disabled = demoPatientCodeMasked || !access;
