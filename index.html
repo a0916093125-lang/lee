@@ -1472,6 +1472,12 @@
               週日不開放這項示範掛號。請自行選擇其他日期；沒有變更日期或建立掛號。
             </div>
 
+            <section id="demo-duplicate-review" hidden aria-label="同日原掛號">
+              <style>#demo-duplicate-review[hidden]{display:none!important}#demo-duplicate-review button{min-height:44px;white-space:normal;max-width:100%;text-align:start}</style>
+              <p id="demo-duplicate-status" role="status" tabindex="-1"></p>
+              <ul id="demo-duplicate-existing"></ul>
+              <button id="demo-duplicate-continue" class="btn-secondary" type="button">保留原掛號，另外新增</button>
+            </section>
             <h3 style="margin:0 0 14px; font-size:18px;">2. 確認示範掛號</h3>
             <p style="margin:0 0 12px;">使用固定虛構個案，不用填姓名、電話、證件或病史。掛號後只在本分頁顯示示範憑證，不會發送到號通知。</p>
             <div class="field-group" style="margin-bottom:12px;">
@@ -3722,6 +3728,91 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         return saved && records.some(function (rec) { return rec.id === saved.id; }) ? saved : null;
       }
 
+      function duplicateBookingDecision(selection, rows, decision=null) {
+  if (!selection || !['online-ent','waitlist-claim','linked-return'].includes(selection.flow)) return {mode:'invalid'};
+  if (selection.flow!=='online-ent') return {mode:'existing-special-flow'};
+  const {profile,day,slot}=selection;
+  if (!['original','alternate'].includes(profile) || typeof day!=='string'||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(day) ||
+      !Number.isFinite(Date.parse(day+'T00:00:00Z')) || new Date(day+'T00:00:00Z').toISOString().slice(0,10)!==day ||
+      typeof slot!=='string'||!slot || !Array.isArray(rows)) return {mode:'invalid'};
+  const active=rows.filter(r=>r && r.flow==='online-ent' && r.profile===profile && r.day===day &&
+    r.state==='reserved' && !r.cancelled && typeof r.id==='string' && r.id &&
+    typeof r.slot==='string' && r.slot);
+  const seen=new Set();
+  for(const r of active) {
+    if(seen.has(r.id))return {mode:'invalid'};
+    seen.add(r.id);
+  }
+  const exact=active.filter(r=>r.slot===slot);
+  if(exact.length>1)return {mode:'invalid'};
+  if(exact.length===1)return {mode:'reuse-exact',id:exact[0].id};
+  const matches=active.map(r=>({id:r.id,slot:r.slot})).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+  if(!matches.length) return {mode:decision?'stale':'continue-normal'};
+  const key=JSON.stringify([profile,day,slot,matches]);
+  if(!decision)return {mode:'review',key,matches};
+  if(decision.key!==key)return {mode:'stale'};
+  if(decision.action==='add-another')return {mode:'continue-normal'};
+  if(decision.action==='open-existing'&&matches.some(r=>r.id===decision.id))return {mode:'open-existing',id:decision.id};
+  return {mode:'invalid'};
+}
+      const demoDuplicateBox=document.getElementById('demo-duplicate-review');
+      const demoDuplicateList=document.getElementById('demo-duplicate-existing');
+      const demoDuplicateStatus=document.getElementById('demo-duplicate-status');
+      const demoDuplicateContinue=document.getElementById('demo-duplicate-continue');
+      let demoDuplicateReview=null,demoDuplicateApproval=null;
+      const demoDuplicateForm=document.getElementById('smart-booking-form');
+      function clearDemoDuplicateReview() {
+        demoDuplicateReview=null;demoDuplicateBox.hidden=true;demoDuplicateList.replaceChildren();
+      }
+      for(const id of ['book-date','book-session','book-demo-guest','demo-book-dept']) {
+        const field=document.getElementById(id);
+        field.addEventListener('input',clearDemoDuplicateReview);
+        field.addEventListener('change',clearDemoDuplicateReview);
+      }
+      function demoDuplicateRead() {
+        const rows=[],tickets=new Map();
+        for(const {id,ticket} of activeFormBookings.values()){
+          const rec=canNavigateDemoTicket(ticket,state.records,state.cancelledNumbers);
+          if(!rec||rec.id!==id||rec.adminWalkin||rec.demoReturnFrom||rec.webArrival!=='reserved'||
+              rec.demoVisit||rec.demoRx||rec.nurseReady||rec.slotLabel!==ticket.date+' '+ticket.session||
+              ticket.phone!=='0000-000-000')continue;
+          const profile=ticket.patientName==='展示個案'&&ticket.idLast4==='2026'?'original':
+            ticket.patientName==='另一位展示個案'&&ticket.idLast4==='2046'?'alternate':null;
+          if(!profile)continue;
+          rows.push({id,profile,day:ticket.date,slot:ticket.session,flow:'online-ent',state:'reserved'});
+          tickets.set(id,ticket);
+        }
+        return {rows,tickets};
+      }
+      function showDemoDuplicateReview(selection,check) {
+        clearDemoDuplicateReview();demoDuplicateBox.hidden=false;
+        demoDuplicateStatus.textContent='當天已有耳鼻喉科示範掛號。若繼續，會新增一張，不會更改原掛號。';
+        demoDuplicateReview={selection,key:check.key};
+        for(const item of check.matches) {
+          const li=document.createElement('li'),btn=document.createElement('button');
+          btn.type='button';btn.className='btn-secondary';btn.textContent='查看原憑證：'+item.slot;
+          btn.addEventListener('click',()=>{
+            if(!btn.isConnected||demoDuplicateBox.hidden||demoDuplicateReview?.key!==check.key)return;
+            const current=demoDuplicateRead();
+            const result=duplicateBookingDecision(selection,current.rows,{key:check.key,action:'open-existing',id:item.id});
+            const ticket=result.mode==='open-existing'&&current.tickets.get(result.id);
+            clearDemoDuplicateReview();
+            if(!ticket){showToast('原掛號已變更，沒有新增或修改。請重新核對。');return;}
+            state.lastTicket=Object.assign({},ticket);
+            renderBookingReceipt(state.lastTicket);
+            refreshLookupAfterBooking(ticket.idLast4);
+            focusJourneyTarget(document.getElementById('ticket-title-heading'));
+          });
+          li.append(btn);demoDuplicateList.append(li);
+        }
+        focusJourneyTarget(demoDuplicateStatus);
+      }
+      demoDuplicateContinue.addEventListener('click',()=>{
+        if(demoDuplicateBox.hidden||!demoDuplicateReview)return;
+        demoDuplicateApproval={key:demoDuplicateReview.key,action:'add-another'};
+        try{demoDuplicateForm.requestSubmit();}finally{demoDuplicateApproval=null;}
+      });
+
       document.getElementById('smart-booking-form').addEventListener('submit', function (e) {
         e.preventDefault();
         const alternateGuest = demoReturnIntent ? demoReturnIntent.ticket.idLast4==='2046' : document.getElementById('book-demo-guest').value==='alternate';
@@ -3779,6 +3870,17 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           focusJourneyTarget(document.getElementById('book-session'));
           return;
         }
+        if(!returnOrigin&&!claimIntent){
+          const selection={flow:'online-ent',profile:alternateGuest?'alternate':'original',day:dateVal,slot:sessionVal};
+          const check=duplicateBookingDecision(selection,demoDuplicateRead().rows,demoDuplicateApproval);
+          if(check.mode==='review'){showDemoDuplicateReview(selection,check);return;}
+          if(check.mode!=='continue-normal'){
+            clearDemoDuplicateReview();
+            showToast('目前無法確認原掛號，這次沒有新增或修改。請重新核對。');
+            return;
+          }
+        }
+        clearDemoDuplicateReview();
         var res = createClinicAppointment({
           patientName: nameVal,
           phone: phoneVal,
