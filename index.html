@@ -2609,7 +2609,7 @@
       function queueCanCall(room, no) {
         if (state.cancelledNumbers[room].has(no)) return false;
         var visit = state.records.find(function (rec) { return rec.room === room && rec.seqNo === no && rec.webArrival; });
-        return !visit || (visit.webArrival === 'arrived' && visit.demoVisit !== 'finished' && clinicArrivalDateGate(visit,Date.now())==='allow');
+        return !visit || (visit.webArrival === 'arrived' && visit.demoVisit !== 'finished' && !isDemoSameVisitReturn(visit) && clinicArrivalDateGate(visit,Date.now())==='allow');
       }
 const noShowSessions = [["早診 (08:30-12:00)｜一診 李承翰院長","12:00",1],["午診 (14:30-17:30)｜二診 李宥蓁主任","17:30",2],["晚診 (18:00-21:30)｜一診 李承翰院長","21:30",1],["晚診 (18:00-21:30)｜二診 李宥蓁主任","21:30",2]];
 function clinicSessionEndMs(day, slot, room) {
@@ -2757,6 +2757,54 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         var current = rec.room === 1 ? state.room1Current : state.room2Current;
         var recalled = queueRecalledNow[rec.room] ? queueRecalledNow[rec.room]() : null;
         return rec.seqNo === (recalled === null ? current : recalled);
+      }
+      function isDemoSameVisitReturn(rec) {
+        return ['same-visit-away','same-visit-returned'].includes(rec?.demoVisit);
+      }
+      function demoSameVisitText(rec, nowMs) {
+        if (!isDemoSameVisitReturn(rec)) return '';
+        if (clinicArrivalDateGate(rec,nowMs)!=='allow') return '這次示範就診尚未完成，已不在當日續診範圍。';
+        return rec.demoVisit==='same-visit-away' ?
+          '原號保留：回到原診間後，請由護理人員確認。看診尚未結束。' :
+          '護理已確認返回，原號保留，等候醫師續接。';
+      }
+      function demoSameVisitAction(rec, role, nowMs) {
+        if (!rec || !state.records.includes(rec) || ![1,2].includes(rec.room) ||
+            state.cancelledNumbers[rec.room].has(rec.seqNo) || rec.webArrival!=='arrived' ||
+            !rec.nurseReady || rec.demoRx || rec.closedWithoutDemoRx || clinicArrivalDateGate(rec,nowMs)!=='allow') return '';
+        const room=rec.room;
+        const active=state.records.filter(other=>other.room===room && other.demoVisit==='in-room');
+        if (role==='nurse' && rec.demoVisit==='same-visit-away') return 'return';
+        if (role!=='doctor'||state.pausedRoom[room]) return '';
+        if (rec.demoVisit==='in-room' && active.length===1 && active[0]===rec &&
+            clinicRescheduleWindow(rec.slotLabel.slice(0,10),rec.slotLabel.slice(11),room,nowMs)==='open') return 'leave';
+        if (rec.demoVisit!=='same-visit-returned'||active.length) return '';
+        const recalled=queueRecalledNow[room]?.() ?? null;
+        const current=room===1?state.room1Current:state.room2Current;
+        const next=state.records.find(other=>other.room===room&&other.seqNo===current&&other!==rec&&other.webArrival);
+        return recalled===null && !(next&&doctorCanStartAppointment(next)) ? 'resume' : '';
+      }
+      function addDemoSameVisitAction(rec, role, actions, filter) {
+        if (!['nurse','doctor'].includes(role)) return;
+        const step=demoSameVisitAction(rec,role,Date.now());
+        if (!step) return;
+        const b=document.createElement('button');
+        b.type='button'; b.className='btn-secondary'; b.style.cssText='min-height:44px;margin-top:6px;display:block;';
+        b.id='demo-same-visit-'+step+'-'+rec.id;
+        b.textContent=({leave:'暫離診間，保留原號',return:'護理確認已返回原診間',resume:'醫師以原號續接示範看診'})[step];
+        b.setAttribute('aria-label',b.textContent+'：'+(rec.room===1?'一診':'二診')+' '+rec.seqNo+' 號');
+        b.addEventListener('click',()=>{
+          if(!b.isConnected || filter.value!=='task:'+role || demoSameVisitAction(rec,role,Date.now())!==step)return;
+          rec.demoVisit=({leave:'same-visit-away',return:'same-visit-returned',resume:'in-room'})[step];
+          rec.status=step==='resume'?'看診中':step==='leave'?'示範看診暫離':'已返回，待原號續接';
+          if(step==='leave')queueFinishRecall[rec.room]?.(rec.seqNo);
+          else queueRefreshRecall[rec.room]?.();
+          if (state.lastTicket?.room===rec.room && state.lastTicket.ticketNo===rec.seqNo)renderBookingReceipt(state.lastTicket);
+          renderLookupResults(document.getElementById('lookup-query-input').value);
+          renderHisTable();filter.focus();
+          showToast(step==='resume'?'已續接同一張示範票。':demoSameVisitText(rec,Date.now()));
+        });
+        actions.appendChild(b);
       }
       function doctorStepAppointment(rec, step) {
         if (step === 'start' && doctorCanStartAppointment(rec)) {
@@ -3142,6 +3190,8 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
           text = '這張示範預約已取消，不會再叫號。';
         } else if (visit && visit.webArrival === 'reserved') {
           text = demoReservedReceiptGuidance(visit,Date.now());
+        } else if (isDemoSameVisitReturn(visit)) {
+          text=demoSameVisitText(visit,Date.now());
         } else if (visit && visit.webArrival === 'arrived' && !visit.demoVisit && !visit.demoRx && !visit.closedWithoutDemoRx) {
           const dayStatus = clinicArrivalDateGate(visit,Date.now());
           if (dayStatus !== 'allow') {
@@ -3278,6 +3328,7 @@ function clinicAdminGuidanceTask(visit, entry, surface, {currentRecord=false,can
         document.getElementById('ticket-eta-summary').textContent =
           visit && visit.webArrival ? (visit.webArrival === 'left-before-visit' ? '櫃檯已記錄看診前離開；不再列入候診，原示範憑證仍可核對。' : visit.webArrival === 'no-show' ? '櫃檯已將這張示範預約登記為未到診，不再叫號。' : visit.webArrival === 'reserved'
             ? demoReservedReceiptGuidance(visit,Date.now())
+            : isDemoSameVisitReturn(visit) ? demoSameVisitText(visit,Date.now())
             : visit.demoVisit === 'in-room' ? '醫師已接手這張示範票。'
             : visit.demoRx ? demoPharmacyStatus(visit) + '。'
             : visit.closedWithoutDemoRx ? '示範已結案，沒有處方，不需到藥房。'
@@ -4704,6 +4755,8 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
  if(rec.webArrival==="reserved")return clinicArrivalDateGate(rec,Date.now())==="allow"?"desk":null;
  if(rec.webArrival!=="arrived")return null;
  if(!rec.nurseReady)return clinicArrivalDateGate(rec,Date.now())==="allow"?"nurse":null;
+ if(rec.demoVisit==="same-visit-away")return clinicArrivalDateGate(rec,Date.now())==="allow"?"nurse":null;
+ if(rec.demoVisit==="same-visit-returned")return clinicArrivalDateGate(rec,Date.now())==="allow"?"doctor":null;
  if(rec.demoVisit==="in-room"||(!rec.demoVisit&&canStart===true))return "doctor";
  if(rec.demoVisit!=="finished")return null;
  if(!rec.demoRx&&!rec.closedWithoutDemoRx)return "doctor";
@@ -4754,6 +4807,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           if (rec.demoFollowup.status === 'new') return '待查看示範回報';
         }
         if (rec.closedWithoutDemoRx) return '';
+        if (isDemoSameVisitReturn(rec)) return rec.demoVisit==='same-visit-away'?'同次示範看診暫離，尚未完成':'已返回，待原號續接';
         if (!rec.demoVisit || rec.demoVisit==='in-room') return '就診流程未完成';
         if (rec.demoVisit!=='finished') return '';
         if (!rec.demoRx) return '待醫師結案';
@@ -5043,8 +5097,9 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               done.id = 'demo-nurse-ready-' + rec.id;
               done.tabIndex = -1;
               done.textContent = rec.demoRx ? demoPharmacyStatus(rec) + '｜' + rec.demoRx.id : rec.closedWithoutDemoRx ? '無處方結案，不進藥房流程' : rec.demoVisit === 'finished' ? '已結束看診，待醫師確認有無示範處方' :
-                rec.demoVisit === 'in-room' ? '醫師已接手' : '已交接給醫師，尚未看診';
+                isDemoSameVisitReturn(rec) ? demoSameVisitText(rec,nowMs) : rec.demoVisit === 'in-room' ? '醫師已接手' : '已交接給醫師，尚未看診';
               actions.appendChild(done);
+              addDemoSameVisitAction(rec,role,actions,filter);
               const earlier = demoPriorRoomBlock(rec,nowMs);
               if (earlier) {
                 const note = document.createElement('p');
