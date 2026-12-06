@@ -1847,6 +1847,7 @@
           </div>
         </div>
 
+        <p id="demo-desk-suffix-note" role="status" style="margin:0 0 12px;" hidden></p>
         <div id="demo-closeout-scope" hidden style="margin-bottom:12px;">
           <label style="display:block;">示範診次日期 <input type="date" id="demo-closeout-date" class="field-input" style="max-width:100%;min-height:44px;"></label>
           <label style="display:block;">示範診別與時段 <select id="demo-closeout-slot" class="field-input" style="max-width:100%;min-height:44px;"><option value="">請選診次</option></select></label>
@@ -4815,11 +4816,25 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if (['physician-confirmed','pharmacist-verified'].includes(rec.demoRx.stage)) return '待藥房核對或領取';
         return '';
       }
+      function demoDeskSuffix(raw) {
+        const value=String(raw||'').trim().normalize('NFKC');
+        return /^[0-9]{4}$/.test(value) ? value : '';
+      }
+      function demoAmbiguousDeskSuffix(raw, records, cancelled, nowMs) {
+        const suffix=demoDeskSuffix(raw);
+        if (!suffix) return new Set();
+        const matches=new Set(records.filter(rec=>rec?.id && rec.idLast4===suffix &&
+          rec.webArrival==='reserved' && [1,2].includes(rec.room) &&
+          cancelled[rec.room] instanceof Set && !cancelled[rec.room].has(rec.seqNo) &&
+          clinicDeskArrivalGate(rec,nowMs)==='allow').map(rec=>rec.id));
+        return matches.size>1?matches:new Set();
+      }
       function renderHisTable() {
         var tbody = document.getElementById('his-records-tbody');
         if (!tbody) return;
         syncDemoHoldImpact();
-        var q = (document.getElementById('his-search-input').value || '').trim().toLowerCase();
+        const rawSearch=document.getElementById('his-search-input').value;
+        var q = demoDeskSuffix(rawSearch) || (rawSearch || '').trim().toLowerCase();
         var receiptSearch = clinicReceiptQuery(q,state.records,state.cancelledNumbers);
         var filter = document.getElementById('his-status-filter'), st = filter.value;
         var role = st.startsWith('task:') ? st.slice(5) : null;
@@ -4833,6 +4848,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         const nowMs = Date.now(), reviewDef = noShowSessions.find(def=>reviewSlot===def[0]);
         const reviewWindow = reviewDef && clinicRescheduleWindow(reviewDay,reviewSlot,reviewDef[2],nowMs);
         const closeoutStatus = document.getElementById('demo-closeout-status');
+        const shortCodeCollision=demoAmbiguousDeskSuffix(rawSearch,state.records,state.cancelledNumbers,nowMs);
         var restoreId = role && tbody.contains(document.activeElement)
           ? document.activeElement.closest('tr')?.id : '';
 
@@ -4848,6 +4864,11 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           return matchSt && matchQ;
         });
 
+        const suffixNote=document.getElementById('demo-desk-suffix-note');
+        const showSuffixNote=!closeout && filtered.some(r=>shortCodeCollision.has(r.id));
+        const suffixMessage=showSuffixNote?'末四碼對到多張待報到的示範票。請貼完整檢核碼，再核對報到。':'';
+        suffixNote.hidden=!showSuffixNote;
+        if(suffixNote.textContent!==suffixMessage)suffixNote.textContent=suffixMessage;
         closeoutStatus.textContent = !closeout ? '' :
           !reviewDay || !reviewDef || reviewWindow==='unverified' ? '先選日期與診次。只核對當堂虛構工作，不會變更掛號或替任何人結案。' :
           reviewWindow!=='ended' ? '此示範診次尚未結束；到時段結束後再核對。' :
@@ -4977,6 +4998,12 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               desk.textContent = '確認已到診';
               desk.setAttribute('aria-label', '確認已到診：' + (rec.room === 1 ? '一診' : '二診') + ' ' + rec.seqNo + ' 號');
               desk.addEventListener('click', function () {
+                const input=document.getElementById('his-search-input');
+                if(demoAmbiguousDeskSuffix(input.value,state.records,state.cancelledNumbers,Date.now()).has(rec.id)){
+                  renderHisTable();
+                  input.focus();
+                  return;
+                }
                 if (!deskCheckIn(rec)) {
                   const gate = clinicDeskArrivalGate(rec,Date.now());
                   if (gate === 'past' || gate === 'ended') {
@@ -4998,7 +5025,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                 }
                 showToast('櫃檯已核對 #' + rec.seqNo + ' 號示範憑證。' + (rec.status === '已報到・過號' ? '請使用過號回叫。' : '已列入候診。'));
               });
-              desk.disabled = rec.demoDeskReviewPending===true;
+              desk.disabled = rec.demoDeskReviewPending===true || shortCodeCollision.has(rec.id);
               actions.appendChild(desk);
               const pending = rec.demoDeskReviewPending===true;
               const review = document.createElement('details'), label = document.createElement('summary');
