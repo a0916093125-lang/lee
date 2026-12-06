@@ -3195,9 +3195,17 @@ function setDemoDentalChairAvailability(chairs, selected, action) {
   if (!Array.isArray(chairs) || !chairs.includes(selected) || selected.team !== 'dental-demo' ||
       selected.assignedCode || new Set(chairs.map(chair => chair.id)).size !== chairs.length) return null;
   const nextStatus = action === 'block' && selected.status === 'ready' ? 'equipment-hold' :
-    action === 'restore' && selected.status === 'equipment-hold' ? 'ready' : null;
+    action === 'restore' && selected.status === 'equipment-hold' ? (selected.restoreNeedsCheck ? 'reset-pending' : 'ready') : null;
   if (!nextStatus) return null;
-  return chairs.map(chair => chair === selected ? Object.freeze({...chair, status: nextStatus}) : chair);
+  return chairs.map(chair => chair === selected ? Object.freeze({...chair, status: nextStatus, restoreNeedsCheck:false}) : chair);
+}
+function suspendReservedDemoDentalChair(record, chairs, selected) {
+  if (!record || record.team!=='dental-demo' || record.status!=='arrived' ||
+      !/^DEMO-DENTAL-\d{3}$/.test(record.code) || !Array.isArray(chairs) || !chairs.includes(selected) ||
+      selected.team!=='dental-demo' || selected.status!=='allocated' || selected.assignedCode!==record.code ||
+      chairs.filter(c=>c.assignedCode===record.code).length!==1 ||
+      new Set(chairs.map(c=>c.id)).size!==chairs.length) return null;
+  return chairs.map(c=>c===selected?Object.freeze({...c,status:'equipment-hold',assignedCode:null,lastCode:record.code,restoreNeedsCheck:true}):c);
 }
 
 function createDentalIntakeDemo(slotList=demoSlots) {
@@ -3349,6 +3357,18 @@ function createDentalIntakeDemo(slotList=demoSlots) {
                     backToWaiting.add(rec.code);
                     publishChairState(rec.code+' 已回到候診（報到保留），診椅 '+assigned.id+' 待工作人員確認。',rec.code);
                   }));
+                  const outage=document.createElement('details'), outageLabel=document.createElement('summary');
+                  outageLabel.textContent='設備故障，退回候診：'+rec.code;
+                  outage.append(outageLabel,chairBtn('確認暫停診椅 '+assigned.id+'：'+rec.code,()=>{
+                    const active=intake.getVisible(team).find(current=>current.code===rec.code);
+                    if(released.has(rec.code)||chairOf(rec.code)!==assigned)return;
+                    const next=suspendReservedDemoDentalChair(active,chairs,assigned);
+                    if(!next)return;
+                    chairs=next;
+                    backToWaiting.add(rec.code);
+                    publishChairState('診椅 '+assigned.id+' 已暫停。'+rec.code+' 保留原報到並回到候診，未安排其他診椅。',rec.code);
+                  }));
+                  row.append(outage);
                 }
                 row.append(chairBtn('結束診椅 '+assigned.id+' 安排：'+rec.code,()=>{
                   if(released.has(rec.code))return;
@@ -3388,7 +3408,9 @@ function createDentalIntakeDemo(slotList=demoSlots) {
               const updated = setDemoDentalChairAvailability(chairs,chair,block?'block':'restore');
               if (!updated) return;
               chairs = updated;
-              publishChairState(block ? '診椅 '+chair.id+' 設備暫停安排；原預約與報到不變。' : '診椅 '+chair.id+' 已恢復可安排，尚未保留給任何人。');
+              publishChairState(block ? '診椅 '+chair.id+' 設備暫停安排；原預約與報到不變。' :
+                chair.restoreNeedsCheck ? '診椅 '+chair.id+' 的設備暫停已解除；仍須由工作人員確認可用。' :
+                '診椅 '+chair.id+' 已恢復可安排，尚未保留給任何人。');
             }));
           }
           if (availability.childElementCount) rows.append(availability);
