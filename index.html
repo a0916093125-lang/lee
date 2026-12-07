@@ -2658,8 +2658,15 @@ function missedAppointmentEligibility(rec, nowMs, cancelled) {
   const window = clinicRescheduleWindow(match[1],match[2],rec.room,nowMs);
   return window === 'unverified' ? 'unknown-slot' : window === 'open' ? 'not-ended' : 'ask-desk-confirm';
 }
-function recordDeskNoShow(rec, nowMs, records, cancelled) {
+function recordDeskNoShow(rec, nowMs, records, cancelled, disposition='no-show') {
   if (!records.includes(rec) || missedAppointmentEligibility(rec,nowMs,cancelled)!=='ask-desk-confirm') return false;
+  if (disposition==='unresolved' && rec.demoDeskReviewPending===true) {
+    rec.webArrival='checkin-unresolved';
+    rec.status='報到未完成・示範已結案';
+    rec.examSummary='報到核對尚未完成；沒有判定是否到場。';
+    return true;
+  }
+  if (rec.demoDeskReviewPending===true ? disposition!=='confirmed-no-show' : disposition!=='no-show') return false;
   rec.webArrival='no-show';
   rec.status='未到診・示範已結案';
   rec.examSummary='櫃檯已登記本張示範憑證未到診，沒有報到或看診。';
@@ -3428,7 +3435,7 @@ function clinicAdminGuidanceTask(visit, entry, surface, {currentRecord=false,can
         }
         document.getElementById('ticket-assigned-no').textContent = '#' + ticket.ticketNo + ' 號';
         document.getElementById('ticket-eta-summary').textContent =
-          visit && visit.webArrival ? (visit.webArrival === 'left-before-visit' ? '櫃檯已記錄看診前離開；不再列入候診，原示範憑證仍可核對。' : visit.webArrival === 'no-show' ? '櫃檯已將這張示範預約登記為未到診，不再叫號。' : visit.webArrival === 'reserved'
+          visit && visit.webArrival ? (visit.webArrival === 'checkin-unresolved' ? '櫃檯已記錄報到未完成，未判定是否到場。示範憑證仍可查閱。' : visit.webArrival === 'left-before-visit' ? '櫃檯已記錄看診前離開；不再列入候診，原示範憑證仍可核對。' : visit.webArrival === 'no-show' ? '櫃檯已將這張示範預約登記為未到診，不再叫號。' : visit.webArrival === 'reserved'
             ? demoReservedReceiptGuidance(visit,Date.now())
             : isDemoSameVisitReturn(visit) ? demoSameVisitText(visit,Date.now())
             : visit.demoVisit === 'in-room' ? '醫師已接手這張示範票。'
@@ -3909,7 +3916,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
 }
       function activeDemoReturnFor(rec, nowMs = Date.now()) {
         return state.records.find(function (r) {
-          return r.demoReturnFrom === rec.id && r.webArrival !== 'no-show' && r.webArrival !== 'left-before-visit' &&
+          return r.demoReturnFrom === rec.id && r.webArrival !== 'no-show' && r.webArrival !== 'checkin-unresolved' && r.webArrival !== 'left-before-visit' &&
             !(r.webArrival === 'reserved' && clinicArrivalDateGate(r, nowMs) === 'past') && !state.cancelledNumbers[r.room].has(r.seqNo);
         }) || null;
       }
@@ -4409,6 +4416,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if (exact?.state === 'match') {
           if (exact.record.webArrival === 'left-before-visit') return {rows:[exact.record],canCancel:false,message:'這張示範憑證已記錄看診前離開，原資料僅供查閱。'};
           if (exact.record.webArrival === 'no-show') return {rows:[exact.record],canCancel:false,message:'這張示範憑證已登記未到診，可查看原憑證。'};
+          if (exact.record.webArrival === 'checkin-unresolved') return {rows:[exact.record],canCancel:false,message:'這張示範憑證的報到未完成，未判定是否到場，可查閱原憑證。'};
           var reserved = exact.record.webArrival === 'reserved';
           if (reserved && clinicArrivalDateGate(exact.record,Date.now()) === 'past') {
             return {rows:[exact.record],canCancel:false,message:'示範預約日期已過。仍可查看原憑證，不能線上取消。'};
@@ -4903,7 +4911,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if (!rec?.webArrival || rec.slotLabel !== day+' '+slot || !Number.isInteger(rec.seqNo) || rec.seqNo<1 ||
           !(cancelled?.[rec.room] instanceof Set) || cancelled[rec.room].has(rec.seqNo) ||
           clinicRescheduleWindow(day,slot,rec.room,nowMs)!=='ended') return '';
-        if (rec.webArrival==='reserved') return '待核對未到診';
+        if (rec.webArrival==='reserved') return rec.demoDeskReviewPending===true?'報到核對尚未完成，未判定是否到場':'待核對未到診';
         if (rec.webArrival!=='arrived') return '';
         if (eligibleDemoFollowup(rec) && rec.demoFollowup?.visitId === rec.id) {
           if (canCloseDemoContact(rec)) return rec.demoFollowup.nextShift === true ? '交班待接回聯繫需求' : '聯繫需求已受理，待本班處理';
@@ -5133,6 +5141,10 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               var leftNotice = document.createElement('span');
               leftNotice.textContent='已報到後離開，原示範憑證僅供查閱。';
               actions.appendChild(leftNotice);
+            } else if (rec.webArrival === 'checkin-unresolved') {
+              const unresolved = document.createElement('span');
+              unresolved.textContent='報到核對未完成，未判定到場情形；原票僅供查閱。';
+              actions.appendChild(unresolved);
             } else if (rec.webArrival === 'no-show') {
               var closedNotice = document.createElement('span');
               closedNotice.textContent = '未到診紀錄保留，僅供查閱。';
@@ -5206,19 +5218,34 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
               }
               if (missedAppointmentEligibility(rec,Date.now(),state.cancelledNumbers)==='ask-desk-confirm') {
                 const group=document.createElement('details'), label=document.createElement('summary'), explanation=document.createElement('p'), confirm=document.createElement('button');
-                label.textContent='櫃檯：登記未到診';
+                const awaitingReview=rec.demoDeskReviewPending===true;
+                label.textContent=awaitingReview?'櫃檯：結束未完成的報到核對':'櫃檯：登記未到診';
                 label.style.minHeight='44px';
-                explanation.textContent=rec.slotLabel+'｜#'+rec.seqNo+'。確認本人未報到時才登記；原示範憑證保留。';
+                explanation.textContent=rec.slotLabel+'｜#'+rec.seqNo+(awaitingReview?'。只記錄報到未完成，不判定是否到場。':'。確認本人未報到時才登記；原示範憑證保留。');
                 confirm.type='button';confirm.className='btn-secondary';confirm.style.minHeight='44px';
-                confirm.textContent='確認本張示範票未到診';
+                confirm.textContent=awaitingReview?'確認本張示範票報到未完成':'確認本張示範票未到診';
                 confirm.addEventListener('click',function(){
-                  if(!group.open || !recordDeskNoShow(rec,Date.now(),state.records,state.cancelledNumbers)) return;
+                  if(!confirm.isConnected || !group.open || !recordDeskNoShow(rec,Date.now(),state.records,state.cancelledNumbers,awaitingReview?'unresolved':'no-show')) return;
                   if(state.lastTicket?.verifyHash===rec.eRxHash) renderBookingReceipt(state.lastTicket);
                   syncQueueReadouts();renderLookupResults(document.getElementById('lookup-query-input').value);renderHisTable();
                   focusJourneyTarget(document.getElementById('demo-staff-ticket-'+rec.id)?.firstElementChild || document.getElementById('his-status-filter'));
-                  showToast('已保留 #'+rec.seqNo+' 號未到診紀錄，不會再叫號。');
+                  showToast('已保留 #' + rec.seqNo + (awaitingReview?' 號報到未完成紀錄，未判定到場。':' 號未到診紀錄，不會再叫號。'));
                 });
-                group.append(label,explanation,confirm);actions.appendChild(group);
+                group.append(label,explanation,confirm);
+                if(awaitingReview) {
+                  const assessed=document.createElement('button');
+                  assessed.type='button';assessed.className='btn-secondary';assessed.style.minHeight='44px';
+                  assessed.textContent='已另外確認確實未到診';
+                  assessed.addEventListener('click',function(){
+                    if(!assessed.isConnected || !group.open || !recordDeskNoShow(rec,Date.now(),state.records,state.cancelledNumbers,'confirmed-no-show')) return;
+                    if(state.lastTicket?.verifyHash===rec.eRxHash)renderBookingReceipt(state.lastTicket);
+                    syncQueueReadouts();renderLookupResults(document.getElementById('lookup-query-input').value);renderHisTable();
+                    focusJourneyTarget(document.getElementById('demo-staff-ticket-'+rec.id)?.firstElementChild || document.getElementById('his-status-filter'));
+                    showToast('已記錄獨立確認未到診，不會再叫號。');
+                  });
+                  group.appendChild(assessed);
+                }
+                actions.appendChild(group);
               }
             } else if (!rec.nurseReady && clinicArrivalDateGate(rec,Date.now()) !== 'allow') {
               const historical = document.createElement('p');
@@ -5673,6 +5700,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if (mode === 'new') return {action:'allow-new'};
         if (mode !== 'existing' || !rawCode) return {action:'blocked'};
         const found = clinicReceiptQuery(rawCode,records,cancelled);
+        if(found?.state==='match' && found.record.webArrival==='checkin-unresolved')return {action:'blocked',reason:'checkin-unresolved'};
         if(found?.state==='match' && found.record.webArrival==='no-show')return {action:'blocked',reason:'no-show'};
         if(found?.state==='match' && found.record.webArrival==='left-before-visit')return {action:'blocked',reason:'left-before-visit'};
         return found?.state === 'match' ? {action:'open-existing',record:found.record} :
@@ -5702,7 +5730,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         if(walkRoute.value!=='existing')return;
         const result=resolveWalkinRoute(walkRoute.value,walkChoice.value,state.records,state.cancelledNumbers);
         if(result.action!=='open-existing'){
-          walkStatus.textContent=result.reason==='left-before-visit'?'原示範票已登記離場；未重新報到或發號。':result.reason==='no-show'?'原示範憑證已登記未到診；未重新報到或發號。':result.reason==='ambiguous'?'檢核碼對到多張示範票，請先核對；未發新號。':
+          walkStatus.textContent=result.reason==='checkin-unresolved'?'原示範票報到未完成；未重新報到或發號。':result.reason==='left-before-visit'?'原示範票已登記離場；未重新報到或發號。':result.reason==='no-show'?'原示範憑證已登記未到診；未重新報到或發號。':result.reason==='ambiguous'?'檢核碼對到多張示範票，請先核對；未發新號。':
             walkChoice.value?'找不到有效示範憑證，未發新號。':'請先選病人出示的示範檢核碼。';
           walkStatus.focus();return;
         }
