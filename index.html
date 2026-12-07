@@ -1847,6 +1847,13 @@
           </div>
         </div>
 
+        <label for="demo-desk-location" style="display:inline-block;margin-bottom:5px;">報到位置（示範）</label>
+        <select id="demo-desk-location" class="field-input" style="display:block;max-width:100%;min-height:44px;margin-bottom:12px;">
+          <option value="">總櫃檯：照原流程核對</option>
+          <option value="1">一診門口：核對方向</option>
+          <option value="2">二診門口：核對方向</option>
+        </select>
+        <p id="demo-desk-location-feedback" role="status" style="margin:0 0 12px;" hidden></p>
         <p id="demo-desk-suffix-note" role="status" style="margin:0 0 12px;" hidden></p>
         <div id="demo-closeout-scope" hidden style="margin-bottom:12px;">
           <label style="display:block;">示範診次日期 <input type="date" id="demo-closeout-date" class="field-input" style="max-width:100%;min-height:44px;"></label>
@@ -2704,6 +2711,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
       }
       function deskCheckIn(rec) {
         const confirmedAt = Date.now();
+        if (document.getElementById('demo-desk-location').value) return false;
         if (!rec || state.records.indexOf(rec) < 0 || rec.demoDeskReviewPending===true || rec.webArrival !== 'reserved' || clinicDeskArrivalGate(rec,confirmedAt)!=='allow' ||
             (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo)) return false;
         var current = rec.room === 1 ? state.room1Current : state.room2Current;
@@ -4949,11 +4957,37 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         }
         keepCheckinBoundaryCurrent();
       }
+      function demoDoorDirection(station,raw,now) {
+        const hit=clinicReceiptQuery(raw,state.records,state.cancelledNumbers);
+        if(hit?.state!=='match') return '請貼上這張示範票的完整檢核碼，才能核對診間。';
+        const r=hit.record, gate=clinicDeskArrivalGate(r,now);
+        if(!['reserved','arrived'].includes(r.webArrival)||gate!=='allow')
+          return '目前不能以這張票核對這個時段，請回總櫃檯確認。';
+        const room=r.room===1?'一診':'二診';
+        return r.room!==station
+          ? '走錯診間：請前往'+room+'，原示範預約不變，本站沒有代為報到。'
+          : '這裡是'+room+'，與原示範預約相符。'+(r.webArrival==='arrived'?'原報到紀錄不變。':'請依原流程由櫃檯確認報到。');
+      }
       function renderHisTable() {
         var tbody = document.getElementById('his-records-tbody');
         if (!tbody) return;
         syncDemoHoldImpact();
         const rawSearch=document.getElementById('his-search-input').value;
+        const location=document.getElementById('demo-desk-location').value;
+        const doorStatus=document.getElementById('demo-desk-location-feedback');
+        const doorMode=location==='1'||location==='2';
+        document.getElementById('his-status-filter').hidden=doorMode;
+        document.getElementById('his-list-wrap').hidden=doorMode;
+        doorStatus.hidden=!doorMode;
+        if(doorMode){
+          document.getElementById('demo-desk-suffix-note').hidden=true;
+          document.getElementById('demo-closeout-scope').hidden=true;
+          const message=demoDoorDirection(Number(location),rawSearch,Date.now());
+          if(doorStatus.textContent!==message)doorStatus.textContent=message;
+          tbody.replaceChildren();
+          return;
+        }
+        doorStatus.textContent='';
         var q = demoDeskSuffix(rawSearch) || (rawSearch || '').trim().toLowerCase();
         var receiptSearch = clinicReceiptQuery(q,state.records,state.cancelledNumbers);
         var filter = document.getElementById('his-status-filter'), st = filter.value;
@@ -5625,6 +5659,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         });
       }
 
+      document.getElementById('demo-desk-location').addEventListener('change',renderHisTable);
       document.getElementById('his-search-input').addEventListener('input', renderHisTable);
       document.getElementById('his-status-filter').addEventListener('change', renderHisTable);
       document.getElementById('demo-closeout-date').addEventListener('change', renderHisTable);
