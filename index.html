@@ -2324,7 +2324,9 @@
         if (!r || typeof r.status !== 'string' || !r.status || r.slotLabel !== t.date + ' ' + t.session) return null;
         const dateGate = clinicArrivalDateGate(r,Date.now());
         const expired = r.webArrival==='reserved' && dateGate==='past';
-        return {status:expired?'預約日期已過・仍可查詢':r.status,checkinCard:r.webArrival==='reserved' && (dateGate==='allow'||dateGate==='future'),expired};
+        const gate=clinicDeskArrivalGate(r,Date.now()), closed=r.webArrival==='reserved' && (gate==='check-in-closed'||gate==='ended');
+        return {status:expired?'預約日期已過・仍可查詢':closed?(gate==='ended'?'診次已結束・仍可查詢':'已過報到截止・仍可查詢'):r.status,
+          checkinCard:r.webArrival==='reserved' && (gate==='allow'||gate==='future'),expired,closed};
       }
       function demoCounterPresentation(t, records, cancelled) {
         const access = demoTicketExport(t,records,cancelled);
@@ -2394,8 +2396,9 @@
         rows.forEach((r,y)=>r.forEach((b,x)=>{if(b)ctx.fillRect((x+padding)*pixels,(y+padding)*pixels,pixels,pixels);}));
         demoQrCanvas.hidden=false;demoQrHint.hidden=false;
         demoQrButton.textContent='收起示範掃描碼';demoQrButton.setAttribute('aria-pressed','true');
-        const t=state.lastTicket;const end=clinicSessionEndMs(t.date,t.session,t.room);
-        if(Number.isFinite(end))demoQrExpiry=setTimeout(refreshDisplayedDemoQr,Math.max(1,end-Date.now()));
+        const t=state.lastTicket, rec=canNavigateDemoTicket(t,state.records,state.cancelledNumbers);
+        const end=rec?.webArrival==='reserved' ? clinicDemoCheckinCutoff(t.date,t.session,t.room) : clinicSessionEndMs(t.date,t.session,t.room);
+        if(Number.isFinite(end)&&end>Date.now())demoQrExpiry=setTimeout(refreshDisplayedDemoQr,Math.min(2147483647,end-Date.now()));
       });
 
       let demoCounterExpiryTimer;
@@ -2446,7 +2449,7 @@
         document.getElementById('btn-copy-ticket').disabled = demoPatientCodeMasked || !access;
         document.getElementById('btn-copy-lookup-code').disabled = demoPatientCodeMasked || !access;
         document.getElementById('demo-ticket-export-note').textContent = demoPatientCodeMasked ? '這個示範畫面已收起完整碼，候診資訊仍可查看。要出示、列印或複製，先按顯示完整檢核碼。這不是登入保護。' : access ?
-          (access.checkinCard ? '報到前可列印小卡。複製會包含目前狀態。' : access.expired ? '示範預約日期已過，不能出示報到卡；仍可複製已過期的摘要。' : '此憑證無需再報到，仍可複製含狀態的摘要。') :
+          (access.checkinCard ? '報到前可列印小卡。複製會包含目前狀態。' : access.closed ? '已不受理報到；仍可複製含狀態的示範摘要。' : access.expired ? '示範預約日期已過，不能出示報到卡；仍可複製已過期的摘要。' : '此憑證無需再報到，仍可複製含狀態的摘要。') :
           '目前沒有可分享的示範憑證。取消紀錄請用原檢核碼查詢。';
       }
       function demoPrintContent(kind) {
@@ -2456,7 +2459,7 @@
         return {
           title:'報到小卡（示範）',
           rows:[['示範號碼',(t.room === 1 ? '一診' : '二診') + ' #' + t.ticketNo],
-            ['時段',t.date + ' ' + demoFriendlySession(t.date,t.room,t.session)],['示範檢核碼',t.verifyHash]],
+            ['時段',t.date + ' ' + demoFriendlySession(t.date,t.room,t.session)],['示範報到截止',clinicDemoCutoffLabel(t)+'（臺灣時間）'],['示範檢核碼',t.verifyHash]],
           note:'僅供本頁流程演練，不是真實預約、醫療或付費憑證。'
         };
       }
@@ -2621,6 +2624,19 @@ function clinicSessionEndMs(day, slot, room) {
   const end = Date.parse(day+'T'+def[1]+':00+08:00');
   return Number.isFinite(end) ? end : null;
 }
+function clinicDemoCheckinCutoff(day,slot,room) {
+  const end=clinicSessionEndMs(day,slot,room);
+  return end===null?null:end-15*60000;
+}
+function clinicDemoAdmissionWindow(day,slot,room,nowMs) {
+  const session=clinicRescheduleWindow(day,slot,room,nowMs);
+  if(session!=='open')return session;
+  return nowMs>=clinicDemoCheckinCutoff(day,slot,room)?'check-in-closed':'open';
+}
+function clinicDemoCutoffLabel(ticket) {
+  const cut=clinicDemoCheckinCutoff(ticket.date,ticket.session,ticket.room);
+  return cut===null?'':new Date(cut+8*3600000).toISOString().slice(11,16);
+}
 function clinicRescheduleWindow(day,slot,room,nowMs) {
   const end = clinicSessionEndMs(day,slot,room);
   if (end === null || !Number.isFinite(nowMs)) return 'unverified';
@@ -2659,7 +2675,11 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         const dayGate = clinicArrivalDateGate(rec, nowMs);
         if (dayGate !== 'allow') return dayGate;
         const end = clinicSessionEndMs(rec.slotLabel.slice(0,10), rec.slotLabel.slice(11), rec.room);
-        return end === null ? 'unverified' : nowMs >= end ? 'ended' : 'allow';
+        if (end===null) return 'unverified';
+        if (nowMs>=end) return 'ended';
+        return rec.webArrival==='reserved' && rec.adminWalkin!==true &&
+          nowMs>=clinicDemoCheckinCutoff(rec.slotLabel.slice(0,10),rec.slotLabel.slice(11),rec.room)
+          ? 'check-in-closed' : 'allow';
       }
       function demoMayRecordWrittenExplanation(rec, expectedId) {
         return !!rec && rec.id===expectedId && state.records.includes(rec) &&
@@ -2962,7 +2982,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         const visits=waitByDay.get(day)||[];
         const own=visits.find(v=>v.guest===guest);
         const enabled=!demoReturnIntent&&session===demoLastSeatSession&&day&&
-          clinicRescheduleWindow(day,session,1,Date.now())==='open'&&
+          clinicDemoAdmissionWindow(day,session,1,Date.now())==='open'&&
           updateDemoEntReleaseWindow().status==='allow'&&new Date(day+'T12:00:00Z').getUTCDay()!==0;
         return {day,session,guest,visits,own,enabled};
       }
@@ -2985,7 +3005,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         const day = document.getElementById('book-date').value;
         const session = document.getElementById('book-session').value;
         out.hidden = !message && (!day || session!==demoLastSeatSession ||
-          clinicRescheduleWindow(day,session,1,Date.now())!=='open' ||
+          clinicDemoAdmissionWindow(day,session,1,Date.now())!=='open' ||
           updateDemoEntReleaseWindow().status!=='allow' || new Date(day+'T12:00:00Z').getUTCDay()===0);
         out.textContent = out.hidden ? '' : message || (demoBookingBlock(session,1,day,true)==='slot-full'
           ? '一診早診的示範名額已滿。已有預約仍可查看原憑證。' : '一診早診剩 1 個線上示範名額。');
@@ -3237,7 +3257,10 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
       function demoReservedReceiptGuidance(visit, nowMs) {
         if (visit.demoDeskReviewPending===true && clinicDeskArrivalGate(visit,nowMs)==='allow')
           return '原示範預約保留，請等櫃檯再核對。尚未報到，不列入候診。';
-        return ({future:'請在預約日期到櫃檯核對本張示範憑證。', past:'這張示範憑證的預約日期已過，仍可查詢，但不能報到。', ended:'這個示範診次已結束，原憑證仍可查詢，不再受理報到。', unverified:'目前無法核對示範預約日期，暫不能報到。', allow:'抵達後由櫃檯核對這張憑證，才會進入候診。'}[clinicDeskArrivalGate(visit,nowMs)]);
+        const t={date:visit.slotLabel.slice(0,10),session:visit.slotLabel.slice(11),room:visit.room};
+        const time=clinicDemoCutoffLabel(t);
+        const boundary=time?'示範報到截止 '+time+'（臺灣時間）。':'';
+        return ({'check-in-closed':boundary+' 這張憑證仍可查詢，未列入候診。',future:boundary+' 請於預約日期到櫃檯核對本張示範憑證。', past:'這張示範憑證的預約日期已過，仍可查詢，但不能報到。', ended:'這個示範診次已結束，原憑證仍可查詢，不再受理報到。', unverified:'目前無法核對示範預約日期，暫不能報到。', allow:boundary+' 抵達後由櫃檯核對憑證，才會進入候診。'}[clinicDeskArrivalGate(visit,nowMs)]);
       }
       function refreshPatientQueueReceipt(room) {
         var ticket = state.lastTicket;
@@ -3799,7 +3822,7 @@ function createDentalIntakeDemo(slotList=demoSlots) {
         if(!ticket) return null;
         const today=clinicTaipeiDay(now), to=rec.room===1?2:1;
         const opened=(day,slot,room,ts)=>!state.pausedRoom[room] && canCreateSample(slot,room,day)
-          ? clinicRescheduleWindow(day,slot,room,ts) : 'unavailable';
+          ? clinicDemoAdmissionWindow(day,slot,room,ts) : 'unavailable';
         const choices=noShowSessions.map(([slot,_end,room])=>({slot,room,day:today}));
         const dest=choices.find(x=>x.room===to && opened(today,x.slot,to,now)==='open');
         if(!dest)return null;
@@ -3922,7 +3945,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         var oldKey = demoBookingKey(ticket);
         var saved = bookingMap.get(oldKey);
         if (!saved || saved.id !== rec.id || rec.slotLabel !== ticket.date + ' ' + ticket.session) return {status:'invalid'};
-        var window = clinicRescheduleWindow(ticket.date,to,rec.room,nowMs);
+        var window = clinicDemoAdmissionWindow(ticket.date,to,rec.room,nowMs);
         if (window !== 'open') return {status:window};
         var next = Object.assign({}, saved.ticket, {session:to});
         var newKey = demoBookingKey(next);
@@ -3948,7 +3971,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
         var control = document.getElementById('demo-session-edit');
         control.hidden = !alternate;
         var preview = document.getElementById('demo-session-preview');
-        var window = alternate ? clinicRescheduleWindow(ticket.date,alternate,rec.room,Date.now()) : 'unverified';
+        var window = alternate ? clinicDemoAdmissionWindow(ticket.date,alternate,rec.room,Date.now()) : 'unverified';
         preview.open = false;
         preview.hidden = window !== 'open';
         document.getElementById('demo-session-confirm').disabled = window !== 'open';
@@ -3958,7 +3981,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           alternate && window !== 'open' ? clinicRescheduleWindowMessage(window) : '';
       }
       function clinicRescheduleWindowMessage(window) {
-        return window === 'ended' ? '可更換的同日示範時段已結束，原預約保留。' :
+        return window==='check-in-closed' ? '可更換的同日示範時段已過報到截止，原預約保留。' : window === 'ended' ? '可更換的同日示範時段已結束，原預約保留。' :
           '無法確認可更換時段，原預約保留。';
       }
       document.getElementById('demo-session-confirm').addEventListener('click', function () {
@@ -3972,11 +3995,11 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           refreshLookupAfterBooking(result.ticket.idLast4);
           renderHisTable();
         }
-        if (result && (result.status === 'ended' || result.status === 'unverified')) renderDemoSessionEdit(ticket);
+        if (result && (result.status === 'ended' || result.status === 'unverified' || result.status==='check-in-closed')) renderDemoSessionEdit(ticket);
         var status = document.getElementById('demo-session-status');
         status.textContent = result && result.status === 'changed' ? '已更換示範時段，檢核碼不變。' :
           result && result.status === 'unavailable' ? '新時段額滿、暫停或已有預約，原預約保留。' :
-          result && (result.status === 'ended' || result.status === 'unverified') ? clinicRescheduleWindowMessage(result.status) : '這張預約目前不能更換時段。';
+          result && (result.status === 'ended' || result.status === 'unverified' || result.status==='check-in-closed') ? clinicRescheduleWindowMessage(result.status) : '這張預約目前不能更換時段。';
         status.focus();
       });
       function focusJourneyTarget(target) {
@@ -4171,7 +4194,9 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           :gate!=='allow'?'This time is no longer open for check-in. The receipt is available to review.'
           :held?'This time is paused. The demo booking remains; check with the demo desk.'
           :'Show the full verification code at the demo desk. Keep this tab open.';
-        line.textContent='Demo receipt · No. '+t.ticketNo+' · '+t.date+' · '+entAssistPreview(t.session)+'. '+tail;
+        const time=clinicDemoCutoffLabel(t);
+        line.textContent='Demo receipt · No. '+t.ticketNo+' · '+t.date+' · '+entAssistPreview(t.session)+'. '+
+          (active.webArrival==='reserved'&&time?'Demo check-in closes at '+time+' Taiwan time. ':'')+tail;
       }
       function entAssistPaint(){
         const show=entAssistOn&&entAssistDept.value==='ent';
@@ -4285,10 +4310,10 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           return;
         }
         const requestedRoom = sessionVal.includes('｜二診') ? 2 : 1;
-        const requestedWindow = clinicRescheduleWindow(dateVal,sessionVal,requestedRoom,Date.now());
+        const requestedWindow = clinicDemoAdmissionWindow(dateVal,sessionVal,requestedRoom,Date.now());
         if (requestedWindow !== 'open') {
           entAssistSignal(requestedWindow==='ended'?'ended':'unavailable');
-          showToast(requestedWindow === 'ended' ? '這個示範診次已結束，請選尚未結束的診次。沒有建立掛號。' : '無法核對此示範診次。沒有建立掛號。');
+          showToast(requestedWindow === 'ended' ? '這個示範診次已結束。沒有建立掛號。' : requestedWindow==='check-in-closed' ? '這個示範診次已過報到截止，請另選時段。沒有建立掛號。' : '無法核對此示範診次。沒有建立掛號。');
           focusJourneyTarget(document.getElementById('book-session'));
           return;
         }
@@ -4434,7 +4459,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           lookupStatus.style.cssText = 'font-size:12px; color:var(--text-muted);';
           const lookupGate = rec.webArrival === 'reserved' ? clinicDeskArrivalGate(rec,Date.now()) : '';
           const visibleStatus = lookupGate === 'past' ? '預約日期已過・仍可查詢' :
-            lookupGate === 'ended' ? '診次已結束・仍可查詢' : rec.status;
+            lookupGate === 'ended' ? '診次已結束・仍可查詢' : lookupGate==='check-in-closed' ? '已過報到截止・仍可查詢' : rec.status;
           lookupStatus.textContent = rec.chiefComplaint + '｜狀態：' + visibleStatus + (rec.demoRx ? '｜' + demoPharmacyStatus(rec) : '');
           left.appendChild(identity);
           left.appendChild(lookupStatus);
@@ -4888,6 +4913,30 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           clinicDeskArrivalGate(rec,nowMs)==='allow').map(rec=>rec.id));
         return matches.size>1?matches:new Set();
       }
+      var checkinCutoffRefreshTimer;
+      function keepCheckinBoundaryCurrent() {
+        clearTimeout(checkinCutoffRefreshTimer);
+        const now=Date.now(), day=clinicTaipeiDay(now);
+        const tomorrow=Date.parse(day+'T00:00:00+08:00')+86400000;
+        const earliest=Math.min(tomorrow,...noShowSessions.flatMap(([slot,_end,room])=>[clinicDemoCheckinCutoff(day,slot,room),clinicSessionEndMs(day,slot,room)])
+          .filter(ms=>Number.isFinite(ms)&&ms>now));
+        if(Number.isFinite(earliest))checkinCutoffRefreshTimer=setTimeout(refreshCheckinBoundary,earliest-now);
+      }
+      function refreshCheckinBoundary() {
+        const active=document.activeElement, staffList=document.getElementById('his-records-tbody');
+        const wasInside=!!staffList?.contains(active);
+        if(state.lastTicket?.ticketNo)renderBookingReceipt(state.lastTicket);
+        refreshDisplayedDemoQr();
+        paintDemoLastSeat();
+        paintWaitlist();
+        const lookup=document.getElementById('lookup-query-input');
+        if(lookup.value)renderLookupResults(lookup.value);
+        if(state.activeView==='view-his-db'){
+          renderHisTable();
+          if(wasInside&&!active.isConnected)focusJourneyTarget(document.getElementById('his-status-filter'));
+        }
+        keepCheckinBoundaryCurrent();
+      }
       function renderHisTable() {
         var tbody = document.getElementById('his-records-tbody');
         if (!tbody) return;
@@ -5047,7 +5096,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                 const later = document.createElement('span');
                 later.textContent = arrivalDateGate === 'future' ? '預約日未到，先查憑證，不列入候診。' : arrivalDateGate === 'past'
                   ? '示範預約日期已過，可查憑證，不列入候診。' : arrivalDateGate === 'ended'
-                  ? '這個示範診次已結束，不再受理報到；先核對原憑證。' : '無法核對示範預約日期，暫不能報到。';
+                  ? '這個示範診次已結束，不再受理報到；先核對原憑證。' : arrivalDateGate==='check-in-closed' ? '已過示範報到截止，原憑證保留，未列入候診。' : '無法核對示範預約日期，暫不能報到。';
                 actions.appendChild(later);
               } else {
               var desk = document.createElement('button');
@@ -5065,12 +5114,12 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                 }
                 if (!deskCheckIn(rec)) {
                   const gate = clinicDeskArrivalGate(rec,Date.now());
-                  if (gate === 'past' || gate === 'ended') {
+                  if (gate === 'past' || gate === 'ended' || gate === 'check-in-closed') {
                     if (state.lastTicket?.room === rec.room && state.lastTicket.ticketNo === rec.seqNo) renderBookingReceipt(state.lastTicket);
                     renderLookupResults(document.getElementById('lookup-query-input').value);
                     renderHisTable();
                     if (document.activeElement === document.body) focusJourneyTarget(document.getElementById('his-status-filter'));
-                    showToast(gate === 'ended' ? '這個示範診次已結束，不能報到。' : '示範預約日期已過，不能報到。');
+                    showToast(gate === 'ended' ? '這個示範診次已結束，不能報到。' : gate==='check-in-closed' ? '已過示範報到截止，不能報到。' : '示範預約日期已過，不能報到。');
                   }
                   return;
                 }
@@ -5844,6 +5893,10 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
       renderLookupResults('');
       seedInitialAiGreeting();
       renderHisTable();
+      keepCheckinBoundaryCurrent();
+      document.addEventListener('visibilitychange',()=>{
+        if(document.visibilityState==='visible')refreshCheckinBoundary();
+      });
       registerWebMcpBridge();
     })();
   </script>
