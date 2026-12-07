@@ -2695,11 +2695,20 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         rec.demoDeskReviewPending=next;
         return true;
       }
+      function confirmedDemoArrivalTime(rec) {
+        const stamp = rec?.demoArrivalConfirmedAt;
+        if (rec?.webArrival !== 'arrived' || rec.adminWalkin || !Number.isSafeInteger(stamp) || stamp < 0 ||
+            (rec.room!==1 && rec.room!==2) || state.cancelledNumbers[rec.room].has(rec.seqNo) ||
+            clinicTaipeiDay(stamp)!==rec.slotLabel?.slice(0,10)) return '';
+        return new Date(stamp+8*3600000).toISOString().slice(11,16);
+      }
       function deskCheckIn(rec) {
-        if (!rec || state.records.indexOf(rec) < 0 || rec.demoDeskReviewPending===true || rec.webArrival !== 'reserved' || clinicDeskArrivalGate(rec,Date.now())!=='allow' ||
+        const confirmedAt = Date.now();
+        if (!rec || state.records.indexOf(rec) < 0 || rec.demoDeskReviewPending===true || rec.webArrival !== 'reserved' || clinicDeskArrivalGate(rec,confirmedAt)!=='allow' ||
             (rec.room !== 1 && rec.room !== 2) || state.cancelledNumbers[rec.room].has(rec.seqNo)) return false;
         var current = rec.room === 1 ? state.room1Current : state.room2Current;
         rec.webArrival = 'arrived';
+        rec.demoArrivalConfirmedAt = confirmedAt;
         rec.status = rec.seqNo <= current ? '已報到・過號' : '候診中';
         rec.examSummary = '櫃檯已核對本張示範憑證。尚未看診。';
         if (rec.seqNo < current && queueDeskLate[rec.room]) queueDeskLate[rec.room](rec.seqNo);
@@ -2712,6 +2721,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
         var current = rec.room === 1 ? state.room1Current : state.room2Current;
         if (rec.status !== '候診中' || !Number.isInteger(rec.seqNo) || rec.seqNo <= current) return false;
         rec.webArrival = 'reserved';
+        delete rec.demoArrivalConfirmedAt;
         rec.status = '已預約・待報到';
         rec.examSummary = '櫃檯已更正報到，原示範預約仍有效。';
         return true;
@@ -3393,10 +3403,12 @@ function clinicAdminGuidanceTask(visit, entry, surface, {currentRecord=false,can
         document.getElementById('demo-issued-ticket-details').hidden = !showIssued;
         document.getElementById('ticket-title-heading').textContent = isCancelled ? '示範預約已取消' :
           visit ? ticket.patientName + ' 您好，已完成 ' + (room === 1 ? '一診' : '二診') + ' 預約掛號' : '無法核對示範憑證';
+        const arrivalTime = confirmedDemoArrivalTime(visit);
         const parentVisit = visit && visit.demoReturnFrom && state.records.find(r => r.id === visit.demoReturnFrom);
         document.getElementById('ticket-detail-lines').textContent =
           '日期時段：' + ticket.date + ' ' + demoFriendlySession(ticket.date,room,ticket.session,demoSubstituteVisitEligible(visit)) + '｜項目：' + ticket.reason +
           (canNavigateDemoTicket(ticket,state.records,state.cancelledNumbers)?.demoWrittenCheckin === true ? '｜已標記希望櫃檯用文字說明（示範）' : '') +
+          (arrivalTime ? '｜示範報到於 '+arrivalTime+'（臺灣時間）' : '') +
           (parentVisit && !demoPatientCodeMasked ? '｜前次示範憑證：' + parentVisit.eRxHash : '');
         const lastRescheduleLine = document.getElementById('demo-last-reschedule');
         lastRescheduleLine.textContent = demoLastRescheduleText(visit);
@@ -5002,9 +5014,10 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           tr.setAttribute('role','row');
           if (rec.webArrival) {
             tr.id = 'demo-staff-ticket-' + rec.id;
+            const arrivalTime = confirmedDemoArrivalTime(rec);
             [ (rec.room === 1 ? '一診' : '二診') + ' #' + rec.seqNo, rec.patientName + '（末四碼 ' + rec.idLast4 + '）',
               rec.source + '｜' + (demoSubstituteVisitEligible(rec) ? rec.slotLabel.slice(0,11) + demoFriendlySession(rec.slotLabel.slice(0,10),rec.room,rec.slotLabel.slice(11)) : rec.slotLabel) + (demoLastRescheduleText(rec) ? '｜' + demoLastRescheduleText(rec) : ''), '未確認', rec.examSummary + ' 過敏：' + rec.allergy,
-              rec.status + (closeout ? '｜收班核對：'+demoCloseoutStage(rec,reviewDay,reviewSlot,nowMs,state.cancelledNumbers) : '') + (rec.nurseReady ? '｜護理交接完成' : '') + '｜' + rec.eRxHash + (rec.demoRx ? '｜' + demoPharmacyStatus(rec) : '')
+              rec.status + (arrivalTime ? '｜示範報到於 '+arrivalTime+'（臺灣時間）' : '') + (closeout ? '｜收班核對：'+demoCloseoutStage(rec,reviewDay,reviewSlot,nowMs,state.cancelledNumbers) : '') + (rec.nurseReady ? '｜護理交接完成' : '') + '｜' + rec.eRxHash + (rec.demoRx ? '｜' + demoPharmacyStatus(rec) : '')
             ].forEach(function (text, index) {
               var cell = document.createElement('td');
               cell.setAttribute('role','cell');
