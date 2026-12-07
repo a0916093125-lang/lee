@@ -2845,11 +2845,69 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
           reminderCopy: '溫馨提醒：如果有實際用藥，請依醫師或藥師已確認的指示；這則示範不代表服藥時間。' });
         return true;
       }
+      const demoRxRecordReviews=new WeakMap();
+      function demoRxRecordReview(rec) {
+        const entry=rec?demoRxRecordReviews.get(rec):null;
+        return entry?.rxId===rec?.demoRx?.id && entry?.visitId===rec?.id ? entry : null;
+      }
+      function demoRxRecordPending(rec) {
+        return demoRxRecordReview(rec)?.state==='awaiting-record-review';
+      }
+      function demoRxRecordEligible(rec,nowMs) {
+        return !!rec&&state.records.includes(rec)&&[1,2].includes(rec.room)&&
+           !state.cancelledNumbers[rec.room].has(rec.seqNo)&&rec.webArrival==='arrived'&&
+           rec.nurseReady&&rec.demoVisit==='finished'&&clinicArrivalDateGate(rec,nowMs)==='allow'&&
+           rec.demoRx?.stage==='dispensed'&&rec.demoRx.visitId===rec.id&&/^SAMPLE-RX-[12]-[1-9][0-9]*$/.test(rec.demoRx.id);
+      }
+      function demoRxRecordReviewRow(rec,role,receiptSearch,nowMs) {
+        if(role!=='pharmacy'||!demoRxRecordEligible(rec,nowMs))return false;
+        const entry=demoRxRecordReview(rec);
+        return entry?.state==='awaiting-record-review'||(!entry&&receiptSearch?.state==='match'&&receiptSearch.record===rec);
+      }
+      function addDemoRxRecordReview(rec,role,receiptSearch,actions,filter) {
+        if(!demoRxRecordReviewRow(rec,role,receiptSearch,Date.now()))return;
+        const pending=demoRxRecordPending(rec);
+        const section=document.createElement('details');
+        const label=document.createElement('summary');
+        label.textContent=pending?'已領取勾記待覆核（僅演練）':'覆核示範領取勾記';
+        label.style.minHeight='44px';
+        const detail=document.createElement('p');
+        detail.textContent=pending?'請先以原完整檢核碼找到這張票，再確認原勾記。未覆核不顯示示範提醒。':'只標記這張票的領取勾記尚待覆核。保留原勾記，不退藥、不重發，也不聯繫病人。';
+        section.append(label,detail);
+        if(!pending||receiptSearch?.record===rec){
+          const button=document.createElement('button');
+          button.type='button';button.className='btn-secondary';button.style.minHeight='44px';
+          button.id='demo-rx-record-'+(pending?'confirm-':'flag-')+rec.id;
+          button.textContent=pending?'已核對原勾記（僅演練）':'標記勾記待覆核';
+          button.setAttribute('aria-label',button.textContent+'：'+(rec.room===1?'一診':'二診')+' '+rec.seqNo+' 號');
+          const rx=rec.demoRx;
+          button.addEventListener('click',()=>{
+            if(!button.isConnected||!section.open||filter.value!=='task:pharmacy'||rec.demoRx!==rx||
+               !demoRxRecordEligible(rec,Date.now()))return;
+            const fresh=clinicReceiptQuery(document.getElementById('his-search-input').value,state.records,state.cancelledNumbers);
+            if(fresh?.state!=='match'||fresh.record!==rec||demoRxRecordPending(rec)!==pending||
+               (!pending&&demoRxRecordReview(rec)))return;
+            demoRxRecordReviews.set(rec,Object.freeze({visitId:rec.id,rxId:rx.id,state:pending?'record-reviewed':'awaiting-record-review'}));
+            if(state.lastTicket?.room===rec.room&&state.lastTicket.ticketNo===rec.seqNo)renderBookingReceipt(state.lastTicket);
+            renderLookupResults(document.getElementById('lookup-query-input').value);
+            renderHisTable();
+            document.getElementById('his-search-input').focus();
+            showToast(pending?'已覆核示範勾記，沒有再次領取。':'已標記示範領取勾記待覆核。');
+          });
+          section.append(button);
+        }
+        actions.append(section);
+      }
       function demoPharmacyStatus(rec) {
         if (!rec || !rec.demoRx) return '';
         if (rec.demoRx.stage === 'outside-unverified') return '院外領藥情境（僅示範）；本站無法核對是否已領取';
         if (rec.demoRx.stage === 'physician-withdrawn') return '醫師已撤回示範文件，不需到藥房';
-        if (rec.demoRx.stage === 'dispensed') return '示範已領取，不涉及實際給藥';
+        if (rec.demoRx.stage === 'dispensed') {
+          if(demoRxRecordPending(rec)) return clinicArrivalDateGate(rec,Date.now())==='allow'
+            ? '示範領取勾記待覆核，目前不顯示領取確認'
+            : '示範領取勾記仍未覆核；已不在當日演練範圍，不顯示領取確認';
+          return '示範已領取，不涉及實際給藥';
+        }
         if (rec.demoRx.stage === 'pharmacy-held') return '示範領取暫停，等醫師再確認';
         if (rec.demoRx.stage === 'pharmacist-verified') return '藥師已核對，待示範領取';
         return '醫師已確認，待藥師核對；尚未發藥';
@@ -3058,7 +3116,7 @@ function recordDeskNoShow(rec, nowMs, records, cancelled) {
       function careReminderRecord(ticket) {
         if (!ticket || (ticket.room !== 1 && ticket.room !== 2) || state.cancelledNumbers[ticket.room].has(ticket.ticketNo)) return null;
         var rec = state.records.find(function (r) { return r.room === ticket.room && r.seqNo === ticket.ticketNo && r.eRxHash === ticket.verifyHash; });
-        return rec && rec.demoRx && rec.demoRx.visitId === rec.id && rec.demoRx.stage === 'dispensed' &&
+        return rec && rec.demoRx && rec.demoRx.visitId === rec.id && rec.demoRx.stage === 'dispensed' && !demoRxRecordPending(rec) &&
           typeof rec.demoRx.reminderCopy === 'string' && !!rec.demoRx.reminderCopy.trim() ? rec : null;
       }
       function renderCareReminder(ticket) {
@@ -4807,6 +4865,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           if (contactAwaitingAcknowledgement(rec)) return '回報已讀，待受理聯繫需求';
           if (rec.demoFollowup.status === 'new') return '待查看示範回報';
         }
+        if (demoRxRecordPending(rec)) return '示範領取勾記待人工覆核';
         if (rec.closedWithoutDemoRx) return '';
         if (isDemoSameVisitReturn(rec)) return rec.demoVisit==='same-visit-away'?'同次示範看診暫離，尚未完成':'已返回，待原號續接';
         if (!rec.demoVisit || rec.demoVisit==='in-room') return '就診流程未完成';
@@ -4854,7 +4913,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
 
         var filtered = state.records.filter(function (r) {
           var matchSt = practiceOnly ? demoPageAppointments.has(r) && !state.cancelledNumbers[r.room]?.has(r.seqNo) : closeout ? !!demoCloseoutStage(r,reviewDay,reviewSlot,nowMs,state.cancelledNumbers) : role ? (clinicNextRole(r, (r.room===1||r.room===2)&&state.cancelledNumbers[r.room].has(r.seqNo),
-            role==='doctor'&&doctorCanStartAppointment(r))===role || role==='doctor'&&Boolean(demoPriorRoomBlock(r,nowMs)) || !!demoAdminTaskFor(r,role)) : st==='held:review' ?
+            role==='doctor'&&doctorCanStartAppointment(r))===role || role==='doctor'&&Boolean(demoPriorRoomBlock(r,nowMs)) || !!demoAdminTaskFor(r,role) || demoRxRecordReviewRow(r,role,receiptSearch,nowMs)) : st==='held:review' ?
             isDatedHoldReservation(r,state.heldSessionDate,demoHoldSlot,state.cancelledNumbers) : st === 'all' || r.status === st;
           var matchQ = receiptSearch ? receiptSearch.record===r : !q ||
             r.patientName.toLowerCase().indexOf(q) !== -1 ||
@@ -5127,6 +5186,7 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
                 isDemoSameVisitReturn(rec) ? demoSameVisitText(rec,nowMs) : rec.demoVisit === 'in-room' ? '醫師已接手' : '已交接給醫師，尚未看診';
               actions.appendChild(done);
               addDemoSameVisitAction(rec,role,actions,filter);
+              addDemoRxRecordReview(rec,role,receiptSearch,actions,filter);
               const earlier = demoPriorRoomBlock(rec,nowMs);
               if (earlier) {
                 const note = document.createElement('p');
