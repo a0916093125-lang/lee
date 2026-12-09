@@ -4941,16 +4941,19 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           clinicDeskArrivalGate(rec,nowMs)==='allow').map(rec=>rec.id));
         return matches.size>1?matches:new Set();
       }
-      var checkinCutoffRefreshTimer;
+      var checkinCutoffRefreshTimer, checkinNextBoundaryMs=Infinity, checkinRetryMs=Infinity;
       function keepCheckinBoundaryCurrent() {
         clearTimeout(checkinCutoffRefreshTimer);
         const now=Date.now(), day=clinicTaipeiDay(now);
         const tomorrow=Date.parse(day+'T00:00:00+08:00')+86400000;
         const earliest=Math.min(tomorrow,...noShowSessions.flatMap(([slot,_end,room])=>[clinicDemoCheckinCutoff(day,slot,room),clinicSessionEndMs(day,slot,room)])
           .filter(ms=>Number.isFinite(ms)&&ms>now));
+        checkinNextBoundaryMs=earliest;
         if(Number.isFinite(earliest))checkinCutoffRefreshTimer=setTimeout(refreshCheckinBoundary,earliest-now);
       }
-      function refreshCheckinBoundary() {
+      function refreshCheckinBoundary(isRetry=false) {
+        checkinRetryMs=Infinity;
+        try {
         const active=document.activeElement, staffList=document.getElementById('his-records-tbody');
         const wasInside=!!staffList?.contains(active);
         if(state.lastTicket?.ticketNo)renderBookingReceipt(state.lastTicket);
@@ -4963,7 +4966,12 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
           renderHisTable();
           if(wasInside&&!active.isConnected)focusJourneyTarget(document.getElementById('his-status-filter'));
         }
-        keepCheckinBoundaryCurrent();
+        } catch (error) {
+          if(!isRetry)checkinRetryMs=Date.now()+15000;
+          throw error;
+        } finally {
+          keepCheckinBoundaryCurrent();
+        }
       }
       function demoDoorDirection(station,raw,now) {
         const hit=clinicReceiptQuery(raw,state.records,state.cancelledNumbers);
@@ -5970,6 +5978,14 @@ function checkFollowupBookingIntent({previous, targetDay, today, activeLinkedVis
       seedInitialAiGreeting();
       renderHisTable();
       keepCheckinBoundaryCurrent();
+      function refreshOverdueVisibleCheckinBoundary() {
+        if(document.visibilityState!=='visible')return;
+        const now=Date.now();
+        if(now>=checkinNextBoundaryMs)refreshCheckinBoundary();
+        else if(now>=checkinRetryMs)refreshCheckinBoundary(true);
+      }
+      window.addEventListener('focus',refreshOverdueVisibleCheckinBoundary);
+      setInterval(refreshOverdueVisibleCheckinBoundary,15000);
       document.addEventListener('visibilitychange',()=>{
         if(document.visibilityState==='visible')refreshCheckinBoundary();
       });
